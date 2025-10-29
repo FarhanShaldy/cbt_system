@@ -1,0 +1,281 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'providers/auth_provider.dart';
+import 'screens/auth/login_screen.dart';
+import 'screens/auth/register_screen.dart';
+import 'screens/student/exam_list_screen.dart';
+import 'screens/student/exam_screen.dart';
+import 'screens/student/exam_result_screen.dart';
+import 'screens/teacher/dashboard_screen.dart';
+import 'screens/teacher/teacher_screens.dart';
+import 'screens/admin/admin_dashboard_screen.dart';
+import 'screens/admin/admin_screens.dart';
+import 'screens/profile/profile_screen.dart';
+import 'screens/splash_screen.dart';
+
+final routerProvider = Provider<GoRouter>((ref) {
+  final authProvider = ref.watch(authProviderProvider);
+
+  return GoRouter(
+    initialLocation: '/splash',
+    debugLogDiagnostics: true,
+    redirect: (context, state) {
+      final isAuthenticated = authProvider.isAuthenticated;
+      final isGoingToAuth = state.uri.path.startsWith('/auth');
+      final isGoingToSplash = state.uri.path == '/splash';
+
+      // If not authenticated and not going to auth or splash, redirect to login
+      if (!isAuthenticated && !isGoingToAuth && !isGoingToSplash) {
+        return '/auth/login';
+      }
+
+      // If authenticated and going to auth or splash, redirect based on role
+      if (isAuthenticated && (isGoingToAuth || isGoingToSplash)) {
+        switch (authProvider.role) {
+          case UserRole.student:
+            return '/student/exams';
+          case UserRole.teacher:
+            return '/teacher/dashboard';
+          case UserRole.admin:
+            return '/admin/dashboard';
+          default:
+            return '/auth/login';
+        }
+      }
+
+      // Role-based route protection
+      if (isAuthenticated) {
+        final location = state.uri.path;
+
+        // Student routes
+        if (location.startsWith('/student') && !authProvider.isStudent) {
+          return _getDashboardForRole(authProvider.role);
+        }
+
+        // Teacher routes
+        if (location.startsWith('/teacher') && !authProvider.isTeacher && !authProvider.isAdmin) {
+          return _getDashboardForRole(authProvider.role);
+        }
+
+        // Admin routes
+        if (location.startsWith('/admin') && !authProvider.isAdmin) {
+          return _getDashboardForRole(authProvider.role);
+        }
+      }
+
+      return null;
+    },
+    routes: [
+      // Splash screen
+      GoRoute(
+        path: '/splash',
+        name: 'splash',
+        builder: (context, state) => const SplashScreen(),
+      ),
+
+      // Authentication routes
+      GoRoute(
+        path: '/auth',
+        name: 'auth',
+        redirect: (context, state) {
+          final isAuthenticated = authProvider.isAuthenticated;
+          if (isAuthenticated) {
+            return _getDashboardForRole(authProvider.role);
+          }
+          return null;
+        },
+        routes: [
+          GoRoute(
+            path: 'login',
+            name: 'login',
+            builder: (context, state) => const LoginScreen(),
+          ),
+          GoRoute(
+            path: 'register',
+            name: 'register',
+            builder: (context, state) => const RegisterScreen(),
+          ),
+        ],
+      ),
+
+      // Student routes
+      GoRoute(
+        path: '/student',
+        redirect: (context, state) {
+          if (!authProvider.isStudent) {
+            return _getDashboardForRole(authProvider.role);
+          }
+          return null;
+        },
+        routes: [
+          GoRoute(
+            path: 'exams',
+            name: 'student_exams',
+            builder: (context, state) => const ExamListScreen(),
+          ),
+          GoRoute(
+            path: 'exam/:examId',
+            name: 'student_exam',
+            builder: (context, state) {
+              final examId = state.pathParameters['examId']!;
+              return ExamScreen(examId: examId);
+            },
+          ),
+          GoRoute(
+            path: 'exam/:examId/result',
+            name: 'student_exam_result',
+            builder: (context, state) {
+              final examId = state.pathParameters['examId']!;
+              return ExamResultScreen(examId: examId);
+            },
+          ),
+          GoRoute(
+            path: 'profile',
+            name: 'student_profile',
+            builder: (context, state) => const ProfileScreen(),
+          ),
+        ],
+      ),
+
+      // Teacher routes
+      GoRoute(
+        path: '/teacher',
+        redirect: (context, state) {
+          if (!authProvider.isTeacher && !authProvider.isAdmin) {
+            return _getDashboardForRole(authProvider.role);
+          }
+          return null;
+        },
+        routes: [
+          GoRoute(
+            path: 'dashboard',
+            name: 'teacher_dashboard',
+            builder: (context, state) => const TeacherDashboardScreen(),
+          ),
+          GoRoute(
+            path: 'exams',
+            name: 'teacher_exams',
+            builder: (context, state) => const TeacherExamsScreen(),
+          ),
+          GoRoute(
+            path: 'exam/:examId/monitor',
+            name: 'exam_monitor',
+            builder: (context, state) {
+              final examId = state.pathParameters['examId']!;
+              return ExamMonitorScreen(examId: examId);
+            },
+          ),
+          GoRoute(
+            path: 'questions',
+            name: 'teacher_questions',
+            builder: (context, state) => const QuestionBankScreen(),
+          ),
+          GoRoute(
+            path: 'results',
+            name: 'teacher_results',
+            builder: (context, state) => const ResultsScreen(),
+          ),
+          GoRoute(
+            path: 'profile',
+            name: 'teacher_profile',
+            builder: (context, state) => const ProfileScreen(),
+          ),
+        ],
+      ),
+
+      // Admin routes
+      GoRoute(
+        path: '/admin',
+        redirect: (context, state) {
+          if (!authProvider.isAdmin) {
+            return _getDashboardForRole(authProvider.role);
+          }
+          return null;
+        },
+        routes: [
+          GoRoute(
+            path: 'dashboard',
+            name: 'admin_dashboard',
+            builder: (context, state) => const AdminDashboardScreen(),
+          ),
+          GoRoute(
+            path: 'users',
+            name: 'admin_users',
+            builder: (context, state) => const UserManagementScreen(),
+          ),
+          GoRoute(
+            path: 'exams',
+            name: 'admin_exams',
+            builder: (context, state) => const AdminExamsScreen(),
+          ),
+          GoRoute(
+            path: 'classes',
+            name: 'admin_classes',
+            builder: (context, state) => const ClassManagementScreen(),
+          ),
+          GoRoute(
+            path: 'settings',
+            name: 'admin_settings',
+            builder: (context, state) => const SystemSettingsScreen(),
+          ),
+          GoRoute(
+            path: 'profile',
+            name: 'admin_profile',
+            builder: (context, state) => const ProfileScreen(),
+          ),
+        ],
+      ),
+    ],
+    errorBuilder: (context, state) => Scaffold(
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(
+              Icons.error_outline,
+              size: 64,
+              color: Colors.red,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Halaman tidak ditemukan',
+              style: Theme.of(context).textTheme.headlineMedium,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'URL: ${state.uri.path}',
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 24),
+            ElevatedButton(
+              onPressed: () {
+                if (authProvider.isAuthenticated) {
+                  context.go(_getDashboardForRole(authProvider.role));
+                } else {
+                  context.go('/auth/login');
+                }
+              },
+              child: const Text('Kembali ke Beranda'),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+});
+
+
+// Get dashboard route based on user role
+String _getDashboardForRole(UserRole role) {
+  switch (role) {
+    case UserRole.student:
+      return '/student/exams';
+    case UserRole.teacher:
+      return '/teacher/dashboard';
+    case UserRole.admin:
+      return '/admin/dashboard';
+    default:
+      return '/auth/login';
+  }
+}

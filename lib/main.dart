@@ -1,0 +1,60 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'services/auth_service.dart';
+import 'theme/app_theme.dart';
+import 'app_router.dart';
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Initialize Supabase
+  await AuthService.initialize();
+
+  runApp(
+    const ProviderScope(
+      child: MainApp(),
+    ),
+  );
+}
+
+class MainApp extends ConsumerWidget {
+  const MainApp({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final router = ref.watch(routerProvider);
+
+    return MaterialApp.router(
+      title: 'CBT System',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
+      themeMode: ThemeMode.light,
+      routerConfig: router,
+      builder: (context, child) {
+        return MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(1.0), // Prevent text scaling issues
+          ),
+          child: child!,
+        );
+      },
+    );
+  }
+}
+
+// Extension to make GoRouter methods available on BuildContext
+extension GoRouterExtension on BuildContext {
+  void go(String location) {
+    GoRouter.of(this).go(location);
+  }
+
+  void push(String location) {
+    GoRouter.of(this).push(location);
+  }
+
+  void pop() {
+    GoRouter.of(this).pop();
+  }
+}

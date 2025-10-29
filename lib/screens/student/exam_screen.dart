@@ -1,0 +1,720 @@
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../services/exam_service.dart';
+import '../../theme/app_theme.dart';
+
+class ExamScreen extends ConsumerStatefulWidget {
+  final String examId;
+
+  const ExamScreen({
+    super.key,
+    required this.examId,
+  });
+
+  @override
+  ConsumerState<ExamScreen> createState() => _ExamScreenState();
+}
+
+class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObserver {
+  final PageController _pageController = PageController();
+  Map<String, dynamic>? _examDetails;
+  List<Map<String, dynamic>> _questions = [];
+  List<Map<String, dynamic>> _answers = [];
+  Map<String, dynamic>? _examSession;
+  int _currentQuestionIndex = 0;
+  Timer? _timer;
+  Duration _remainingTime = Duration.zero;
+  bool _isLoading = true;
+  bool _isSubmitting = false;
+  bool _isWarningTime = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _loadExam();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _pageController.dispose();
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    super.didChangeAppLifecycleState(state);
+
+    // CBT Security: Monitor app lifecycle
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive) {
+      _handleAppBackgrounded();
+    } else if (state == AppLifecycleState.resumed) {
+      _handleAppResumed();
+    }
+  }
+
+  Future<void> _loadExam() async {
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      // Get exam details
+      final examDetails = await ExamService.getExamDetails(widget.examId);
+
+      // Start exam session
+      final session = await ExamService.startExam(widget.examId);
+
+      // Get existing answers
+      final answers = await ExamService.getStudentAnswers(widget.examId);
+
+      setState(() {
+        _examDetails = examDetails;
+        _questions = List<Map<String, dynamic>>.from(examDetails['questions']);
+        _answers = answers;
+        _examSession = session;
+        _isLoading = false;
+      });
+
+      // Initialize timer
+      _initializeTimer();
+
+      // Navigate to first unanswered question
+      _navigateToFirstUnanswered();
+    } catch (e) {
+      setState(() {
+        _isLoading = false;
+      });
+      _showErrorSnackBar('Gagal memuat ujian: ${e.toString()}');
+    }
+  }
+
+  void _initializeTimer() {
+    if (_examSession == null) return;
+
+    final startTime = DateTime.parse(_examSession!['start_time']);
+    final durationMinutes = _examDetails!['exam_types']['duration_minutes'];
+    final endTime = startTime.add(Duration(minutes: durationMinutes));
+    final now = DateTime.now();
+
+    _remainingTime = endTime.difference(now);
+
+    if (_remainingTime.inSeconds <= 0) {
+      _finishExam();
+      return;
+    }
+
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      setState(() {
+        _remainingTime = _remainingTime - const Duration(seconds: 1);
+
+        // Check for warning time (25% remaining)
+        final totalTime = Duration(minutes: durationMinutes);
+        _isWarningTime = _remainingTime.inSeconds <= (totalTime.inSeconds * 0.25);
+
+        if (_remainingTime.inSeconds <= 0) {
+          timer.cancel();
+          _finishExam();
+        }
+      });
+    });
+  }
+
+  void _navigateToFirstUnanswered() {
+    for (int i = 0; i < _questions.length; i++) {
+      final questionId = _questions[i]['id'];
+      final hasAnswer = _answers.any((answer) => answer['question_id'] == questionId);
+
+      if (!hasAnswer) {
+        _currentQuestionIndex = i;
+        _pageController.animateToPage(
+          i,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeInOut,
+        );
+        break;
+      }
+    }
+  }
+
+  void _handleAppBackgrounded() {
+    // CBT Security: Flag suspicious activity
+    _showWarningSnackBar('Aplikasi dibuka di luar ujian. Aktivitas dicatat!');
+
+    // In a real implementation, you would call a Supabase function to log this
+    // ExamService.logSuspiciousActivity(widget.examId, 'app_backgrounded');
+  }
+
+  void _handleAppResumed() {
+    _showWarningSnackBar('Aplikasi dilanjutkan. Waktu terus berjalan.');
+  }
+
+  void _onPageChanged(int index) {
+    setState(() {
+      _currentQuestionIndex = index;
+    });
+  }
+
+  void _selectOption(String optionId) async {
+    final currentQuestion = _questions[_currentQuestionIndex];
+
+    try {
+      await ExamService.submitAnswer(
+        examId: widget.examId,
+        questionId: currentQuestion['id'],
+        optionId: optionId,
+      );
+
+      // Update local answers
+      setState(() {
+        _answers.removeWhere((answer) => answer['question_id'] == currentQuestion['id']);
+        _answers.add({
+          'question_id': currentQuestion['id'],
+          'selected_option_id': optionId,
+        });
+      });
+
+      // Auto-advance to next question after a short delay
+      Future.delayed(const Duration(milliseconds: 500), () {
+        if (_currentQuestionIndex < _questions.length - 1) {
+          _pageController.nextPage(
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeInOut,
+          );
+        }
+      });
+    } catch (e) {
+      _showErrorSnackBar('Gagal menyimpan jawaban: ${e.toString()}');
+    }
+  }
+
+  void _finishExam() async {
+    if (_isSubmitting) return;
+
+    setState(() {
+      _isSubmitting = true;
+    });
+
+    try {
+      await ExamService.finishExam(widget.examId);
+
+      if (mounted) {
+        context.go('/student/exam/${widget.examId}/result');
+      }
+    } catch (e) {
+      setState(() {
+        _isSubmitting = false;
+      });
+      _showErrorSnackBar('Gagal menyelesaikan ujian: ${e.toString()}');
+    }
+  }
+
+  void _showSubmitConfirmation() {
+    final unansweredCount = _getUnansweredCount();
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        title: const Text('Kumpulkan Ujian'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (unansweredCount > 0) ...[
+              Text(
+                'Anda memiliki $unansweredCount soal yang belum dijawab.',
+                style: const TextStyle(
+                  color: AppTheme.materialRed,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text('Apakah Anda yakin ingin mengumpulkan ujian?'),
+            ] else ...[
+              const Text('Semua soal telah dijawab. Apakah Anda yakin ingin mengumpulkan ujian?'),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _finishExam();
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.primaryBlue,
+              foregroundColor: AppTheme.pureWhite,
+            ),
+            child: const Text('Kumpulkan'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  int _getUnansweredCount() {
+    int unanswered = 0;
+    for (final question in _questions) {
+      final hasAnswer = _answers.any((answer) => answer['question_id'] == question['id']);
+      if (!hasAnswer) unanswered++;
+    }
+    return unanswered;
+  }
+
+  void _showErrorSnackBar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: AppTheme.materialRed,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+        ),
+      ),
+    );
+  }
+
+  void _showWarningSnackBar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: AppTheme.accentYellowOrange,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+        ),
+      ),
+    );
+  }
+
+  String _formatDuration(Duration duration) {
+    final hours = duration.inHours;
+    final minutes = duration.inMinutes.remainder(60);
+    final seconds = duration.inSeconds.remainder(60);
+
+    if (hours > 0) {
+      return '${hours.toString().padLeft(2, '0')}:${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
+    } else {
+      return '${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_isLoading) {
+      return Scaffold(
+        backgroundColor: AppTheme.primaryBlue,
+        body: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.pureWhite),
+              ),
+              const SizedBox(height: AppTheme.spacingMd),
+              const Text(
+                'Memuat ujian...',
+                style: TextStyle(
+                  color: AppTheme.pureWhite,
+                  fontSize: 16,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (_examDetails == null || _questions.isEmpty) {
+      return Scaffold(
+        appBar: AppBar(
+          title: const Text('Ujian'),
+        ),
+        body: const Center(
+          child: Text('Data ujian tidak tersedia'),
+        ),
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: AppTheme.lightGray,
+      appBar: AppBar(
+        backgroundColor: AppTheme.primaryBlue,
+        foregroundColor: AppTheme.pureWhite,
+        title: Text(
+          _examDetails!['title'] ?? 'Ujian',
+          style: const TextStyle(fontSize: 18),
+        ),
+        actions: [
+          // Question navigation button
+          IconButton(
+            icon: const Icon(Icons.grid_view),
+            onPressed: _showQuestionNavigator,
+            tooltip: 'Navigasi Soal',
+          ),
+        ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(60),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Row(
+              children: [
+                // Timer
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: _isWarningTime ? AppTheme.accentYellowOrange : AppTheme.pureWhite.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.timer,
+                        size: 16,
+                        color: _isWarningTime ? AppTheme.navyDarkGray : AppTheme.pureWhite,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        _formatDuration(_remainingTime),
+                        style: TextStyle(
+                          color: _isWarningTime ? AppTheme.navyDarkGray : AppTheme.pureWhite,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const Spacer(),
+
+                // Progress
+                Text(
+                  'Soal ${_currentQuestionIndex + 1}/${_questions.length}',
+                  style: const TextStyle(
+                    color: AppTheme.pureWhite,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      body: Column(
+        children: [
+          // Progress bar
+          LinearProgressIndicator(
+            value: (_currentQuestionIndex + 1) / _questions.length,
+            backgroundColor: AppTheme.pureWhite.withValues(alpha: 0.3),
+            valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.pureWhite),
+          ),
+
+          // Question pages
+          Expanded(
+            child: PageView.builder(
+              controller: _pageController,
+              onPageChanged: _onPageChanged,
+              physics: const NeverScrollableScrollPhysics(), // Prevent swipe navigation
+              itemCount: _questions.length,
+              itemBuilder: (context, index) {
+                final question = _questions[index];
+                final selectedOptionId = _answers
+                    .where((answer) => answer['question_id'] == question['id'])
+                    .map((answer) => answer['selected_option_id'] as String?)
+                    .firstOrNull;
+
+                return _buildQuestionCard(question, selectedOptionId);
+              },
+            ),
+          ),
+
+          // Navigation buttons
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: const BoxDecoration(
+              color: AppTheme.pureWhite,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black12,
+                  blurRadius: 4,
+                  offset: Offset(0, -2),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                // Previous button
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: _currentQuestionIndex > 0
+                        ? () {
+                            _pageController.previousPage(
+                              duration: const Duration(milliseconds: 300),
+                              curve: Curves.easeInOut,
+                            );
+                          }
+                        : null,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.navyDarkGray,
+                      foregroundColor: AppTheme.pureWhite,
+                    ),
+                    child: const Text('Sebelumnya'),
+                  ),
+                ),
+
+                const SizedBox(width: 16),
+
+                // Next/Submit button
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: _currentQuestionIndex < _questions.length - 1
+                        ? () {
+                            _pageController.nextPage(
+                              duration: const Duration(milliseconds: 300),
+                              curve: Curves.easeInOut,
+                            );
+                          }
+                        : _showSubmitConfirmation,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _currentQuestionIndex < _questions.length - 1
+                          ? AppTheme.primaryBlue
+                          : AppTheme.materialGreen,
+                      foregroundColor: AppTheme.pureWhite,
+                    ),
+                    child: Text(
+                      _currentQuestionIndex < _questions.length - 1 ? 'Selanjutnya' : 'Kumpulkan',
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildQuestionCard(Map<String, dynamic> question, String? selectedOptionId) {
+    final options = List<Map<String, dynamic>>.from(question['options']);
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Question header
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppTheme.pureWhite,
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.05),
+                  blurRadius: 4,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Soal ${_currentQuestionIndex + 1}',
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    color: AppTheme.primaryBlue,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  question['question_text'] ?? 'Teks soal tidak tersedia',
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                    color: AppTheme.navyDarkGray,
+                    height: 1.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 24),
+
+          // Options
+          ...options.asMap().entries.map((entry) {
+            final index = entry.key;
+            final option = entry.value;
+            final optionId = option['id'] as String;
+            final isSelected = selectedOptionId == optionId;
+
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: _buildOptionCard(option, index + 1, isSelected),
+            );
+          }).toList(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOptionCard(Map<String, dynamic> option, int optionNumber, bool isSelected) {
+    return GestureDetector(
+      onTap: () => _selectOption(option['id']),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: isSelected ? AppTheme.primaryBlue.withValues(alpha: 0.1) : AppTheme.pureWhite,
+          border: Border.all(
+            color: isSelected ? AppTheme.primaryBlue : Colors.grey.withValues(alpha: 0.3),
+            width: isSelected ? 2 : 1,
+          ),
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.05),
+              blurRadius: 4,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            // Option indicator
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: isSelected ? AppTheme.primaryBlue : AppTheme.lightGray,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: isSelected ? AppTheme.primaryBlue : Colors.grey,
+                ),
+              ),
+              child: Center(
+                child: Text(
+                  String.fromCharCode(65 + optionNumber - 1), // A, B, C, D
+                  style: TextStyle(
+                    color: isSelected ? AppTheme.pureWhite : AppTheme.navyDarkGray,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+
+            const SizedBox(width: 16),
+
+            // Option text
+            Expanded(
+              child: Text(
+                option['option_text'] ?? 'Opsi tidak tersedia',
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                  color: isSelected ? AppTheme.primaryBlue : AppTheme.navyDarkGray,
+                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                ),
+              ),
+            ),
+
+            // Selected indicator
+            if (isSelected)
+              const Icon(
+                Icons.check_circle,
+                color: AppTheme.primaryBlue,
+                size: 24,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showQuestionNavigator() {
+    showDialog(
+      context: context,
+      builder: (context) => Dialog(
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Navigasi Soal',
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  color: AppTheme.navyDarkGray,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: List.generate(_questions.length, (index) {
+                  final question = _questions[index];
+                  final hasAnswer = _answers.any((answer) => answer['question_id'] == question['id']);
+                  final isCurrent = index == _currentQuestionIndex;
+
+                  return InkWell(
+                    onTap: () {
+                      Navigator.pop(context);
+                      _pageController.animateToPage(
+                        index,
+                        duration: const Duration(milliseconds: 300),
+                        curve: Curves.easeInOut,
+                      );
+                    },
+                    borderRadius: BorderRadius.circular(8),
+                    child: Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: isCurrent
+                            ? AppTheme.primaryBlue
+                            : hasAnswer
+                                ? AppTheme.materialGreen
+                                : AppTheme.lightGray,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: isCurrent
+                              ? AppTheme.primaryBlue
+                              : hasAnswer
+                                  ? AppTheme.materialGreen
+                                  : Colors.grey,
+                        ),
+                      ),
+                      child: Center(
+                        child: Text(
+                          '${index + 1}',
+                          style: TextStyle(
+                            color: isCurrent || hasAnswer
+                                ? AppTheme.pureWhite
+                                : AppTheme.navyDarkGray,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+              ),
+              const SizedBox(height: 16),
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Tutup'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
