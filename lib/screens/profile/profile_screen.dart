@@ -11,15 +11,7 @@ class ProfileScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final authProvider = ref.watch(authProviderProvider);
 
-    // Determine route based on user role
-    String examListRoute = '/student/exams';
-
-    if (authProvider.isTeacher) {
-      examListRoute = '/teacher/dashboard';
-    } else if (authProvider.isAdmin) {
-      examListRoute = '/admin/dashboard';
-    }
-
+    
     return Scaffold(
       appBar: AppBar(
         title: const Text('Profile'),
@@ -230,22 +222,37 @@ class ProfileScreen extends ConsumerWidget {
         ),
       ),
       bottomNavigationBar: BottomNavigationBar(
-        currentIndex: 2, // Profile tab
+        currentIndex: _getCurrentTabIndex(authProvider.role), // Profile tab index varies by role
         onTap: (index) {
           switch (index) {
-            case 0: // Home/Exams
-              context.go(examListRoute);
-              break;
-            case 1: // Results (only for non-admin)
-              if (!authProvider.isAdmin) {
-                if (authProvider.isTeacher) {
-                  context.go('/teacher/results');
-                } else {
-                  context.go('/student/results');
-                }
+            case 0: // Dashboard for all roles
+              if (authProvider.isStudent) {
+                context.go('/student/dashboard');
+              } else if (authProvider.isTeacher) {
+                context.go('/teacher/dashboard');
+              } else if (authProvider.isAdmin) {
+                context.go('/admin/dashboard');
               }
               break;
-            case 2: // Profile
+            case 1: // Role-specific second tab
+              if (authProvider.isStudent) {
+                context.go('/student/exams'); // Ujian
+              } else if (authProvider.isTeacher) {
+                context.go('/teacher/exams'); // Exams for teachers
+              } else if (authProvider.isAdmin) {
+                context.go('/admin/users'); // Users for admins
+              }
+              break;
+            case 2: // Role-specific third tab
+              if (authProvider.isStudent) {
+                context.go('/student/results'); // Hasil
+              } else if (authProvider.isTeacher) {
+                context.go('/teacher/results'); // Hasil for teachers
+              } else if (authProvider.isAdmin) {
+                context.go('/admin/exams'); // Exams for admins
+              }
+              break;
+            case 3: // Profile tab (always last)
               // Already on this page
               break;
           }
@@ -319,6 +326,10 @@ class ProfileScreen extends ConsumerWidget {
           label: 'User',
         ),
         BottomNavigationBarItem(
+          icon: Icon(Icons.quiz_outlined),
+          label: 'Exams',
+        ),
+        BottomNavigationBarItem(
           icon: Icon(Icons.person_outline),
           label: 'Profile',
         ),
@@ -330,6 +341,10 @@ class ProfileScreen extends ConsumerWidget {
           label: 'Dashboard',
         ),
         BottomNavigationBarItem(
+          icon: Icon(Icons.quiz_outlined),
+          label: 'Ujian',
+        ),
+        BottomNavigationBarItem(
           icon: Icon(Icons.assessment_outlined),
           label: 'Hasil',
         ),
@@ -339,7 +354,12 @@ class ProfileScreen extends ConsumerWidget {
         ),
       ];
     } else {
+      // Student - updated to include Dashboard
       return const [
+        BottomNavigationBarItem(
+          icon: Icon(Icons.dashboard_outlined),
+          label: 'Dashboard',
+        ),
         BottomNavigationBarItem(
           icon: Icon(Icons.quiz_outlined),
           label: 'Ujian',
@@ -354,6 +374,11 @@ class ProfileScreen extends ConsumerWidget {
         ),
       ];
     }
+  }
+
+  int _getCurrentTabIndex(UserRole role) {
+    // Profile is always the last tab (index 3 for 4-tab navigation)
+    return 3;
   }
 
   Future<bool> _showLogoutConfirmation(BuildContext context) async {

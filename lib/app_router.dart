@@ -7,7 +7,11 @@ import 'screens/auth/register_screen.dart';
 import 'screens/student/exam_list_screen.dart';
 import 'screens/student/exam_screen.dart';
 import 'screens/student/exam_result_screen.dart';
+import 'screens/student/student_dashboard_screen.dart';
+import 'screens/student/student_results_screen.dart';
+import 'screens/student/student_result_detail_screen.dart';
 import 'screens/teacher/dashboard_screen.dart';
+import 'screens/teacher/exam_creation_screen.dart';
 import 'screens/teacher/teacher_screens.dart';
 import 'screens/admin/admin_dashboard_screen.dart';
 import 'screens/admin/admin_screens.dart';
@@ -34,7 +38,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (isAuthenticated && (isGoingToAuth || isGoingToSplash)) {
         switch (authProvider.role) {
           case UserRole.student:
-            return '/student/exams';
+            return '/student/dashboard';
           case UserRole.teacher:
             return '/teacher/dashboard';
           case UserRole.admin:
@@ -110,6 +114,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         },
         routes: [
           GoRoute(
+            path: 'dashboard',
+            name: 'student_dashboard',
+            builder: (context, state) => const StudentDashboardScreen(),
+          ),
+          GoRoute(
             path: 'exams',
             name: 'student_exams',
             builder: (context, state) => const ExamListScreen(),
@@ -128,6 +137,19 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, state) {
               final examId = state.pathParameters['examId']!;
               return ExamResultScreen(examId: examId);
+            },
+          ),
+          GoRoute(
+            path: 'results',
+            name: 'student_results',
+            builder: (context, state) => const StudentResultsScreen(),
+          ),
+          GoRoute(
+            path: 'result/:resultId',
+            name: 'student_result_detail',
+            builder: (context, state) {
+              final resultId = state.pathParameters['resultId']!;
+              return StudentResultDetailScreen(resultId: resultId);
             },
           ),
           GoRoute(
@@ -157,6 +179,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: 'exams',
             name: 'teacher_exams',
             builder: (context, state) => const TeacherExamsScreen(),
+          ),
+          GoRoute(
+            path: 'exams/create',
+            name: 'teacher_exam_create',
+            builder: (context, state) => const ExamCreationScreen(),
           ),
           GoRoute(
             path: 'exam/:examId/monitor',
@@ -270,7 +297,7 @@ final routerProvider = Provider<GoRouter>((ref) {
 String _getDashboardForRole(UserRole role) {
   switch (role) {
     case UserRole.student:
-      return '/student/exams';
+      return '/student/dashboard';
     case UserRole.teacher:
       return '/teacher/dashboard';
     case UserRole.admin:

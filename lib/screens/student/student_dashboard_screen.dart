@@ -1,0 +1,727 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../providers/auth_provider.dart';
+import '../../services/exam_service.dart';
+import '../../theme/app_theme.dart';
+
+class StudentDashboardScreen extends ConsumerStatefulWidget {
+  const StudentDashboardScreen({super.key});
+
+  @override
+  ConsumerState<StudentDashboardScreen> createState() => _StudentDashboardScreenState();
+}
+
+class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen> {
+  List<Map<String, dynamic>> _availableExams = [];
+  List<Map<String, dynamic>> _recentResults = [];
+  bool _isLoading = true;
+  String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDashboardData();
+  }
+
+  Future<void> _loadDashboardData() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final availableExams = await ExamService.getAvailableExams();
+      final recentResults = await ExamService.getStudentResults();
+
+      setState(() {
+        _availableExams = availableExams.take(3).toList(); // Show only 3 recent exams
+        _recentResults = recentResults.take(3).toList(); // Show only 3 recent results
+        _isLoading = false;
+      });
+    } catch (e) {
+      setState(() {
+        _errorMessage = e.toString();
+        _isLoading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Dashboard Siswa'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.notifications_outlined),
+            onPressed: () {
+              // TODO: Implement notifications
+            },
+            tooltip: 'Notifikasi',
+          ),
+          IconButton(
+            icon: const Icon(Icons.person_outline),
+            onPressed: () => context.go('/student/profile'),
+            tooltip: 'Profile',
+          ),
+        ],
+      ),
+      body: RefreshIndicator(
+        onRefresh: _loadDashboardData,
+        child: _buildBody(),
+      ),
+      bottomNavigationBar: _buildBottomNavigationBar(),
+    );
+  }
+
+  Widget _buildBody() {
+    if (_isLoading) {
+      return const Center(
+        child: CircularProgressIndicator(
+          valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryBlue),
+        ),
+      );
+    }
+
+    if (_errorMessage != null) {
+      return _buildErrorState();
+    }
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(AppTheme.spacingLg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Welcome section
+          _buildWelcomeSection(),
+
+          const SizedBox(height: AppTheme.spacingXl),
+
+          // Quick stats
+          _buildQuickStats(),
+
+          const SizedBox(height: AppTheme.spacingXl),
+
+          // Available exams
+          _buildAvailableExams(),
+
+          const SizedBox(height: AppTheme.spacingXl),
+
+          // Recent results
+          _buildRecentResults(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildWelcomeSection() {
+    final authProvider = ref.watch(authProviderProvider);
+    final now = DateTime.now();
+    final greeting = _getGreeting(now);
+
+    return Card(
+      elevation: AppTheme.elevationSm,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(AppTheme.spacingLg),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+          gradient: LinearGradient(
+            colors: [
+              AppTheme.primaryBlue,
+              AppTheme.primaryBlue.withValues(alpha: 0.8),
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              greeting,
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                color: AppTheme.pureWhite.withValues(alpha: 0.9),
+              ),
+            ),
+            const SizedBox(height: AppTheme.spacingXs),
+            Text(
+              authProvider.displayName,
+              style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+                color: AppTheme.pureWhite,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: AppTheme.spacingSm),
+            Text(
+              'Kelas: ${_getUserClass()}',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: AppTheme.pureWhite.withValues(alpha: 0.8),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildQuickStats() {
+    final now = DateTime.now();
+    final activeExams = _availableExams.where((exam) {
+      final startTime = DateTime.parse(exam['start_time']);
+      final endTime = DateTime.parse(exam['end_time']);
+      return now.isAfter(startTime) && now.isBefore(endTime);
+    }).length;
+
+    final upcomingExams = _availableExams.where((exam) {
+      final startTime = DateTime.parse(exam['start_time']);
+      return now.isBefore(startTime);
+    }).length;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Statistik Cepat',
+          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+            color: AppTheme.navyDarkGray,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: AppTheme.spacingMd),
+        Row(
+          children: [
+            Expanded(
+              child: _buildStatCard(
+                'Ujian Aktif',
+                activeExams.toString(),
+                Icons.play_circle_outline,
+                AppTheme.materialGreen,
+              ),
+            ),
+            const SizedBox(width: AppTheme.spacingMd),
+            Expanded(
+              child: _buildStatCard(
+                'Akan Datang',
+                upcomingExams.toString(),
+                Icons.schedule,
+                AppTheme.accentYellowOrange,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppTheme.spacingMd),
+        Row(
+          children: [
+            Expanded(
+              child: _buildStatCard(
+                'Total Ujian',
+                _recentResults.length.toString(),
+                Icons.quiz_outlined,
+                AppTheme.primaryBlue,
+              ),
+            ),
+            const SizedBox(width: AppTheme.spacingMd),
+            Expanded(
+              child: _buildStatCard(
+                'Rata-rata Nilai',
+                _calculateAverageScore(),
+                Icons.assessment_outlined,
+                AppTheme.navyDarkGray,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStatCard(String title, String value, IconData icon, Color color) {
+    return Card(
+      elevation: AppTheme.elevationSm,
+      child: Padding(
+        padding: const EdgeInsets.all(AppTheme.spacingMd),
+        child: Column(
+          children: [
+            Icon(
+              icon,
+              size: 32,
+              color: color,
+            ),
+            const SizedBox(height: AppTheme.spacingSm),
+            Text(
+              value,
+              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                color: color,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: AppTheme.spacingXs),
+            Text(
+              title,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAvailableExams() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Ujian Tersedia',
+              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                color: AppTheme.navyDarkGray,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            TextButton(
+              onPressed: () => context.go('/student/exams'),
+              child: const Text('Lihat Semua'),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppTheme.spacingMd),
+        if (_availableExams.isEmpty)
+          _buildEmptyExamsWidget()
+        else
+          Column(
+            children: _availableExams.map((exam) => _buildExamCard(exam)).toList(),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildEmptyExamsWidget() {
+    final authProvider = ref.read(authProviderProvider);
+    final hasClass = authProvider.userProfile?['class_name'] != null;
+
+    return Card(
+      elevation: AppTheme.elevationSm,
+      child: Padding(
+        padding: const EdgeInsets.all(AppTheme.spacingLg),
+        child: Column(
+          children: [
+            Icon(
+              hasClass ? Icons.quiz_outlined : Icons.class_outlined,
+              size: 48,
+              color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+            ),
+            const SizedBox(height: AppTheme.spacingMd),
+            Text(
+              hasClass ? 'Tidak Ada Ujian' : 'Belum Ada Kelas',
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+              ),
+            ),
+            const SizedBox(height: AppTheme.spacingSm),
+            Text(
+              hasClass
+                ? 'Belum ada ujian yang tersedia saat ini'
+                : 'Anda belum ditugaskan ke kelas mana pun. Silakan hubungi administrator untuk penugasan kelas.',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+              ),
+              textAlign: TextAlign.center,
+            ),
+            if (!hasClass) ...[
+              const SizedBox(height: AppTheme.spacingLg),
+              ElevatedButton.icon(
+                onPressed: () => context.go('/student/profile'),
+                icon: const Icon(Icons.contact_support),
+                label: const Text('Hubungi Administrator'),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildExamCard(Map<String, dynamic> exam) {
+    final startTime = DateTime.parse(exam['start_time']);
+    final endTime = DateTime.parse(exam['end_time']);
+    final now = DateTime.now();
+
+    String status;
+    Color statusColor;
+
+    if (now.isBefore(startTime)) {
+      status = 'Akan Dimulai';
+      statusColor = AppTheme.accentYellowOrange;
+    } else if (now.isAfter(endTime)) {
+      status = 'Telah Berakhir';
+      statusColor = AppTheme.navyDarkGray;
+    } else {
+      status = 'Sedang Berlangsung';
+      statusColor = AppTheme.materialGreen;
+    }
+
+    final canStart = now.isAfter(startTime) && now.isBefore(endTime);
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: AppTheme.spacingMd),
+      elevation: AppTheme.elevationSm,
+      child: InkWell(
+        onTap: canStart ? () => context.go('/student/exam/${exam['id']}') : null,
+        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+        child: Padding(
+          padding: const EdgeInsets.all(AppTheme.spacingMd),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      exam['title'] ?? 'Ujian Tanpa Judul',
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        color: AppTheme.navyDarkGray,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: AppTheme.spacingXs),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.menu_book,
+                          size: 16,
+                          color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          exam['subjects']['name'] ?? 'Tidak Ada Mata Pelajaran',
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                          ),
+                        ),
+                        const SizedBox(width: AppTheme.spacingMd),
+                        Icon(
+                          Icons.timer_outlined,
+                          size: 16,
+                          color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          '${exam['exam_types']['duration_minutes'] ?? 0} menit',
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              Column(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppTheme.spacingSm,
+                      vertical: AppTheme.spacingXs,
+                    ),
+                    decoration: BoxDecoration(
+                      color: statusColor.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+                    ),
+                    child: Text(
+                      status,
+                      style: TextStyle(
+                        color: statusColor,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  if (canStart) ...[
+                    const SizedBox(height: AppTheme.spacingSm),
+                    Icon(
+                      Icons.play_circle,
+                      color: AppTheme.primaryBlue,
+                      size: 24,
+                    ),
+                  ],
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRecentResults() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Hasil Terkini',
+              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                color: AppTheme.navyDarkGray,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            TextButton(
+              onPressed: () => context.go('/student/results'),
+              child: const Text('Lihat Semua'),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppTheme.spacingMd),
+        if (_recentResults.isEmpty)
+          _buildEmptyResultsWidget()
+        else
+          Column(
+            children: _recentResults.map((result) => _buildResultCard(result)).toList(),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildEmptyResultsWidget() {
+    return Card(
+      elevation: AppTheme.elevationSm,
+      child: Padding(
+        padding: const EdgeInsets.all(AppTheme.spacingLg),
+        child: Column(
+          children: [
+            Icon(
+              Icons.assessment_outlined,
+              size: 48,
+              color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+            ),
+            const SizedBox(height: AppTheme.spacingMd),
+            Text(
+              'Belum Ada Hasil',
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+              ),
+            ),
+            const SizedBox(height: AppTheme.spacingSm),
+            Text(
+              'Kerjakan ujian untuk melihat hasil di sini',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildResultCard(Map<String, dynamic> result) {
+    final score = (result['score'] ?? 0).toDouble();
+    final maxScore = 100.0;
+    final percentage = (score / maxScore) * 100;
+
+    Color scoreColor;
+    if (percentage >= 80) {
+      scoreColor = AppTheme.materialGreen;
+    } else if (percentage >= 60) {
+      scoreColor = AppTheme.accentYellowOrange;
+    } else {
+      scoreColor = AppTheme.materialRed;
+    }
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: AppTheme.spacingMd),
+      elevation: AppTheme.elevationSm,
+      child: InkWell(
+        onTap: () => context.go('/student/result/${result['id']}'),
+        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+        child: Padding(
+          padding: const EdgeInsets.all(AppTheme.spacingMd),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      result['exam_title'] ?? 'Ujian Tanpa Judul',
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        color: AppTheme.navyDarkGray,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: AppTheme.spacingXs),
+                    Text(
+                      'Dikerjakan: ${_formatDate(result['completed_at'])}',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Column(
+                children: [
+                  Text(
+                    '${percentage.toStringAsFixed(1)}%',
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                      color: scoreColor,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  Container(
+                    width: 60,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: scoreColor.withValues(alpha: 0.2),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                    child: FractionallySizedBox(
+                      alignment: Alignment.centerLeft,
+                      widthFactor: percentage / 100,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: scoreColor,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildErrorState() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(AppTheme.spacingLg),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.error_outline,
+              size: 64,
+              color: AppTheme.materialRed,
+            ),
+            const SizedBox(height: AppTheme.spacingMd),
+            Text(
+              'Terjadi Kesalahan',
+              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                color: AppTheme.materialRed,
+              ),
+            ),
+            const SizedBox(height: AppTheme.spacingSm),
+            Text(
+              _errorMessage!,
+              style: Theme.of(context).textTheme.bodyMedium,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: AppTheme.spacingLg),
+            ElevatedButton.icon(
+              onPressed: _loadDashboardData,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Coba Lagi'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBottomNavigationBar() {
+    return BottomNavigationBar(
+      currentIndex: 0,
+      onTap: (index) {
+        switch (index) {
+          case 0: // Dashboard
+            // Already on this page
+            break;
+          case 1: // Exams
+            context.go('/student/exams');
+            break;
+          case 2: // Results
+            context.go('/student/results');
+            break;
+          case 3: // Profile
+            context.go('/student/profile');
+            break;
+        }
+      },
+      items: const [
+        BottomNavigationBarItem(
+          icon: Icon(Icons.dashboard_outlined),
+          label: 'Dashboard',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.quiz_outlined),
+          label: 'Ujian',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.assessment_outlined),
+          label: 'Hasil',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.person_outline),
+          label: 'Profile',
+        ),
+      ],
+    );
+  }
+
+  String _getGreeting(DateTime dateTime) {
+    final hour = dateTime.hour;
+    if (hour < 12) {
+      return 'Selamat Pagi,';
+    } else if (hour < 15) {
+      return 'Selamat Siang,';
+    } else if (hour < 18) {
+      return 'Selamat Sore,';
+    } else {
+      return 'Selamat Malam,';
+    }
+  }
+
+  String _formatDate(String dateString) {
+    try {
+      final date = DateTime.parse(dateString);
+      return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+    } catch (e) {
+      return 'Tanggal tidak valid';
+    }
+  }
+
+  String _calculateAverageScore() {
+    if (_recentResults.isEmpty) return '0';
+
+    double total = 0;
+    for (final result in _recentResults) {
+      total += (result['score'] ?? 0).toDouble();
+    }
+
+    return (total / _recentResults.length).toStringAsFixed(1);
+  }
+
+  String _getUserClass() {
+    final authProvider = ref.read(authProviderProvider);
+    final userProfile = authProvider.userProfile;
+
+    if (userProfile != null && userProfile['class_name'] != null) {
+      return userProfile['class_name'] as String;
+    }
+
+    return 'Belum ditentukan';
+  }
+}

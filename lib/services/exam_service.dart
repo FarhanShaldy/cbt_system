@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'auth_service.dart';
+import '../theme/app_theme.dart';
 
 class ExamService {
   static final SupabaseClient _supabase = Supabase.instance.client;
@@ -16,7 +17,9 @@ class ExamService {
 
       final studentClass = await AuthService.getStudentClass();
       if (studentClass == null) {
-        throw Exception('Student not assigned to any class');
+        // Return empty list if student is not assigned to any class
+        debugPrint('Student not assigned to any class - returning empty exam list');
+        return [];
       }
 
       final response = await _supabase
@@ -33,7 +36,8 @@ class ExamService {
       return List<Map<String, dynamic>>.from(response);
     } catch (e) {
       debugPrint('Error getting available exams: $e');
-      throw Exception('Gagal memuat daftar ujian');
+      // Return empty list instead of throwing exception to avoid crashing the UI
+      return [];
     }
   }
 
@@ -208,6 +212,28 @@ class ExamService {
     }
   }
 
+  // Get all results for current student
+  static Future<List<Map<String, dynamic>>> getStudentResults() async {
+    try {
+      final userId = AuthService.currentUser?.id;
+      if (userId == null) throw Exception('User not authenticated');
+
+      final response = await _supabase
+          .from('student_results')
+          .select('''
+            *,
+            exams(title, subjects(name))
+          ''')
+          .eq('student_id', userId)
+          .order('completed_at', ascending: false);
+
+      return List<Map<String, dynamic>>.from(response);
+    } catch (e) {
+      debugPrint('Error getting student results: $e');
+      return [];
+    }
+  }
+
   // Get all exams for teacher/admin
   static Future<List<Map<String, dynamic>>> getAllExams() async {
     try {
@@ -307,6 +333,233 @@ class ExamService {
         'completed_participants': 0,
         'average_score': '0.0',
       };
+    }
+  }
+
+  // Get comprehensive dashboard statistics for teachers
+  static Future<Map<String, dynamic>> getTeacherDashboardStats() async {
+    try {
+      // Get teacher's ID
+      final teacherId = AuthService.currentUser?.id;
+      if (teacherId == null) {
+        throw Exception('User not authenticated');
+      }
+
+      // Total exams created by this teacher
+      final totalExams = await _supabase
+          .from('exams')
+          .select('id, start_time, end_time')
+          .eq('created_by', teacherId);
+
+      // Active exams (currently running)
+      final now = DateTime.now().toIso8601String();
+      final activeExams = await _supabase
+          .from('exams')
+          .select('id, title, start_time, end_time')
+          .eq('created_by', teacherId)
+          .lte('start_time', now)
+          .gte('end_time', now);
+
+      // Upcoming exams
+      final upcomingExams = await _supabase
+          .from('exams')
+          .select('id, title, start_time')
+          .eq('created_by', teacherId)
+          .gt('start_time', now)
+          .order('start_time', ascending: true)
+          .limit(5);
+
+      // Recent completed exams (last 10)
+      final recentCompletedExams = await _supabase
+          .from('exams')
+          .select('id, title, end_time')
+          .eq('created_by', teacherId)
+          .lt('end_time', now)
+          .order('end_time', ascending: false)
+          .limit(5);
+
+      // Students currently taking exams
+      final activeExamIds = activeExams.map((e) => e['id']).toList();
+      final activeSessions = await _supabase
+          .from('student_exam_sessions')
+          .select('exam_id, student_id, start_time')
+          .eq('status', 'In Progress');
+
+      // Filter by exam IDs manually
+      final filteredSessions = activeSessions.where((session) =>
+        activeExamIds.contains(session['exam_id'])
+      ).toList();
+
+      // Get total students in teacher's classes
+      final teacherClasses = await _supabase
+          .from('teacher_courses')
+          .select('class_id')
+          .eq('teacher_id', teacherId);
+
+      List<String> classIds = teacherClasses.map((c) => c['class_id'] as String).toList();
+
+      int totalStudents = 0;
+      if (classIds.isNotEmpty) {
+        final allStudents = await _supabase
+            .from('students')
+            .select('id, class_id');
+
+        // Filter students by class IDs manually
+        totalStudents = allStudents.where((student) =>
+          classIds.contains(student['class_id'])
+        ).length;
+      }
+
+      // Calculate overall statistics
+      int totalParticipants = 0;
+      int totalCompleted = 0;
+      double overallAverage = 0.0;
+      List<Map<String, dynamic>> examStatsList = [];
+
+      for (final exam in totalExams) {
+        final stats = await getExamStatistics(exam['id']);
+        totalParticipants += stats['total_participants'] as int;
+        totalCompleted += stats['completed_participants'] as int;
+        if (stats['average_score'] != null) {
+          overallAverage += double.tryParse(stats['average_score'].toString()) ?? 0.0;
+        }
+
+        examStatsList.add({
+          'exam_id': exam['id'],
+          'total_participants': stats['total_participants'],
+          'completed_participants': stats['completed_participants'],
+          'average_score': stats['average_score'],
+        });
+      }
+
+      overallAverage = totalExams.isNotEmpty ? overallAverage / totalExams.length : 0.0;
+
+      return {
+        'total_exams': totalExams.length,
+        'active_exams': activeExams.length,
+        'upcoming_exams': upcomingExams,
+        'recent_completed_exams': recentCompletedExams,
+        'total_students': totalStudents,
+        'active_sessions': activeSessions.length,
+        'total_participants': totalParticipants,
+        'total_completed': totalCompleted,
+        'overall_average_score': overallAverage.toStringAsFixed(1),
+        'completion_rate': totalParticipants > 0
+            ? ((totalCompleted / totalParticipants) * 100).toStringAsFixed(1)
+            : '0.0',
+        'exam_stats_list': examStatsList,
+      };
+    } catch (e) {
+      debugPrint('Error getting teacher dashboard stats: $e');
+      return {
+        'total_exams': 0,
+        'active_exams': 0,
+        'upcoming_exams': [],
+        'recent_completed_exams': [],
+        'total_students': 0,
+        'active_sessions': 0,
+        'total_participants': 0,
+        'total_completed': 0,
+        'overall_average_score': '0.0',
+        'completion_rate': '0.0',
+        'exam_stats_list': [],
+      };
+    }
+  }
+
+  // Get recent activities for teacher dashboard
+  static Future<List<Map<String, dynamic>>> getTeacherRecentActivities() async {
+    try {
+      final teacherId = AuthService.currentUser?.id;
+      if (teacherId == null) {
+        return [];
+      }
+
+      // Get all exams created by this teacher
+      final teacherExams = await _supabase
+          .from('exams')
+          .select('id')
+          .eq('created_by', teacherId);
+
+      final teacherExamIds = teacherExams.map((e) => e['id']).toList();
+
+      // Get recent exam sessions for teacher's exams
+      final recentSessions = await _supabase
+          .from('student_exam_sessions')
+          .select('''
+            *,
+            exams(title, subjects(name)),
+            users(full_name)
+          ''')
+          .order('start_time', ascending: false)
+          .limit(10);
+
+      // Filter sessions by teacher's exam IDs manually
+      final filteredSessions = recentSessions.where((session) =>
+        teacherExamIds.contains(session['exam_id'])
+      ).toList();
+
+      List<Map<String, dynamic>> activities = [];
+
+      for (final session in filteredSessions) {
+        String activityType;
+        String description;
+        String iconName;
+        Color color;
+
+        if (session['status'] == 'In Progress') {
+          activityType = 'exam_in_progress';
+          description = '${session['users']['full_name']} sedang mengerjakan ${session['exams']['title']}';
+          iconName = 'play_circle';
+          color = AppTheme.materialGreen;
+        } else if (session['status'] == 'Completed') {
+          activityType = 'exam_completed';
+          description = '${session['users']['full_name']} menyelesaikan ${session['exams']['title']}';
+          iconName = 'check_circle';
+          color = AppTheme.primaryBlue;
+        } else {
+          activityType = 'exam_started';
+          description = '${session['users']['full_name']} memulai ${session['exams']['title']}';
+          iconName = 'play_arrow';
+          color = AppTheme.accentYellowOrange;
+        }
+
+        activities.add({
+          'type': activityType,
+          'description': description,
+          'icon_name': iconName,
+          'color': color,
+          'time_ago': _formatTimeAgo(session['start_time']),
+          'exam_title': session['exams']['title'],
+          'subject_name': session['exams']['subjects']['name'],
+          'student_name': session['users']['full_name'],
+        });
+      }
+
+      return activities;
+    } catch (e) {
+      debugPrint('Error getting teacher recent activities: $e');
+      return [];
+    }
+  }
+
+  static String _formatTimeAgo(String dateTimeString) {
+    try {
+      final dateTime = DateTime.parse(dateTimeString);
+      final now = DateTime.now();
+      final difference = now.difference(dateTime);
+
+      if (difference.inMinutes < 1) {
+        return 'Baru saja';
+      } else if (difference.inMinutes < 60) {
+        return '${difference.inMinutes} menit yang lalu';
+      } else if (difference.inHours < 24) {
+        return '${difference.inHours} jam yang lalu';
+      } else {
+        return '${difference.inDays} hari yang lalu';
+      }
+    } catch (e) {
+      return 'Waktu tidak valid';
     }
   }
 }

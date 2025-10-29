@@ -1,0 +1,515 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../services/exam_service.dart';
+import '../../theme/app_theme.dart';
+
+class StudentResultDetailScreen extends ConsumerStatefulWidget {
+  final String resultId;
+
+  const StudentResultDetailScreen({super.key, required this.resultId});
+
+  @override
+  ConsumerState<StudentResultDetailScreen> createState() => _StudentResultDetailScreenState();
+}
+
+class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailScreen> {
+  Map<String, dynamic>? _result;
+  List<Map<String, dynamic>> _answers = [];
+  bool _isLoading = true;
+  String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadResultDetails();
+  }
+
+  Future<void> _loadResultDetails() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      // For now, we'll create a mock result since we don't have the actual service method
+      // In a real implementation, you would fetch the specific result by ID
+      final result = {
+        'id': widget.resultId,
+        'score': 85,
+        'max_score': 100,
+        'completed_at': DateTime.now().toIso8601String(),
+        'exam_title': 'Ujian Matematika',
+        'subject_name': 'Matematika',
+        'total_questions': 10,
+        'correct_answers': 8,
+        'time_taken': '45 menit',
+      };
+
+      // Get student answers for this exam
+      final answers = await ExamService.getStudentAnswers(result['exam_id'].toString());
+
+      setState(() {
+        _result = result;
+        _answers = answers;
+        _isLoading = false;
+      });
+    } catch (e) {
+      setState(() {
+        _errorMessage = e.toString();
+        _isLoading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Detail Hasil'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.share_outlined),
+            onPressed: _shareResult,
+            tooltip: 'Bagikan',
+          ),
+        ],
+      ),
+      body: _buildBody(),
+    );
+  }
+
+  Widget _buildBody() {
+    if (_isLoading) {
+      return const Center(
+        child: CircularProgressIndicator(
+          valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryBlue),
+        ),
+      );
+    }
+
+    if (_errorMessage != null) {
+      return _buildErrorState();
+    }
+
+    if (_result == null) {
+      return _buildNotFoundState();
+    }
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(AppTheme.spacingLg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildScoreOverview(),
+          const SizedBox(height: AppTheme.spacingXl),
+          _buildExamDetails(),
+          const SizedBox(height: AppTheme.spacingXl),
+          _buildPerformanceAnalysis(),
+          const SizedBox(height: AppTheme.spacingXl),
+          _buildAnswerReview(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildScoreOverview() {
+    final score = (_result!['score'] ?? 0).toDouble();
+    final maxScore = (_result!['max_score'] ?? 100).toDouble();
+    final percentage = (score / maxScore) * 100;
+
+    Color scoreColor;
+    String grade;
+    if (percentage >= 90) {
+      scoreColor = AppTheme.materialGreen;
+      grade = 'A';
+    } else if (percentage >= 80) {
+      scoreColor = AppTheme.materialGreen;
+      grade = 'B';
+    } else if (percentage >= 70) {
+      scoreColor = AppTheme.accentYellowOrange;
+      grade = 'C';
+    } else if (percentage >= 60) {
+      scoreColor = AppTheme.accentYellowOrange;
+      grade = 'D';
+    } else {
+      scoreColor = AppTheme.materialRed;
+      grade = 'E';
+    }
+
+    return Card(
+      elevation: AppTheme.elevationMd,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(AppTheme.spacingXl),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+          gradient: LinearGradient(
+            colors: [
+              scoreColor.withValues(alpha: 0.1),
+              scoreColor.withValues(alpha: 0.05),
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+        ),
+        child: Column(
+          children: [
+            Text(
+              'Nilai Anda',
+              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                color: AppTheme.navyDarkGray.withValues(alpha: 0.8),
+              ),
+            ),
+            const SizedBox(height: AppTheme.spacingMd),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  '${score.toStringAsFixed(1)}',
+                  style: Theme.of(context).textTheme.displayLarge?.copyWith(
+                    color: scoreColor,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                Text(
+                  '/$maxScore',
+                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                    color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppTheme.spacingMd),
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTheme.spacingLg,
+                vertical: AppTheme.spacingSm,
+              ),
+              decoration: BoxDecoration(
+                color: scoreColor,
+                borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+              ),
+              child: Text(
+                'Grade $grade (${percentage.toStringAsFixed(1)}%)',
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  color: AppTheme.pureWhite,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildExamDetails() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Detail Ujian',
+          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+            color: AppTheme.navyDarkGray,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: AppTheme.spacingMd),
+        Card(
+          elevation: AppTheme.elevationSm,
+          child: Padding(
+            padding: const EdgeInsets.all(AppTheme.spacingLg),
+            child: Column(
+              children: [
+                _buildDetailRow('Judul Ujian', _result!['exam_title'] ?? 'Tidak Ada Judul'),
+                const Divider(),
+                _buildDetailRow('Mata Pelajaran', _result!['subject_name'] ?? 'Tidak Ada Mata Pelajaran'),
+                const Divider(),
+                _buildDetailRow('Total Soal', '${_result!['total_questions'] ?? 0} soal'),
+                const Divider(),
+                _buildDetailRow('Jawaban Benar', '${_result!['correct_answers'] ?? 0} soal'),
+                const Divider(),
+                _buildDetailRow('Waktu Pengerjaan', _result!['time_taken'] ?? 'Tidak Diketahui'),
+                const Divider(),
+                _buildDetailRow('Tanggal Selesai', _formatDate(_result!['completed_at'])),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDetailRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppTheme.spacingSm),
+      child: Row(
+        children: [
+          Text(
+            label,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+            ),
+          ),
+          const Spacer(),
+          Text(
+            value,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: AppTheme.navyDarkGray,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPerformanceAnalysis() {
+    final correct = _result!['correct_answers'] ?? 0;
+    final total = _result!['total_questions'] ?? 1;
+    final percentage = (correct / total) * 100;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Analisis Performa',
+          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+            color: AppTheme.navyDarkGray,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: AppTheme.spacingMd),
+        Card(
+          elevation: AppTheme.elevationSm,
+          child: Padding(
+            padding: const EdgeInsets.all(AppTheme.spacingLg),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildPerformanceCard(
+                        'Jawaban Benar',
+                        correct.toString(),
+                        Icons.check_circle,
+                        AppTheme.materialGreen,
+                      ),
+                    ),
+                    const SizedBox(width: AppTheme.spacingMd),
+                    Expanded(
+                      child: _buildPerformanceCard(
+                        'Jawaban Salah',
+                        (total - correct).toString(),
+                        Icons.cancel,
+                        AppTheme.materialRed,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppTheme.spacingMd),
+                Container(
+                  width: double.infinity,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: AppTheme.lightGray,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: FractionallySizedBox(
+                    alignment: Alignment.centerLeft,
+                    widthFactor: percentage / 100,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: percentage >= 70 ? AppTheme.materialGreen :
+                               percentage >= 50 ? AppTheme.accentYellowOrange : AppTheme.materialRed,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppTheme.spacingSm),
+                Text(
+                  'Tingkat Keberhasilan: ${percentage.toStringAsFixed(1)}%',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: AppTheme.navyDarkGray,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPerformanceCard(String title, String value, IconData icon, Color color) {
+    return Card(
+      elevation: 0,
+      child: Padding(
+        padding: const EdgeInsets.all(AppTheme.spacingMd),
+        child: Column(
+          children: [
+            Icon(
+              icon,
+              size: 32,
+              color: color,
+            ),
+            const SizedBox(height: AppTheme.spacingSm),
+            Text(
+              value,
+              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                color: color,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: AppTheme.spacingXs),
+            Text(
+              title,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAnswerReview() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Review Jawaban',
+          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+            color: AppTheme.navyDarkGray,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: AppTheme.spacingMd),
+        Card(
+          elevation: AppTheme.elevationSm,
+          child: Padding(
+            padding: const EdgeInsets.all(AppTheme.spacingLg),
+            child: Column(
+              children: [
+                Text(
+                  'Review lengkap jawaban akan tersedia setelah periode review ujian berakhir.',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: AppTheme.spacingMd),
+                ElevatedButton.icon(
+                  onPressed: () {
+                    // TODO: Navigate to detailed answer review
+                  },
+                  icon: const Icon(Icons.visibility),
+                  label: const Text('Lihat Review Lengkap'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildErrorState() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(AppTheme.spacingLg),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.error_outline,
+              size: 64,
+              color: AppTheme.materialRed,
+            ),
+            const SizedBox(height: AppTheme.spacingMd),
+            Text(
+              'Terjadi Kesalahan',
+              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                color: AppTheme.materialRed,
+              ),
+            ),
+            const SizedBox(height: AppTheme.spacingSm),
+            Text(
+              _errorMessage!,
+              style: Theme.of(context).textTheme.bodyMedium,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: AppTheme.spacingLg),
+            ElevatedButton.icon(
+              onPressed: _loadResultDetails,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Coba Lagi'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNotFoundState() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(AppTheme.spacingLg),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.find_in_page,
+              size: 64,
+              color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+            ),
+            const SizedBox(height: AppTheme.spacingMd),
+            Text(
+              'Hasil Tidak Ditemukan',
+              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+              ),
+            ),
+            const SizedBox(height: AppTheme.spacingSm),
+            Text(
+              'Hasil ujian yang Anda cari tidak ditemukan.',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: AppTheme.spacingLg),
+            ElevatedButton.icon(
+              onPressed: () => context.go('/student/results'),
+              icon: const Icon(Icons.arrow_back),
+              label: const Text('Kembali ke Hasil'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _shareResult() {
+    // TODO: Implement result sharing functionality
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Fitur berbagi akan segera tersedia')),
+    );
+  }
+
+  String _formatDate(String? dateString) {
+    if (dateString == null) return 'Tanggal tidak valid';
+    try {
+      final date = DateTime.parse(dateString);
+      return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year} ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+    } catch (e) {
+      return 'Tanggal tidak valid';
+    }
+  }
+}

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../providers/auth_provider.dart';
 import '../../services/exam_service.dart';
 import '../../theme/app_theme.dart';
 
@@ -137,6 +138,9 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
   }
 
   Widget _buildEmptyState() {
+    final authProvider = ref.read(authProviderProvider);
+    final hasClass = authProvider.userProfile?['class_name'] != null;
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(AppTheme.spacingLg),
@@ -144,31 +148,40 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
-              Icons.quiz_outlined,
+              hasClass ? Icons.quiz_outlined : Icons.class_outlined,
               size: 64,
               color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
             ),
             const SizedBox(height: AppTheme.spacingMd),
             Text(
-              'Tidak Ada Ujian',
+              hasClass ? 'Tidak Ada Ujian' : 'Belum Ada Kelas',
               style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                 color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
               ),
             ),
             const SizedBox(height: AppTheme.spacingSm),
             Text(
-              'Belum ada ujian yang tersedia saat ini.\nSilakan periksa kembali nanti.',
+              hasClass
+                ? 'Belum ada ujian yang tersedia saat ini.\nSilakan periksa kembali nanti.'
+                : 'Anda belum ditugaskan ke kelas mana pun.\nSilakan hubungi administrator untuk penugasan kelas.',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: AppTheme.navyDarkGray.withValues(alpha: 0.6),
               ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: AppTheme.spacingLg),
-            ElevatedButton.icon(
-              onPressed: _refreshExams,
-              icon: const Icon(Icons.refresh),
-              label: const Text('Refresh'),
-            ),
+            if (hasClass)
+              ElevatedButton.icon(
+                onPressed: _refreshExams,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Refresh'),
+              )
+            else
+              ElevatedButton.icon(
+                onPressed: () => context.go('/student/profile'),
+                icon: const Icon(Icons.contact_support),
+                label: const Text('Hubungi Administrator'),
+              ),
           ],
         ),
       ),
@@ -374,21 +387,28 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
 
   Widget _buildBottomNavigationBar() {
     return BottomNavigationBar(
-      currentIndex: 0,
+      currentIndex: 1, // Exams tab (Dashboard=0, Exams=1, Results=2, Profile=3)
       onTap: (index) {
         switch (index) {
-          case 0: // Exams
+          case 0: // Dashboard
+            context.go('/student/dashboard');
+            break;
+          case 1: // Exams
             // Already on this page
             break;
-          case 1: // Results
+          case 2: // Results
             context.go('/student/results');
             break;
-          case 2: // Profile
+          case 3: // Profile
             context.go('/student/profile');
             break;
         }
       },
       items: const [
+        BottomNavigationBarItem(
+          icon: Icon(Icons.dashboard_outlined),
+          label: 'Dashboard',
+        ),
         BottomNavigationBarItem(
           icon: Icon(Icons.quiz_outlined),
           label: 'Ujian',

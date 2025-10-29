@@ -2,15 +2,57 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../providers/auth_provider.dart';
+import '../../services/exam_service.dart';
 import '../../theme/app_theme.dart';
 
-class TeacherDashboardScreen extends ConsumerWidget {
+class TeacherDashboardScreen extends ConsumerStatefulWidget {
   const TeacherDashboardScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final authProvider = ref.watch(authProviderProvider);
+  ConsumerState<TeacherDashboardScreen> createState() => _TeacherDashboardScreenState();
+}
 
+class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen> {
+  Map<String, dynamic>? _dashboardStats;
+  List<Map<String, dynamic>> _recentActivities = [];
+  bool _isLoading = true;
+  String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDashboardData();
+  }
+
+  Future<void> _loadDashboardData() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final stats = await ExamService.getTeacherDashboardStats();
+      final activities = await ExamService.getTeacherRecentActivities();
+
+      setState(() {
+        _dashboardStats = stats;
+        _recentActivities = activities;
+        _isLoading = false;
+      });
+    } catch (e) {
+      setState(() {
+        _errorMessage = e.toString();
+        _isLoading = false;
+      });
+    }
+  }
+
+  Future<void> _refreshData() async {
+    await _loadDashboardData();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Dashboard Guru'),
@@ -22,134 +64,393 @@ class TeacherDashboardScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppTheme.spacingLg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      body: RefreshIndicator(
+        onRefresh: _refreshData,
+        child: _buildBody(),
+      ),
+      bottomNavigationBar: _buildBottomNavigationBar(),
+    );
+  }
+
+  Widget _buildBody() {
+    final authProvider = ref.watch(authProviderProvider);
+
+    if (_isLoading) {
+      return const Center(
+        child: CircularProgressIndicator(
+          valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryBlue),
+        ),
+      );
+    }
+
+    if (_errorMessage != null) {
+      return _buildErrorState();
+    }
+
+    if (_dashboardStats == null) {
+      return _buildEmptyState();
+    }
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(AppTheme.spacingLg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Welcome section
+          Card(
+            elevation: AppTheme.elevationSm,
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(AppTheme.spacingLg),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                gradient: LinearGradient(
+                  colors: [
+                    AppTheme.primaryBlue,
+                    AppTheme.primaryBlue.withValues(alpha: 0.8),
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Selamat Datang,',
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      color: AppTheme.pureWhite.withValues(alpha: 0.9),
+                    ),
+                  ),
+                  Text(
+                    authProvider.displayName,
+                    style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+                      color: AppTheme.pureWhite,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: AppTheme.spacingSm),
+                  Text(
+                    'Guru',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: AppTheme.pureWhite.withValues(alpha: 0.8),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          const SizedBox(height: AppTheme.spacingLg),
+
+          // Statistics overview
+          _buildStatisticsOverview(),
+
+          const SizedBox(height: AppTheme.spacingLg),
+
+          // Quick actions
+          _buildQuickActions(),
+
+          const SizedBox(height: AppTheme.spacingXl),
+
+          // Recent activities
+          _buildRecentActivities(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatisticsOverview() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Statistik Overview',
+          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+            color: AppTheme.navyDarkGray,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: AppTheme.spacingMd),
+        GridView.count(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          crossAxisCount: 2,
+          mainAxisSpacing: AppTheme.spacingMd,
+          crossAxisSpacing: AppTheme.spacingMd,
+          childAspectRatio: 1.6,
           children: [
-            // Welcome section
-            Card(
-              elevation: AppTheme.elevationSm,
-              child: Padding(
-                padding: const EdgeInsets.all(AppTheme.spacingLg),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Selamat Datang,',
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
-                      ),
-                    ),
-                    Text(
-                      authProvider.displayName,
-                      style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                        color: AppTheme.primaryBlue,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+            _buildStatCard(
+              'Total Ujian',
+              '${_dashboardStats!['total_exams']}',
+              Icons.quiz_outlined,
+              AppTheme.primaryBlue,
             ),
+            _buildStatCard(
+              'Siswa Aktif',
+              '${_dashboardStats!['active_sessions']}',
+              Icons.people_outline,
+              AppTheme.materialGreen,
+            ),
+            _buildStatCard(
+              'Rata-rata Nilai',
+              '${_dashboardStats!['overall_average_score']}',
+              Icons.assessment_outlined,
+              AppTheme.accentYellowOrange,
+            ),
+            _buildStatCard(
+              'Tingkat Kelulusan',
+              '${_dashboardStats!['completion_rate']}%',
+              Icons.trending_up,
+              _dashboardStats!['completion_rate'] != null &&
+                      double.tryParse(_dashboardStats!['completion_rate'].toString())! >= 70
+                  ? AppTheme.materialGreen
+                  : AppTheme.materialRed,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
 
-            const SizedBox(height: AppTheme.spacingLg),
-
-            // Quick actions
+  Widget _buildStatCard(String title, String value, IconData icon, Color color) {
+    return Card(
+      elevation: AppTheme.elevationSm,
+      child: Padding(
+        padding: const EdgeInsets.all(AppTheme.spacingSm),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 28,
+              color: color,
+            ),
+            const SizedBox(height: 4),
             Text(
-              'Aksi Cepat',
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                color: AppTheme.navyDarkGray,
-                fontWeight: FontWeight.w600,
+              value,
+              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                color: color,
+                fontWeight: FontWeight.bold,
               ),
+              textAlign: TextAlign.center,
             ),
-            const SizedBox(height: AppTheme.spacingMd),
-
-            GridView.count(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              crossAxisCount: 2,
-              mainAxisSpacing: AppTheme.spacingMd,
-              crossAxisSpacing: AppTheme.spacingMd,
-              childAspectRatio: 1.2,
-              children: [
-                _buildQuickActionCard(
-                  context,
-                  'Buat Ujian',
-                  Icons.add_circle,
-                  AppTheme.primaryBlue,
-                  () => context.go('/teacher/exams/create'),
-                ),
-                _buildQuickActionCard(
-                  context,
-                  'Bank Soal',
-                  Icons.quiz,
-                  AppTheme.materialGreen,
-                  () => context.go('/teacher/questions'),
-                ),
-                _buildQuickActionCard(
-                  context,
-                  'Monitoring',
-                  Icons.monitor_heart,
-                  AppTheme.accentYellowOrange,
-                  () => context.go('/teacher/monitor'),
-                ),
-                _buildQuickActionCard(
-                  context,
-                  'Hasil Ujian',
-                  Icons.assessment,
-                  AppTheme.navyDarkGray,
-                  () => context.go('/teacher/results'),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: AppTheme.spacingXl),
-
-            // Recent activities
+            const SizedBox(height: 2),
             Text(
-              'Aktivitas Terkini',
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                color: AppTheme.navyDarkGray,
-                fontWeight: FontWeight.w600,
+              title,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                fontSize: 11,
               ),
-            ),
-            const SizedBox(height: AppTheme.spacingMd),
-
-            Card(
-              elevation: AppTheme.elevationSm,
-              child: Padding(
-                padding: const EdgeInsets.all(AppTheme.spacingLg),
-                child: Column(
-                  children: [
-                    _buildActivityItem(
-                      'Ujian Matematika Kelas 10A',
-                      'Dibuat 2 jam yang lalu',
-                      Icons.quiz_outlined,
-                      AppTheme.primaryBlue,
-                    ),
-                    const Divider(),
-                    _buildActivityItem(
-                      '15 siswa sedang mengerjakan ujian',
-                      'Sedang berlangsung',
-                      Icons.people_outline,
-                      AppTheme.materialGreen,
-                    ),
-                    const Divider(),
-                    _buildActivityItem(
-                      'Hasil ujian Fisika sudah tersedia',
-                      '1 hari yang lalu',
-                      Icons.assessment_outlined,
-                      AppTheme.accentYellowOrange,
-                    ),
-                  ],
-                ),
-              ),
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
             ),
           ],
         ),
       ),
-      bottomNavigationBar: _buildBottomNavigationBar(),
+    );
+  }
+
+  Widget _buildQuickActions() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Aksi Cepat',
+          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+            color: AppTheme.navyDarkGray,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: AppTheme.spacingMd),
+        GridView.count(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          crossAxisCount: 2,
+          mainAxisSpacing: AppTheme.spacingMd,
+          crossAxisSpacing: AppTheme.spacingMd,
+          childAspectRatio: 1.2,
+          children: [
+            _buildQuickActionCard(
+              context,
+              'Buat Ujian',
+              Icons.add_circle,
+              AppTheme.primaryBlue,
+              () => context.go('/teacher/exams/create'),
+            ),
+            _buildQuickActionCard(
+              context,
+              'Bank Soal',
+              Icons.quiz,
+              AppTheme.materialGreen,
+              () => context.go('/teacher/questions'),
+            ),
+            _buildQuickActionCard(
+              context,
+              'Monitoring',
+              Icons.monitor_heart,
+              AppTheme.accentYellowOrange,
+              () => context.go('/teacher/monitor'),
+            ),
+            _buildQuickActionCard(
+              context,
+              'Hasil Ujian',
+              Icons.assessment,
+              AppTheme.navyDarkGray,
+              () => context.go('/teacher/results'),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildRecentActivities() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Aktivitas Terkini',
+          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+            color: AppTheme.navyDarkGray,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: AppTheme.spacingMd),
+        Card(
+          elevation: AppTheme.elevationSm,
+          child: _recentActivities.isEmpty
+              ? Padding(
+                  padding: const EdgeInsets.all(AppTheme.spacingLg),
+                  child: Column(
+                    children: [
+                      Icon(
+                        Icons.history,
+                        size: 48,
+                        color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+                      ),
+                      const SizedBox(height: AppTheme.spacingMd),
+                      Text(
+                        'Belum Ada Aktivitas',
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                        ),
+                      ),
+                      const SizedBox(height: AppTheme.spacingSm),
+                      Text(
+                        'Aktivitas siswa akan muncul di sini',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              : Padding(
+                  padding: const EdgeInsets.all(AppTheme.spacingLg),
+                  child: Column(
+                    children: _recentActivities.take(5).map((activity) {
+                      return Column(
+                        children: [
+                          _buildActivityItem(
+                            activity['description'],
+                            activity['time_ago'],
+                            _getIconFromString(activity['icon_name']),
+                            activity['color'],
+                          ),
+                          if (activity != _recentActivities.last) const Divider(),
+                        ],
+                      );
+                    }).toList(),
+                  ),
+                ),
+        ),
+        if (_recentActivities.length > 5)
+          Padding(
+            padding: const EdgeInsets.only(top: AppTheme.spacingMd),
+            child: TextButton(
+              onPressed: () => context.go('/teacher/activities'),
+              child: const Text('Lihat Semua Aktivitas'),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildErrorState() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(AppTheme.spacingLg),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.error_outline,
+              size: 64,
+              color: AppTheme.materialRed,
+            ),
+            const SizedBox(height: AppTheme.spacingMd),
+            Text(
+              'Terjadi Kesalahan',
+              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                color: AppTheme.materialRed,
+              ),
+            ),
+            const SizedBox(height: AppTheme.spacingSm),
+            Text(
+              _errorMessage!,
+              style: Theme.of(context).textTheme.bodyMedium,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: AppTheme.spacingLg),
+            ElevatedButton.icon(
+              onPressed: _refreshData,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Coba Lagi'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(AppTheme.spacingLg),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.dashboard_outlined,
+              size: 64,
+              color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+            ),
+            const SizedBox(height: AppTheme.spacingMd),
+            Text(
+              'Belum Ada Data',
+              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+              ),
+            ),
+            const SizedBox(height: AppTheme.spacingSm),
+            Text(
+              'Mulai dengan membuat ujian pertama Anda',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+              ),
+            ),
+            const SizedBox(height: AppTheme.spacingLg),
+            ElevatedButton.icon(
+              onPressed: () => context.go('/teacher/exams/create'),
+              icon: const Icon(Icons.add_circle),
+              label: const Text('Buat Ujian Pertama'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -251,14 +552,35 @@ class TeacherDashboardScreen extends ConsumerWidget {
         // Already on this page
         break;
       case 1: // Exams
-        // Will be implemented when navigation is available
+        context.go('/teacher/exams');
         break;
       case 2: // Results
-        // Will be implemented when navigation is available
+        context.go('/teacher/results');
         break;
       case 3: // Profile
-        // Will be implemented when navigation is available
+        context.go('/teacher/profile');
         break;
+    }
+  }
+
+  IconData _getIconFromString(String iconName) {
+    switch (iconName) {
+      case 'play_circle':
+        return Icons.play_circle;
+      case 'check_circle':
+        return Icons.check_circle;
+      case 'play_arrow':
+        return Icons.play_arrow;
+      case 'star':
+        return Icons.star;
+      case 'assessment':
+        return Icons.assessment;
+      case 'people':
+        return Icons.people;
+      case 'school':
+        return Icons.school;
+      default:
+        return Icons.info;
     }
   }
 }

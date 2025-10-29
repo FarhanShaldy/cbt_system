@@ -215,7 +215,13 @@ class AuthService {
           .from('students')
           .select('classes(*)')
           .eq('user_id', currentUser!.id)
-          .single();
+          .maybeSingle();
+
+      // Return null if no student record or no class assignment found
+      if (response == null || response['classes'] == null) {
+        debugPrint('No student class assignment found for user: ${currentUser!.id}');
+        return null;
+      }
 
       return response['classes'];
     } catch (e) {

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../services/exam_service.dart';
@@ -29,6 +30,8 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
   bool _isLoading = true;
   bool _isSubmitting = false;
   bool _isWarningTime = false;
+  bool _showQuestionGrid = false;
+  final FocusNode _focusNode = FocusNode();
 
   @override
   void initState() {
@@ -42,6 +45,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
     WidgetsBinding.instance.removeObserver(this);
     _pageController.dispose();
     _timer?.cancel();
+    _focusNode.dispose();
     super.dispose();
   }
 
@@ -159,7 +163,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
     });
   }
 
-  void _selectOption(String optionId) async {
+  void _selectOption(String optionId, {bool autoAdvance = true}) async {
     final currentQuestion = _questions[_currentQuestionIndex];
 
     try {
@@ -178,17 +182,71 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
         });
       });
 
-      // Auto-advance to next question after a short delay
-      Future.delayed(const Duration(milliseconds: 500), () {
-        if (_currentQuestionIndex < _questions.length - 1) {
-          _pageController.nextPage(
-            duration: const Duration(milliseconds: 300),
-            curve: Curves.easeInOut,
-          );
-        }
-      });
+      // Auto-advance to next question after a short delay (if enabled)
+      if (autoAdvance && _currentQuestionIndex < _questions.length - 1) {
+        Future.delayed(const Duration(milliseconds: 500), () {
+          if (_currentQuestionIndex < _questions.length - 1) {
+            _pageController.nextPage(
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeInOut,
+            );
+          }
+        });
+      }
     } catch (e) {
       _showErrorSnackBar('Gagal menyimpan jawaban: ${e.toString()}');
+    }
+  }
+
+  void _navigateToQuestion(int index) {
+    if (index >= 0 && index < _questions.length) {
+      _pageController.animateToPage(
+        index,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeInOut,
+      );
+    }
+  }
+
+  void _handleKeyPress(KeyEvent event) {
+    if (event is KeyDownEvent) {
+      final key = event.logicalKey.keyLabel;
+
+      // Number keys 1-9 for quick navigation
+      if (key.length == 1 && '123456789'.contains(key)) {
+        final questionIndex = int.parse(key) - 1;
+        if (questionIndex < _questions.length) {
+          _navigateToQuestion(questionIndex);
+        }
+      }
+
+      // Arrow key navigation
+      switch (key) {
+        case 'Arrow Left':
+          if (_currentQuestionIndex > 0) {
+            _navigateToQuestion(_currentQuestionIndex - 1);
+          }
+          break;
+        case 'Arrow Right':
+          if (_currentQuestionIndex < _questions.length - 1) {
+            _navigateToQuestion(_currentQuestionIndex + 1);
+          }
+          break;
+        case 'Arrow Up':
+        case 'Arrow Down':
+          // Toggle question grid
+          setState(() {
+            _showQuestionGrid = !_showQuestionGrid;
+          });
+          break;
+        case 'Enter':
+        case ' ':
+          // Submit if on last question
+          if (_currentQuestionIndex == _questions.length - 1) {
+            _showSubmitConfirmation();
+          }
+          break;
+      }
     }
   }
 
@@ -270,6 +328,10 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
     return unanswered;
   }
 
+  int _getAnsweredCount() {
+    return _answers.length;
+  }
+
   void _showErrorSnackBar(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -347,7 +409,12 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
 
     return Scaffold(
       backgroundColor: AppTheme.lightGray,
-      appBar: AppBar(
+      body: KeyboardListener(
+        focusNode: _focusNode,
+        onKeyEvent: _handleKeyPress,
+        child: Scaffold(
+          backgroundColor: AppTheme.lightGray,
+          appBar: AppBar(
         backgroundColor: AppTheme.primaryBlue,
         foregroundColor: AppTheme.pureWhite,
         title: Text(
@@ -502,6 +569,34 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
           ),
         ],
       ),
+        ),
+      ),
+      floatingActionButton: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Question count FAB
+          FloatingActionButton.extended(
+            heroTag: "question_count",
+            onPressed: _showQuestionNavigator,
+            backgroundColor: AppTheme.primaryBlue,
+            icon: const Icon(Icons.grid_view, size: 20),
+            label: Text(
+              '${_getAnsweredCount()}/${_questions.length}',
+              style: const TextStyle(fontSize: 12),
+            ),
+          ),
+          const SizedBox(height: 8),
+          // Keyboard shortcuts hint FAB
+          FloatingActionButton(
+            heroTag: "keyboard_hint",
+            mini: true,
+            onPressed: _showKeyboardShortcuts,
+            backgroundColor: AppTheme.navyDarkGray.withValues(alpha: 0.8),
+            child: const Icon(Icons.keyboard, size: 18),
+          ),
+        ],
+      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
     );
   }
 
@@ -562,7 +657,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
               padding: const EdgeInsets.only(bottom: 12),
               child: _buildOptionCard(option, index + 1, isSelected),
             );
-          }).toList(),
+          }),
         ],
       ),
     );
@@ -714,6 +809,76 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  void _showKeyboardShortcuts() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Row(
+          children: [
+            const Icon(Icons.keyboard, color: AppTheme.primaryBlue),
+            const SizedBox(width: 8),
+            const Text('Shortcut Keyboard'),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Navigasi:', style: TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            _buildShortcutItem('1-9', 'Pindah ke soal nomor'),
+            _buildShortcutItem('← →', 'Soal sebelumnya/selanjutnya'),
+            _buildShortcutItem('↑ ↓', 'Buka/tutup grid soal'),
+            _buildShortcutItem('Enter/Space', 'Kumpulkan ujian (soal terakhir)'),
+            const SizedBox(height: 16),
+            const Text('Tips:', style: TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            const Text('• Gunakan angka 1-9 untuk navigasi cepat'),
+            const Text('• Tombol navigasi disabled saat loading'),
+            const Text('• Auto-save setiap jawaban'),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Mengerti'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildShortcutItem(String keys, String description) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: AppTheme.lightGray,
+              borderRadius: BorderRadius.circular(4),
+              border: Border.all(color: Colors.grey),
+            ),
+            child: Text(
+              keys,
+              style: const TextStyle(
+                fontFamily: 'monospace',
+                fontWeight: FontWeight.bold,
+                fontSize: 12,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Text(
+            description,
+            style: const TextStyle(fontSize: 14),
+          ),
+        ],
       ),
     );
   }
