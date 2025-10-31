@@ -67,11 +67,14 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
       // Set default selections if available
       if (_examTypes.isNotEmpty) {
         _selectedExamTypeId = _examTypes.first['id'];
-        _durationController.text = _examTypes.first['duration_minutes'].toString();
+        _durationController.text = _examTypes.first['duration_minutes']
+            .toString();
       }
 
       if (_subjects.isNotEmpty) {
         _selectedSubjectId = _subjects.first['id'];
+        // Load sample questions for the default subject
+        _loadQuestions(_subjects.first['id']);
       }
 
       if (_classes.isNotEmpty) {
@@ -93,35 +96,255 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
   Future<void> _loadQuestions(String subjectId) async {
     try {
       // In a real implementation, you would load questions from a question bank
-      // For now, we'll create a placeholder
+      // For now, we'll create subject-specific sample questions
+
+      // Find the selected subject name for better context
+      final selectedSubject = _subjects.firstWhere(
+        (subject) => subject['id'] == subjectId,
+        orElse: () => {'name': 'Umum'},
+      );
+
+      final subjectName = selectedSubject['name'].toString().toLowerCase();
+
+      List<Map<String, dynamic>> sampleQuestions = _getSampleQuestionsForSubject(subjectName);
+
       setState(() {
-        _questions = [
-          {
-            'question_text': 'Sample question 1 for this subject',
-            'question_type': 'MultipleChoice',
-            'points': 1,
-            'options': [
-              {'option_text': 'Option A', 'is_correct': false},
-              {'option_text': 'Option B', 'is_correct': true},
-              {'option_text': 'Option C', 'is_correct': false},
-              {'option_text': 'Option D', 'is_correct': false},
-            ],
-          },
-          {
-            'question_text': 'Sample question 2 for this subject',
-            'question_type': 'MultipleChoice',
-            'points': 1,
-            'options': [
-              {'option_text': 'Option A', 'is_correct': false},
-              {'option_text': 'Option B', 'is_correct': false},
-              {'option_text': 'Option C', 'is_correct': true},
-              {'option_text': 'Option D', 'is_correct': false},
-            ],
-          },
-        ];
+        _questions = sampleQuestions;
       });
     } catch (e) {
       _showErrorSnackBar('Gagal memuat soal: ${e.toString()}');
+    }
+  }
+
+  List<Map<String, dynamic>> _getSampleQuestionsForSubject(String subjectName) {
+    switch (subjectName) {
+      case 'matematika':
+      case 'mathematics':
+        return [
+          {
+            'question_text': 'Jika 2x + 5 = 13, maka nilai x adalah...',
+            'question_type': 'MultipleChoice',
+            'points': 1,
+            'options': [
+              {'option_text': '3', 'is_correct': false},
+              {'option_text': '4', 'is_correct': true},
+              {'option_text': '5', 'is_correct': false},
+              {'option_text': '6', 'is_correct': false},
+            ],
+          },
+          {
+            'question_text': 'Luas segitiga dengan alas 12 cm dan tinggi 8 cm adalah...',
+            'question_type': 'MultipleChoice',
+            'points': 1,
+            'options': [
+              {'option_text': '48 cm²', 'is_correct': true},
+              {'option_text': '56 cm²', 'is_correct': false},
+              {'option_text': '64 cm²', 'is_correct': false},
+              {'option_text': '96 cm²', 'is_correct': false},
+            ],
+          },
+          {
+            'question_text': 'Hasil dari √144 adalah...',
+            'question_type': 'MultipleChoice',
+            'points': 1,
+            'options': [
+              {'option_text': '11', 'is_correct': false},
+              {'option_text': '12', 'is_correct': true},
+              {'option_text': '13', 'is_correct': false},
+              {'option_text': '14', 'is_correct': false},
+            ],
+          },
+        ];
+
+      case 'bahasa indonesia':
+      case 'indonesian':
+        return [
+          {
+            'question_text': 'Kalimat "Anak itu sedang membaca buku di perpustakaan" memiliki struktur...',
+            'question_type': 'MultipleChoice',
+            'points': 1,
+            'options': [
+              {'option_text': 'S-P-O-K', 'is_correct': false},
+              {'option_text': 'S-P-O', 'is_correct': true},
+              {'option_text': 'S-K-O-P', 'is_correct': false},
+              {'option_text': 'P-O-S-K', 'is_correct': false},
+            ],
+          },
+          {
+            'question_text': 'Kata "berjalan" dalam kalimat "Dia berjalan ke sekolah" termasuk jenis kata...',
+            'question_type': 'MultipleChoice',
+            'points': 1,
+            'options': [
+              {'option_text': 'Kata benda', 'is_correct': false},
+              {'option_text': 'Kata kerja', 'is_correct': true},
+              {'option_text': 'Kata sifat', 'is_correct': false},
+              {'option_text': 'Kata keterangan', 'is_correct': false},
+            ],
+          },
+          {
+            'question_text': 'Gaya bahasa yang menggunakan perbandingan dengan kata "seperti" atau "laksana" disebut...',
+            'question_type': 'MultipleChoice',
+            'points': 1,
+            'options': [
+              {'option_text': 'Personifikasi', 'is_correct': false},
+              {'option_text': 'Simile', 'is_correct': true},
+              {'option_text': 'Metafora', 'is_correct': false},
+              {'option_text': 'Hiperbola', 'is_correct': false},
+            ],
+          },
+        ];
+
+      case 'ipa':
+      case 'science':
+        return [
+          {
+            'question_text': 'Proses perubahan wujud dari gas menjadi cair disebut...',
+            'question_type': 'MultipleChoice',
+            'points': 1,
+            'options': [
+              {'option_text': 'Membeku', 'is_correct': false},
+              {'option_text': 'Menyublim', 'is_correct': false},
+              {'option_text': 'Mengembun', 'is_correct': true},
+              {'option_text': 'Menguap', 'is_correct': false},
+            ],
+          },
+          {
+            'question_text': 'Planet yang dikenal sebagai "Planet Merah" adalah...',
+            'question_type': 'MultipleChoice',
+            'points': 1,
+            'options': [
+              {'option_text': 'Venus', 'is_correct': false},
+              {'option_text': 'Mars', 'is_correct': true},
+              {'option_text': 'Jupiter', 'is_correct': false},
+              {'option_text': 'Saturnus', 'is_correct': false},
+            ],
+          },
+          {
+            'question_text': 'Bagian tumbuhan yang berfungsi untuk fotosintesis adalah...',
+            'question_type': 'MultipleChoice',
+            'points': 1,
+            'options': [
+              {'option_text': 'Akar', 'is_correct': false},
+              {'option_text': 'Batang', 'is_correct': false},
+              {'option_text': 'Daun', 'is_correct': true},
+              {'option_text': 'Bunga', 'is_correct': false},
+            ],
+          },
+        ];
+
+      case 'sejarah':
+      case 'history':
+        return [
+          {
+            'question_text': 'Kerajaan Majapahah mencapai puncak kejayaannya pada masa pemerintahan...',
+            'question_type': 'MultipleChoice',
+            'points': 1,
+            'options': [
+              {'option_text': 'Raden Wijaya', 'is_correct': false},
+              {'option_text': 'Hayam Wuruk', 'is_correct': true},
+              {'option_text': 'Gajah Mada', 'is_correct': false},
+              {'option_text': 'Tribhuwana Tunggadewi', 'is_correct': false},
+            ],
+          },
+          {
+            'question_text': 'Proklamasi Kemerdekaan Indonesia dibacakan pada tanggal...',
+            'question_type': 'MultipleChoice',
+            'points': 1,
+            'options': [
+              {'option_text': '15 Agustus 1945', 'is_correct': false},
+              {'option_text': '16 Agustus 1945', 'is_correct': false},
+              {'option_text': '17 Agustus 1945', 'is_correct': true},
+              {'option_text': '18 Agustus 1945', 'is_correct': false},
+            ],
+          },
+          {
+            'question_text': 'Tokoh yang dikenal sebagai "Pahlawan Maritim" Indonesia adalah...',
+            'question_type': 'MultipleChoice',
+            'points': 1,
+            'options': [
+              {'option_text': 'Sultan Agung', 'is_correct': false},
+              {'option_text': 'Raden Wijaya', 'is_correct': false},
+              {'option_text': 'Raden Adjeng Kartini', 'is_correct': false},
+              {'option_text': 'Admiral Cheng Ho', 'is_correct': false},
+            ],
+          },
+        ];
+
+      case 'bahasa inggris':
+      case 'english':
+        return [
+          {
+            'question_text': 'The sentence "She ___ to school every day" should be completed with...',
+            'question_type': 'MultipleChoice',
+            'points': 1,
+            'options': [
+              {'option_text': 'go', 'is_correct': true},
+              {'option_text': 'goes', 'is_correct': false},
+              {'option_text': 'going', 'is_correct': false},
+              {'option_text': 'went', 'is_correct': false},
+            ],
+          },
+          {
+            'question_text': 'The opposite of "hot" is...',
+            'question_type': 'MultipleChoice',
+            'points': 1,
+            'options': [
+              {'option_text': 'warm', 'is_correct': false},
+              {'option_text': 'cool', 'is_correct': false},
+              {'option_text': 'cold', 'is_correct': true},
+              {'option_text': 'boiling', 'is_correct': false},
+            ],
+          },
+          {
+            'question_text': 'Which sentence is correct? "I ___ my homework yesterday."',
+            'question_type': 'MultipleChoice',
+            'points': 1,
+            'options': [
+              {'option_text': 'do', 'is_correct': false},
+              {'option_text': 'did', 'is_correct': true},
+              {'option_text': 'does', 'is_correct': false},
+              {'option_text': 'doing', 'is_correct': false},
+            ],
+          },
+        ];
+
+      default:
+        // General questions for any subject
+        return [
+          {
+            'question_text': 'Apa tujuan utama dari pembelajaran mata pelajaran ini?',
+            'question_type': 'MultipleChoice',
+            'points': 1,
+            'options': [
+              {'option_text': 'Meningkatkan pemahaman konsep dasar', 'is_correct': true},
+              {'option_text': 'Menghafal semua materi', 'is_correct': false},
+              {'option_text': 'Menyelesaikan tugas tepat waktu', 'is_correct': false},
+              {'option_text': 'Mendapatkan nilai sempurna', 'is_correct': false},
+            ],
+          },
+          {
+            'question_text': 'Manakah yang termasuk keterampilan penting dalam mata pelajaran ini?',
+            'question_type': 'MultipleChoice',
+            'points': 1,
+            'options': [
+              {'option_text': 'Analisis dan sintesis', 'is_correct': true},
+              {'option_text': 'Menghafal tanpa pemahaman', 'is_correct': false},
+              {'option_text': 'Menulis ulang materi', 'is_correct': false},
+              {'option_text': 'Membaca cepat saja', 'is_correct': false},
+            ],
+          },
+          {
+            'question_text': 'Bagaimana cara terbaik untuk memahami materi pelajaran?',
+            'question_type': 'MultipleChoice',
+            'points': 1,
+            'options': [
+              {'option_text': 'Berlatih secara teratur', 'is_correct': true},
+              {'option_text': 'Belajar semalam sebelum ujian', 'is_correct': false},
+              {'option_text': 'Mencatat semua kata pengajar', 'is_correct': false},
+              {'option_text': 'Hanya membaca sekali', 'is_correct': false},
+            ],
+          },
+        ];
     }
   }
 
@@ -176,10 +399,7 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
   }
 
   void _addQuestion() {
-    showDialog(
-      context: context,
-      builder: (context) => _buildQuestionDialog(),
-    );
+    showDialog(context: context, builder: (context) => _buildQuestionDialog());
   }
 
   Widget _buildQuestionDialog() {
@@ -274,13 +494,16 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
                   'question_text': questionController.text.trim(),
                   'question_type': 'MultipleChoice',
                   'points': 1,
-                  'options': List.generate(4, (index) => {
-                    'option_text': optionControllers[index].text.trim(),
-                    'is_correct': index == correctOption,
-                  }),
+                  'options': List.generate(
+                    4,
+                    (index) => {
+                      'option_text': optionControllers[index].text.trim(),
+                      'is_correct': index == correctOption,
+                    },
+                  ),
                 };
 
-                setState(() {
+                this.setState(() {
                   _questions.add(newQuestion);
                 });
 
@@ -294,11 +517,146 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
     );
   }
 
+  void _editQuestion(int index) {
+    showDialog(
+      context: context,
+      builder: (context) => _buildEditQuestionDialog(index),
+    );
+  }
+
+  Widget _buildEditQuestionDialog(int index) {
+    final question = _questions[index];
+    final questionController = TextEditingController(text: question['question_text']);
+
+    // Get existing options
+    final options = question['options'] as List;
+    final optionControllers = [
+      TextEditingController(text: options[0]['option_text']),
+      TextEditingController(text: options[1]['option_text']),
+      TextEditingController(text: options[2]['option_text']),
+      TextEditingController(text: options[3]['option_text']),
+    ];
+
+    // Find which option is correct
+    int correctOption = 0;
+    for (int i = 0; i < options.length; i++) {
+      if (options[i]['is_correct'] == true) {
+        correctOption = i;
+        break;
+      }
+    }
+
+    return StatefulBuilder(
+      builder: (context, setState) {
+        return AlertDialog(
+          title: const Text('Edit Soal'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller: questionController,
+                  decoration: const InputDecoration(
+                    labelText: 'Pertanyaan',
+                    border: OutlineInputBorder(),
+                  ),
+                  maxLines: 3,
+                ),
+                const SizedBox(height: 16),
+                const Text('Opsi Jawaban:'),
+                ...List.generate(4, (index) {
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: TextFormField(
+                            controller: optionControllers[index],
+                            decoration: InputDecoration(
+                              labelText:
+                                  'Opsi ${String.fromCharCode(65 + index)}',
+                              border: OutlineInputBorder(),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        IconButton(
+                          icon: Icon(
+                            correctOption == index
+                                ? Icons.radio_button_checked
+                                : Icons.radio_button_unchecked,
+                            color: AppTheme.primaryBlue,
+                          ),
+                          onPressed: () {
+                            setState(() {
+                              correctOption = index;
+                            });
+                          },
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Batal'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                if (questionController.text.trim().isEmpty) {
+                  _showErrorSnackBar('Pertanyaan tidak boleh kosong');
+                  return;
+                }
+
+                bool hasValidOption = false;
+                for (final controller in optionControllers) {
+                  if (controller.text.trim().isNotEmpty) {
+                    hasValidOption = true;
+                    break;
+                  }
+                }
+
+                if (!hasValidOption) {
+                  _showErrorSnackBar('Setidaknya ada opsi yang valid');
+                  return;
+                }
+
+                final updatedQuestion = {
+                  'question_text': questionController.text.trim(),
+                  'question_type': 'MultipleChoice',
+                  'points': 1,
+                  'options': List.generate(
+                    4,
+                    (index) => {
+                      'option_text': optionControllers[index].text.trim(),
+                      'is_correct': index == correctOption,
+                    },
+                  ),
+                };
+
+                this.setState(() {
+                  _questions[index] = updatedQuestion;
+                });
+
+                Navigator.pop(context);
+              },
+              child: const Text('Simpan'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return PopScope(
       canPop: false,
-      onPopInvoked: (didPop) {
+      onPopInvokedWithResult: (didPop, result) {
         if (!didPop) {
           _handleBackAction(context);
         }
@@ -328,17 +686,15 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
             ),
           ],
         ),
-      body: Form(
-        key: _formKey,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppTheme.spacingLg),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Basic Information
-              _buildSection(
-                'Informasi Dasar',
-                [
+        body: Form(
+          key: _formKey,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(AppTheme.spacingLg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Basic Information
+                _buildSection('Informasi Dasar', [
                   TextFormField(
                     controller: _titleController,
                     decoration: const InputDecoration(
@@ -361,17 +717,14 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
                     ),
                     maxLines: 3,
                   ),
-                ],
-              ),
+                ]),
 
-              const SizedBox(height: AppTheme.spacingLg),
+                const SizedBox(height: AppTheme.spacingLg),
 
-              // Exam Configuration
-              _buildSection(
-                'Konfigurasi Ujian',
-                [
+                // Exam Configuration
+                _buildSection('Konfigurasi Ujian', [
                   DropdownButtonFormField<String>(
-                    value: _selectedSubjectId,
+                    initialValue: _selectedSubjectId,
                     decoration: const InputDecoration(
                       labelText: 'Mata Pelajaran',
                       border: OutlineInputBorder(),
@@ -399,7 +752,7 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
                   ),
                   const SizedBox(height: AppTheme.spacingMd),
                   DropdownButtonFormField<String>(
-                    value: _selectedClassId,
+                    initialValue: _selectedClassId,
                     decoration: const InputDecoration(
                       labelText: 'Kelas',
                       border: OutlineInputBorder(),
@@ -407,7 +760,9 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
                     items: _classes.map((cls) {
                       return DropdownMenuItem<String>(
                         value: cls['id'] as String,
-                        child: Text('${cls['name']} (Kelas ${cls['grade_level']})'),
+                        child: Text(
+                          '${cls['name']} (Kelas ${cls['grade_level']})',
+                        ),
                       );
                     }).toList(),
                     onChanged: (value) {
@@ -424,7 +779,7 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
                   ),
                   const SizedBox(height: AppTheme.spacingMd),
                   DropdownButtonFormField<String>(
-                    value: _selectedExamTypeId,
+                    initialValue: _selectedExamTypeId,
                     decoration: const InputDecoration(
                       labelText: 'Tipe Ujian',
                       border: OutlineInputBorder(),
@@ -432,15 +787,20 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
                     items: _examTypes.map((type) {
                       return DropdownMenuItem<String>(
                         value: type['id'] as String,
-                        child: Text('${type['name']} (${type['duration_minutes']} menit)'),
+                        child: Text(
+                          '${type['name']} (${type['duration_minutes']} menit)',
+                        ),
                       );
                     }).toList(),
                     onChanged: (value) {
                       setState(() {
                         _selectedExamTypeId = value;
                         if (value != null) {
-                          final selectedType = _examTypes.firstWhere((t) => t['id'] == value);
-                          _durationController.text = selectedType['duration_minutes'].toString();
+                          final selectedType = _examTypes.firstWhere(
+                            (t) => t['id'] == value,
+                          );
+                          _durationController.text =
+                              selectedType['duration_minutes'].toString();
                         }
                       });
                     },
@@ -471,15 +831,12 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
                       return null;
                     },
                   ),
-                ],
-              ),
+                ]),
 
-              const SizedBox(height: AppTheme.spacingLg),
+                const SizedBox(height: AppTheme.spacingLg),
 
-              // Schedule
-              _buildSection(
-                'Jadwal Ujian',
-                [
+                // Schedule
+                _buildSection('Jadwal Ujian', [
                   ListTile(
                     title: const Text('Waktu Mulai'),
                     subtitle: Text(_formatDateTime(_startTime)),
@@ -496,15 +853,12 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
                       child: const Text('Pilih'),
                     ),
                   ),
-                ],
-              ),
+                ]),
 
-              const SizedBox(height: AppTheme.spacingLg),
+                const SizedBox(height: AppTheme.spacingLg),
 
-              // Settings
-              _buildSection(
-                'Pengaturan',
-                [
+                // Settings
+                _buildSection('Pengaturan', [
                   SwitchListTile(
                     title: const Text('Acak Soal'),
                     subtitle: const Text('Mengacak urutan soal secara acak'),
@@ -517,7 +871,9 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
                   ),
                   SwitchListTile(
                     title: const Text('Tampilkan Hasil Langsung'),
-                    subtitle: const Text('Siswa bisa melihat hasil setelah selesai'),
+                    subtitle: const Text(
+                      'Siswa bisa melihat hasil setelah selesai',
+                    ),
                     value: _showResultsImmediately,
                     onChanged: (value) {
                       setState(() {
@@ -525,15 +881,12 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
                       });
                     },
                   ),
-                ],
-              ),
+                ]),
 
-              const SizedBox(height: AppTheme.spacingLg),
+                const SizedBox(height: AppTheme.spacingLg),
 
-              // Questions
-              _buildSection(
-                'Soal (${_questions.length})',
-                [
+                // Questions
+                _buildSection('Soal (${_questions.length})', [
                   if (_questions.isEmpty)
                     Container(
                       width: double.infinity,
@@ -553,16 +906,22 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
                           const SizedBox(height: AppTheme.spacingMd),
                           Text(
                             'Belum Ada Soal',
-                            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                              color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
-                            ),
+                            style: Theme.of(context).textTheme.bodyLarge
+                                ?.copyWith(
+                                  color: AppTheme.navyDarkGray.withValues(
+                                    alpha: 0.7,
+                                  ),
+                                ),
                           ),
                           const SizedBox(height: AppTheme.spacingSm),
                           Text(
                             'Tambahkan soal untuk ujian ini',
-                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
-                            ),
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(
+                                  color: AppTheme.navyDarkGray.withValues(
+                                    alpha: 0.5,
+                                  ),
+                                ),
                           ),
                           const SizedBox(height: AppTheme.spacingLg),
                           ElevatedButton.icon(
@@ -579,7 +938,9 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
                         final index = entry.key;
                         final question = entry.value;
                         return Card(
-                          margin: const EdgeInsets.only(bottom: AppTheme.spacingMd),
+                          margin: const EdgeInsets.only(
+                            bottom: AppTheme.spacingMd,
+                          ),
                           child: ListTile(
                             title: Text('Soal ${index + 1}'),
                             subtitle: Text(
@@ -593,7 +954,7 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
                                 IconButton(
                                   icon: const Icon(Icons.edit),
                                   onPressed: () {
-                                    // TODO: Edit question
+                                    _editQuestion(index);
                                   },
                                 ),
                                 IconButton(
@@ -616,10 +977,9 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
                     icon: const Icon(Icons.add),
                     label: const Text('Tambah Soal Baru'),
                   ),
-                ],
-              ),
-            ],
-          ),
+                ]),
+              ],
+            ),
           ),
         ),
       ),
@@ -652,16 +1012,22 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
   Future<void> _selectDateTime(bool isStartTime) async {
     final date = await showDatePicker(
       context: context,
-      initialDate: isStartTime ? _startTime ?? DateTime.now() : _endTime ?? DateTime.now(),
+      initialDate: isStartTime
+          ? _startTime ?? DateTime.now()
+          : _endTime ?? DateTime.now(),
       firstDate: DateTime.now(),
       lastDate: DateTime.now().add(const Duration(days: 365)),
     );
 
     if (date == null) return;
 
+    if (!mounted) return;
+
     final time = await showTimePicker(
       context: context,
-      initialTime: TimeOfDay.fromDateTime(isStartTime ? _startTime ?? DateTime.now() : _endTime ?? DateTime.now()),
+      initialTime: TimeOfDay.fromDateTime(
+        isStartTime ? _startTime ?? DateTime.now() : _endTime ?? DateTime.now(),
+      ),
     );
 
     if (time == null) return;
@@ -757,7 +1123,8 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
 
   Future<void> _handleBackAction(BuildContext context) async {
     // Check if there are unsaved changes
-    bool hasUnsavedChanges = _titleController.text.trim().isNotEmpty ||
+    bool hasUnsavedChanges =
+        _titleController.text.trim().isNotEmpty ||
         _descriptionController.text.trim().isNotEmpty ||
         _selectedSubjectId != null ||
         _selectedClassId != null ||

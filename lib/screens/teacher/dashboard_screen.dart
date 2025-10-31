@@ -292,7 +292,7 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
               'Monitoring',
               Icons.monitor_heart,
               AppTheme.accentYellowOrange,
-              () => context.go('/teacher/monitor'),
+              () => context.go('/teacher/exams'),
             ),
             _buildQuickActionCard(
               context,

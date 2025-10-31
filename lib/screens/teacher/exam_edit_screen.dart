@@ -1,0 +1,892 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'dart:async';
+import '../../theme/app_theme.dart';
+
+class TeacherExamEditScreen extends ConsumerStatefulWidget {
+  final String examId;
+
+  const TeacherExamEditScreen({super.key, required this.examId});
+
+  @override
+  ConsumerState<TeacherExamEditScreen> createState() => _TeacherExamEditScreenState();
+}
+
+class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
+  static final SupabaseClient _supabase = Supabase.instance.client;
+  final _formKey = GlobalKey<FormState>();
+  final _titleController = TextEditingController();
+  final _descriptionController = TextEditingController();
+  final _durationController = TextEditingController();
+
+  Map<String, dynamic>? _exam;
+  List<Map<String, dynamic>> _subjects = [];
+  List<Map<String, dynamic>> _classes = [];
+  List<Map<String, dynamic>> _examTypes = [];
+  List<Map<String, dynamic>> _questions = [];
+
+  String? _selectedSubjectId;
+  String? _selectedClassId;
+  String? _selectedExamTypeId;
+  DateTime? _startTime;
+  DateTime? _endTime;
+  bool _randomizeQuestions = false;
+  bool _showResultsImmediately = true;
+
+  bool _isLoading = true;
+  bool _isSaving = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadInitialData();
+  }
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _descriptionController.dispose();
+    _durationController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadInitialData() async {
+    try {
+      setState(() {
+        _isLoading = true;
+        _error = null;
+      });
+
+      // Load exam data
+      final examResponse = await _supabase
+          .from('exams')
+          .select('''
+            id,
+            title,
+            description,
+            start_time,
+            end_time,
+            status,
+            randomize_questions,
+            show_results_immediately,
+            max_attempts,
+            duration_minutes,
+            subject_id,
+            class_id,
+            exam_type_id,
+            created_at
+          ''')
+          .eq('id', widget.examId)
+          .single();
+
+      // Load dropdown data
+      final subjectsResponse = await _supabase
+          .from('subjects')
+          .select('id, name')
+          .order('name');
+
+      final classesResponse = await _supabase
+          .from('classes')
+          .select('id, name, grade_level')
+          .order('grade_level, name');
+
+      final examTypesResponse = await _supabase
+          .from('exam_types')
+          .select('id, name, duration_minutes')
+          .order('name');
+
+      // Load questions for this exam
+      final questionsResponse = await _supabase
+          .from('questions')
+          .select('''
+            id,
+            question_text,
+            question_type,
+            points,
+            question_number,
+            options(id, option_text, is_correct)
+          ''')
+          .eq('exam_id', widget.examId)
+          .order('question_number');
+
+      setState(() {
+        _exam = examResponse;
+        _subjects = List<Map<String, dynamic>>.from(subjectsResponse);
+        _classes = List<Map<String, dynamic>>.from(classesResponse);
+        _examTypes = List<Map<String, dynamic>>.from(examTypesResponse);
+        _questions = List<Map<String, dynamic>>.from(questionsResponse);
+
+        // Set form values
+        _titleController.text = examResponse['title'] ?? '';
+        _descriptionController.text = examResponse['description'] ?? '';
+        _durationController.text = examResponse['duration_minutes']?.toString() ?? '60';
+        _selectedSubjectId = examResponse['subject_id'];
+        _selectedClassId = examResponse['class_id'];
+        _selectedExamTypeId = examResponse['exam_type_id'];
+        _startTime = DateTime.parse(examResponse['start_time']);
+        _endTime = DateTime.parse(examResponse['end_time']);
+        _randomizeQuestions = examResponse['randomize_questions'] ?? false;
+        _showResultsImmediately = examResponse['show_results_immediately'] ?? true;
+
+        _isLoading = false;
+      });
+    } catch (e) {
+      setState(() {
+        _error = e.toString();
+        _isLoading = false;
+      });
+    }
+  }
+
+  Future<void> _saveExam() async {
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
+
+    setState(() {
+      _isSaving = true;
+    });
+
+    try {
+      final examData = {
+        'title': _titleController.text.trim(),
+        'description': _descriptionController.text.trim(),
+        'subject_id': _selectedSubjectId,
+        'class_id': _selectedClassId,
+        'exam_type_id': _selectedExamTypeId,
+        'start_time': _startTime!.toIso8601String(),
+        'end_time': _endTime!.toIso8601String(),
+        'duration_minutes': int.parse(_durationController.text),
+        'randomize_questions': _randomizeQuestions,
+        'show_results_immediately': _showResultsImmediately,
+        'updated_at': DateTime.now().toIso8601String(),
+      };
+
+      await _supabase
+          .from('exams')
+          .update(examData)
+          .eq('id', widget.examId);
+
+      // Update questions
+      await _updateQuestions();
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Ujian berhasil diperbarui!'),
+            backgroundColor: Colors.green,
+          ),
+        );
+        context.go('/teacher/exams/${widget.examId}');
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Gagal memperbarui ujian: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSaving = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _updateQuestions() async {
+    // Delete existing questions one by one to avoid complex queries
+    final existingQuestions = await _supabase
+        .from('questions')
+        .select('id')
+        .eq('exam_id', widget.examId);
+
+    for (final question in existingQuestions) {
+      final questionId = question['id'];
+      await _supabase.from('student_answers').delete().eq('question_id', questionId);
+      await _supabase.from('options').delete().eq('question_id', questionId);
+      await _supabase.from('questions').delete().eq('id', questionId);
+    }
+
+    // Insert updated questions
+    for (int i = 0; i < _questions.length; i++) {
+      final question = _questions[i];
+
+      final questionData = {
+        'exam_id': widget.examId,
+        'question_text': question['question_text'],
+        'question_type': question['question_type'],
+        'points': question['points'],
+        'question_number': i + 1,
+      };
+
+      final createdQuestion = await _supabase
+          .from('questions')
+          .insert(questionData)
+          .select()
+          .single();
+
+      // Insert options
+      final options = question['options'] as List? ?? [];
+      for (final option in options) {
+        final optionData = {
+          'question_id': createdQuestion['id'],
+          'option_text': option['option_text'],
+          'is_correct': option['is_correct'],
+        };
+        await _supabase.from('options').insert(optionData);
+      }
+    }
+  }
+
+  void _addQuestion() {
+    showDialog(
+      context: context,
+      builder: (context) => _buildQuestionDialog(),
+    );
+  }
+
+  void _editQuestion(int index) {
+    showDialog(
+      context: context,
+      builder: (context) => _buildEditQuestionDialog(index),
+    );
+  }
+
+
+  Widget _buildQuestionDialog() {
+    final questionController = TextEditingController();
+    final optionControllers = [
+      TextEditingController(),
+      TextEditingController(),
+      TextEditingController(),
+      TextEditingController(),
+    ];
+    int correctOption = 0;
+
+    return StatefulBuilder(
+      builder: (context, setState) {
+        return AlertDialog(
+          title: const Text('Tambah Soal'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller: questionController,
+                  decoration: const InputDecoration(
+                    labelText: 'Pertanyaan',
+                    border: OutlineInputBorder(),
+                  ),
+                  maxLines: 3,
+                ),
+                const SizedBox(height: 16),
+                const Text('Opsi Jawaban:'),
+                ...List.generate(4, (index) {
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: TextFormField(
+                            controller: optionControllers[index],
+                            decoration: InputDecoration(
+                              labelText: 'Opsi ${String.fromCharCode(65 + index)}',
+                              border: OutlineInputBorder(),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        IconButton(
+                          icon: Icon(
+                            correctOption == index
+                                ? Icons.radio_button_checked
+                                : Icons.radio_button_unchecked,
+                            color: AppTheme.primaryBlue,
+                          ),
+                          onPressed: () {
+                            setState(() {
+                              correctOption = index;
+                            });
+                          },
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Batal'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                if (questionController.text.trim().isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Pertanyaan tidak boleh kosong')),
+                  );
+                  return;
+                }
+
+                bool hasValidOption = false;
+                for (final controller in optionControllers) {
+                  if (controller.text.trim().isNotEmpty) {
+                    hasValidOption = true;
+                    break;
+                  }
+                }
+
+                if (!hasValidOption) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Setidaknya ada opsi yang valid')),
+                  );
+                  return;
+                }
+
+                final newQuestion = {
+                  'question_text': questionController.text.trim(),
+                  'question_type': 'MultipleChoice',
+                  'points': 1,
+                  'options': List.generate(4, (index) => {
+                    'option_text': optionControllers[index].text.trim(),
+                    'is_correct': index == correctOption,
+                  }),
+                };
+
+                setState(() {
+                  _questions.add(newQuestion);
+                });
+
+                Navigator.pop(context);
+              },
+              child: const Text('Tambah'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildEditQuestionDialog(int index) {
+    final question = _questions[index];
+    final questionController = TextEditingController(text: question['question_text']);
+
+    final options = question['options'] as List? ?? [];
+    final optionControllers = [
+      TextEditingController(text: options.isNotEmpty ? options[0]['option_text'] : ''),
+      TextEditingController(text: options.length > 1 ? options[1]['option_text'] : ''),
+      TextEditingController(text: options.length > 2 ? options[2]['option_text'] : ''),
+      TextEditingController(text: options.length > 3 ? options[3]['option_text'] : ''),
+    ];
+
+    int correctOption = 0;
+    for (int i = 0; i < options.length; i++) {
+      if (options[i]['is_correct'] == true) {
+        correctOption = i;
+        break;
+      }
+    }
+
+    return StatefulBuilder(
+      builder: (context, setState) {
+        return AlertDialog(
+          title: const Text('Edit Soal'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller: questionController,
+                  decoration: const InputDecoration(
+                    labelText: 'Pertanyaan',
+                    border: OutlineInputBorder(),
+                  ),
+                  maxLines: 3,
+                ),
+                const SizedBox(height: 16),
+                const Text('Opsi Jawaban:'),
+                ...List.generate(4, (index) {
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: TextFormField(
+                            controller: optionControllers[index],
+                            decoration: InputDecoration(
+                              labelText: 'Opsi ${String.fromCharCode(65 + index)}',
+                              border: OutlineInputBorder(),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        IconButton(
+                          icon: Icon(
+                            correctOption == index
+                                ? Icons.radio_button_checked
+                                : Icons.radio_button_unchecked,
+                            color: AppTheme.primaryBlue,
+                          ),
+                          onPressed: () {
+                            setState(() {
+                              correctOption = index;
+                            });
+                          },
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Batal'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                if (questionController.text.trim().isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Pertanyaan tidak boleh kosong')),
+                  );
+                  return;
+                }
+
+                bool hasValidOption = false;
+                for (final controller in optionControllers) {
+                  if (controller.text.trim().isNotEmpty) {
+                    hasValidOption = true;
+                    break;
+                  }
+                }
+
+                if (!hasValidOption) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Setidaknya ada opsi yang valid')),
+                  );
+                  return;
+                }
+
+                final updatedQuestion = {
+                  'question_text': questionController.text.trim(),
+                  'question_type': 'MultipleChoice',
+                  'points': 1,
+                  'options': List.generate(4, (index) => {
+                    'option_text': optionControllers[index].text.trim(),
+                    'is_correct': index == correctOption,
+                  }),
+                };
+
+                setState(() {
+                  _questions[index] = updatedQuestion;
+                });
+
+                Navigator.pop(context);
+              },
+              child: const Text('Simpan'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _selectDateTime(bool isStartTime) async {
+    final date = await showDatePicker(
+      context: context,
+      initialDate: isStartTime ? _startTime ?? DateTime.now() : _endTime ?? DateTime.now(),
+      firstDate: DateTime.now(),
+      lastDate: DateTime.now().add(const Duration(days: 365)),
+    );
+
+    if (date == null) return;
+
+    if (!mounted) return;
+
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(
+        isStartTime ? _startTime ?? DateTime.now() : _endTime ?? DateTime.now(),
+      ),
+    );
+
+    if (time == null || !mounted) return;
+
+    final selectedDateTime = DateTime(
+      date.year,
+      date.month,
+      date.day,
+      time.hour,
+      time.minute,
+    );
+
+    setState(() {
+      if (isStartTime) {
+        _startTime = selectedDateTime;
+        if (_endTime == null || _endTime!.isBefore(selectedDateTime)) {
+          _endTime = selectedDateTime.add(const Duration(minutes: 60));
+        }
+      } else {
+        _endTime = selectedDateTime;
+        if (_startTime == null || _startTime!.isAfter(selectedDateTime)) {
+          _startTime = selectedDateTime.subtract(const Duration(minutes: 60));
+        }
+      }
+    });
+  }
+
+  String _formatDateTime(DateTime? dateTime) {
+    if (dateTime == null) return 'Pilih waktu';
+    return '${dateTime.day.toString().padLeft(2, '0')}/${dateTime.month.toString().padLeft(2, '0')}/${dateTime.year} ${dateTime.hour.toString().padLeft(2, '0')}:${dateTime.minute.toString().padLeft(2, '0')}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Edit Ujian'),
+        actions: [
+          TextButton(
+            onPressed: _isSaving ? null : _saveExam,
+            child: _isSaving
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Text('Simpan'),
+          ),
+        ],
+      ),
+      body: _buildBody(),
+    );
+  }
+
+  Widget _buildBody() {
+    if (_isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (_error != null) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.error_outline, size: 64, color: Colors.red),
+            const SizedBox(height: 16),
+            Text('Terjadi Kesalahan', style: Theme.of(context).textTheme.headlineSmall),
+            const SizedBox(height: 8),
+            Text(_error!, textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: _loadInitialData,
+              child: const Text('Coba Lagi'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (_exam == null) {
+      return const Center(child: Text('Data ujian tidak ditemukan'));
+    }
+
+    return Form(
+      key: _formKey,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppTheme.spacingLg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildSection('Informasi Dasar', [
+              TextFormField(
+                controller: _titleController,
+                decoration: const InputDecoration(
+                  labelText: 'Judul Ujian',
+                  border: OutlineInputBorder(),
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Judul ujian harus diisi';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: AppTheme.spacingMd),
+              TextFormField(
+                controller: _descriptionController,
+                decoration: const InputDecoration(
+                  labelText: 'Deskripsi (Opsional)',
+                  border: OutlineInputBorder(),
+                ),
+                maxLines: 3,
+              ),
+            ]),
+            const SizedBox(height: AppTheme.spacingLg),
+            _buildSection('Konfigurasi Ujian', [
+              DropdownButtonFormField<String>(
+                initialValue: _selectedSubjectId,
+                decoration: const InputDecoration(
+                  labelText: 'Mata Pelajaran',
+                  border: OutlineInputBorder(),
+                ),
+                items: _subjects.map((subject) {
+                  return DropdownMenuItem<String>(
+                    value: subject['id'] as String,
+                    child: Text(subject['name']),
+                  );
+                }).toList(),
+                onChanged: (value) {
+                  setState(() {
+                    _selectedSubjectId = value;
+                  });
+                },
+                validator: (value) {
+                  if (value == null) {
+                    return 'Pilih mata pelajaran';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: AppTheme.spacingMd),
+              DropdownButtonFormField<String>(
+                initialValue: _selectedClassId,
+                decoration: const InputDecoration(
+                  labelText: 'Kelas',
+                  border: OutlineInputBorder(),
+                ),
+                items: _classes.map((cls) {
+                  return DropdownMenuItem<String>(
+                    value: cls['id'] as String,
+                    child: Text('${cls['name']} (Kelas ${cls['grade_level']})'),
+                  );
+                }).toList(),
+                onChanged: (value) {
+                  setState(() {
+                    _selectedClassId = value;
+                  });
+                },
+                validator: (value) {
+                  if (value == null) {
+                    return 'Pilih kelas';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: AppTheme.spacingMd),
+              DropdownButtonFormField<String>(
+                initialValue: _selectedExamTypeId,
+                decoration: const InputDecoration(
+                  labelText: 'Tipe Ujian',
+                  border: OutlineInputBorder(),
+                ),
+                items: _examTypes.map((type) {
+                  return DropdownMenuItem<String>(
+                    value: type['id'] as String,
+                    child: Text('${type['name']} (${type['duration_minutes']} menit)'),
+                  );
+                }).toList(),
+                onChanged: (value) {
+                  setState(() {
+                    _selectedExamTypeId = value;
+                    if (value != null) {
+                      final selectedType = _examTypes.firstWhere((t) => t['id'] == value);
+                      _durationController.text = selectedType['duration_minutes'].toString();
+                    }
+                  });
+                },
+                validator: (value) {
+                  if (value == null) {
+                    return 'Pilih tipe ujian';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: AppTheme.spacingMd),
+              TextFormField(
+                controller: _durationController,
+                decoration: const InputDecoration(
+                  labelText: 'Durasi (menit)',
+                  border: OutlineInputBorder(),
+                  suffixIcon: Icon(Icons.timer),
+                ),
+                keyboardType: TextInputType.number,
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Durasi harus diisi';
+                  }
+                  final duration = int.tryParse(value);
+                  if (duration == null || duration <= 0) {
+                    return 'Durasi harus lebih dari 0';
+                  }
+                  return null;
+                },
+              ),
+            ]),
+            const SizedBox(height: AppTheme.spacingLg),
+            _buildSection('Jadwal Ujian', [
+              ListTile(
+                title: const Text('Waktu Mulai'),
+                subtitle: Text(_formatDateTime(_startTime)),
+                trailing: TextButton(
+                  onPressed: () => _selectDateTime(true),
+                  child: const Text('Pilih'),
+                ),
+              ),
+              ListTile(
+                title: const Text('Waktu Selesai'),
+                subtitle: Text(_formatDateTime(_endTime)),
+                trailing: TextButton(
+                  onPressed: () => _selectDateTime(false),
+                  child: const Text('Pilih'),
+                ),
+              ),
+            ]),
+            const SizedBox(height: AppTheme.spacingLg),
+            _buildSection('Pengaturan', [
+              SwitchListTile(
+                title: const Text('Acak Soal'),
+                subtitle: const Text('Mengacak urutan soal secara acak'),
+                value: _randomizeQuestions,
+                onChanged: (value) {
+                  setState(() {
+                    _randomizeQuestions = value;
+                  });
+                },
+              ),
+              SwitchListTile(
+                title: const Text('Tampilkan Hasil Langsung'),
+                subtitle: const Text('Siswa bisa melihat hasil setelah selesai'),
+                value: _showResultsImmediately,
+                onChanged: (value) {
+                  setState(() {
+                    _showResultsImmediately = value;
+                  });
+                },
+              ),
+            ]),
+            const SizedBox(height: AppTheme.spacingLg),
+            _buildSection('Soal (${_questions.length})', [
+              if (_questions.isEmpty)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(AppTheme.spacingLg),
+                  decoration: BoxDecoration(
+                    color: AppTheme.lightGray,
+                    borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                    border: Border.all(color: Colors.grey),
+                  ),
+                  child: Column(
+                    children: [
+                      Icon(
+                        Icons.quiz_outlined,
+                        size: 48,
+                        color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+                      ),
+                      const SizedBox(height: AppTheme.spacingMd),
+                      Text(
+                        'Belum Ada Soal',
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                        ),
+                      ),
+                      const SizedBox(height: AppTheme.spacingSm),
+                      Text(
+                        'Tambahkan soal untuk ujian ini',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+                        ),
+                      ),
+                      const SizedBox(height: AppTheme.spacingLg),
+                      ElevatedButton.icon(
+                        onPressed: _addQuestion,
+                        icon: const Icon(Icons.add),
+                        label: const Text('Tambah Soal'),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                Column(
+                  children: _questions.asMap().entries.map((entry) {
+                    final index = entry.key;
+                    final question = entry.value;
+                    return Card(
+                      margin: const EdgeInsets.only(bottom: AppTheme.spacingMd),
+                      child: ListTile(
+                        title: Text('Soal ${index + 1}'),
+                        subtitle: Text(
+                          question['question_text'],
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              icon: const Icon(Icons.edit),
+                              onPressed: () {
+                                _editQuestion(index);
+                              },
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.delete),
+                              onPressed: () {
+                                setState(() {
+                                  _questions.removeAt(index);
+                                });
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              const SizedBox(height: AppTheme.spacingMd),
+              ElevatedButton.icon(
+                onPressed: _addQuestion,
+                icon: const Icon(Icons.add),
+                label: const Text('Tambah Soal Baru'),
+              ),
+            ]),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSection(String title, List<Widget> children) {
+    return Card(
+      elevation: AppTheme.elevationSm,
+      child: Padding(
+        padding: const EdgeInsets.all(AppTheme.spacingLg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                color: AppTheme.navyDarkGray,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: AppTheme.spacingMd),
+            ...children,
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,92 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import '../../theme/app_theme.dart';
+
+class ResultsScreen extends StatelessWidget {
+  const ResultsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Hasil Ujian'),
+      ),
+      body: const Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.assessment_outlined,
+              size: 64,
+              color: AppTheme.navyDarkGray,
+            ),
+            SizedBox(height: 16),
+            Text(
+              'Hasil Ujian Guru',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.w600,
+                color: AppTheme.navyDarkGray,
+              ),
+            ),
+            SizedBox(height: 8),
+            Text(
+              'Akan segera tersedia',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 16,
+                color: AppTheme.navyDarkGray,
+              ),
+            ),
+          ],
+        ),
+      ),
+      bottomNavigationBar: _buildBottomNavigationBar(context),
+    );
+  }
+
+  Widget _buildBottomNavigationBar(BuildContext context) {
+    return BottomNavigationBar(
+      currentIndex: 2, // Results tab
+      onTap: (index) {
+        _handleNavigation(index, context);
+      },
+      items: const [
+        BottomNavigationBarItem(
+          icon: Icon(Icons.dashboard_outlined),
+          label: 'Dashboard',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.quiz_outlined),
+          label: 'Ujian',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.assessment_outlined),
+          label: 'Hasil',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.person_outline),
+          label: 'Profile',
+        ),
+      ],
+    );
+  }
+
+  void _handleNavigation(int index, BuildContext context) {
+    switch (index) {
+      case 0: // Dashboard
+        context.go('/teacher/dashboard');
+        break;
+      case 1: // Exams
+        context.go('/teacher/exams');
+        break;
+      case 2: // Results
+        // Already on this page
+        break;
+      case 3: // Profile
+        context.go('/teacher/profile');
+        break;
+    }
+  }
+}

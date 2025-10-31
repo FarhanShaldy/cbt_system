@@ -1,0 +1,667 @@
+// Teacher exam detail screen
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../theme/app_theme.dart';
+
+class TeacherExamDetailScreen extends ConsumerStatefulWidget {
+  final String examId;
+
+  const TeacherExamDetailScreen({super.key, required this.examId});
+
+  @override
+  ConsumerState<TeacherExamDetailScreen> createState() => _TeacherExamDetailScreenState();
+}
+
+class _TeacherExamDetailScreenState extends ConsumerState<TeacherExamDetailScreen> {
+  static final SupabaseClient _supabase = Supabase.instance.client;
+  Map<String, dynamic>? _exam;
+  List<Map<String, dynamic>> _questions = [];
+  List<Map<String, dynamic>> _examSessions = [];
+  bool _isLoading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadExamDetails();
+  }
+
+  Future<void> _loadExamDetails() async {
+    try {
+      setState(() {
+        _isLoading = true;
+        _error = null;
+      });
+
+      // Load exam details
+      final examResponse = await _supabase
+          .from('exams')
+          .select('''
+            id,
+            title,
+            description,
+            start_time,
+            end_time,
+            status,
+            randomize_questions,
+            show_results_immediately,
+            max_attempts,
+            duration_minutes,
+            created_at,
+            subjects(name),
+            classes(name, grade_level),
+            exam_types(name)
+          ''')
+          .eq('id', widget.examId)
+          .single();
+
+      // Load questions for this exam
+      final questionsResponse = await _supabase
+          .from('questions')
+          .select('''
+            id,
+            question_text,
+            question_type,
+            points,
+            question_number,
+            options(id, option_text, is_correct)
+          ''')
+          .eq('exam_id', widget.examId)
+          .order('question_number');
+
+      // Load exam sessions
+      final sessionsResponse = await _supabase
+          .from('student_exam_sessions')
+          .select('''
+            id,
+            student_id,
+            start_time,
+            end_time,
+            status,
+            users!inner(full_name)
+          ''')
+          .eq('exam_id', widget.examId)
+          .order('start_time', ascending: false);
+
+      setState(() {
+        _exam = examResponse;
+        _questions = List<Map<String, dynamic>>.from(questionsResponse);
+        _examSessions = List<Map<String, dynamic>>.from(sessionsResponse);
+        _isLoading = false;
+      });
+    } catch (e) {
+      setState(() {
+        _error = e.toString();
+        _isLoading = false;
+      });
+    }
+  }
+
+  String _formatDateTime(String? dateTimeStr) {
+    if (dateTimeStr == null) return 'N/A';
+    final dateTime = DateTime.parse(dateTimeStr);
+    return '${dateTime.day.toString().padLeft(2, '0')}/${dateTime.month.toString().padLeft(2, '0')}/${dateTime.year} ${dateTime.hour.toString().padLeft(2, '0')}:${dateTime.minute.toString().padLeft(2, '0')}';
+  }
+
+  String _getExamStatus(String status) {
+    switch (status) {
+      case 'Active':
+        return 'Aktif';
+      case 'Draft':
+        return 'Draft';
+      case 'Completed':
+        return 'Selesai';
+      case 'Scheduled':
+        return 'Terjadwal';
+      default:
+        return status;
+    }
+  }
+
+  Color _getStatusColor(String status) {
+    switch (status) {
+      case 'Active':
+        return Colors.green;
+      case 'Draft':
+        return Colors.grey;
+      case 'Completed':
+        return Colors.blue;
+      case 'Scheduled':
+        return Colors.orange;
+      default:
+        return Colors.grey;
+    }
+  }
+
+  String _getSessionStatus(String status) {
+    switch (status) {
+      case 'in_progress':
+        return 'Sedang Berlangsung';
+      case 'completed':
+        return 'Selesai';
+      case 'not_started':
+        return 'Belum Dimulai';
+      case 'expired':
+        return 'Kadaluarsa';
+      default:
+        return status;
+    }
+  }
+
+  Color _getSessionStatusColor(String status) {
+    switch (status) {
+      case 'in_progress':
+        return Colors.orange;
+      case 'completed':
+        return Colors.green;
+      case 'not_started':
+        return Colors.blue;
+      case 'expired':
+        return Colors.red;
+      default:
+        return Colors.grey;
+    }
+  }
+
+  Future<void> _deleteExam() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Hapus Ujian'),
+        content: const Text('Apakah Anda yakin ingin menghapus ujian ini? Tindakan ini tidak dapat dibatalkan.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      try {
+        await _supabase.from('exams').delete().eq('id', widget.examId);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Ujian berhasil dihapus')),
+          );
+          context.go('/teacher/exams');
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Gagal menghapus ujian: ${e.toString()}')),
+          );
+        }
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Detail Ujian'),
+        actions: [
+          IconButton(
+            onPressed: () => context.go('/teacher/exams/${widget.examId}/edit'),
+            icon: const Icon(Icons.edit),
+            tooltip: 'Edit Ujian',
+          ),
+          IconButton(
+            onPressed: () => context.go('/teacher/exams/${widget.examId}/monitor'),
+            icon: const Icon(Icons.visibility),
+            tooltip: 'Monitor Ujian',
+          ),
+          PopupMenuButton<String>(
+            onSelected: (value) {
+              if (value == 'delete') {
+                _deleteExam();
+              }
+            },
+            itemBuilder: (context) => [
+              const PopupMenuItem(
+                value: 'delete',
+                child: Row(
+                  children: [
+                    Icon(Icons.delete, color: Colors.red),
+                    SizedBox(width: 8),
+                    Text('Hapus Ujian'),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+      body: _buildBody(),
+    );
+  }
+
+  Widget _buildBody() {
+    if (_isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (_error != null) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.error_outline, size: 64, color: Colors.red),
+            const SizedBox(height: 16),
+            Text('Terjadi Kesalahan', style: Theme.of(context).textTheme.headlineSmall),
+            const SizedBox(height: 8),
+            Text(_error!, textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: _loadExamDetails,
+              child: const Text('Coba Lagi'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (_exam == null) {
+      return const Center(child: Text('Data ujian tidak ditemukan'));
+    }
+
+    return RefreshIndicator(
+      onRefresh: _loadExamDetails,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppTheme.spacingMd),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildExamInfo(),
+            const SizedBox(height: AppTheme.spacingLg),
+            _buildQuestionsSection(),
+            const SizedBox(height: AppTheme.spacingLg),
+            _buildSessionsSection(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildExamInfo() {
+    return Card(
+      elevation: AppTheme.elevationSm,
+      child: Padding(
+        padding: const EdgeInsets.all(AppTheme.spacingLg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    _exam!['title'] ?? 'Tanpa Judul',
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: _getStatusColor(_exam!['status'] ?? 'Draft').withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: _getStatusColor(_exam!['status'] ?? 'Draft').withValues(alpha: 0.3),
+                    ),
+                  ),
+                  child: Text(
+                    _getExamStatus(_exam!['status'] ?? 'Draft'),
+                    style: TextStyle(
+                      color: _getStatusColor(_exam!['status'] ?? 'Draft'),
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppTheme.spacingMd),
+            if (_exam!['description'] != null && _exam!['description'].toString().isNotEmpty)
+              Text(
+                _exam!['description'],
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                  color: AppTheme.navyDarkGray.withValues(alpha: 0.8),
+                ),
+              ),
+            const SizedBox(height: AppTheme.spacingMd),
+            _buildInfoGrid(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildInfoGrid() {
+    return Column(
+      children: [
+        _buildInfoRow(
+          Icons.book_outlined,
+          'Mata Pelajaran',
+          _exam!['subjects']?['name'] ?? 'N/A',
+        ),
+        _buildInfoRow(
+          Icons.people_outline,
+          'Kelas',
+          '${_exam!['classes']?['name'] ?? 'N/A'} (Kelas ${_exam!['classes']?['grade_level'] ?? 'N/A'})',
+        ),
+        _buildInfoRow(
+          Icons.category_outlined,
+          'Tipe Ujian',
+          _exam!['exam_types']?['name'] ?? 'N/A',
+        ),
+        _buildInfoRow(
+          Icons.timer_outlined,
+          'Durasi',
+          '${_exam!['duration_minutes'] ?? 60} menit',
+        ),
+        _buildInfoRow(
+          Icons.schedule_outlined,
+          'Waktu Mulai',
+          _formatDateTime(_exam!['start_time']),
+        ),
+        _buildInfoRow(
+          Icons.event_available_outlined,
+          'Waktu Selesai',
+          _formatDateTime(_exam!['end_time']),
+        ),
+        _buildInfoRow(
+          Icons.help_outline,
+          'Jumlah Soal',
+          '${_questions.length} soal',
+        ),
+        _buildInfoRow(
+          Icons.person_outline,
+          'Peserta',
+          '${_examSessions.length} siswa',
+        ),
+        _buildInfoRow(
+          Icons.shuffle,
+          'Acak Soal',
+          _exam!['randomize_questions'] == true ? 'Ya' : 'Tidak',
+        ),
+        _buildInfoRow(
+          Icons.visibility_outlined,
+          'Tampilkan Hasil',
+          _exam!['show_results_immediately'] == true ? 'Langsung' : 'Setelah Selesai',
+        ),
+      ],
+    );
+  }
+
+  Widget _buildInfoRow(IconData icon, String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          Icon(icon, size: 20, color: AppTheme.primaryBlue),
+          const SizedBox(width: 12),
+          SizedBox(
+            width: 120,
+            child: Text(
+              label,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: AppTheme.navyDarkGray.withValues(alpha: 0.8),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildQuestionsSection() {
+    return Card(
+      elevation: AppTheme.elevationSm,
+      child: Padding(
+        padding: const EdgeInsets.all(AppTheme.spacingLg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.help_outline, color: AppTheme.primaryBlue),
+                const SizedBox(width: 8),
+                Text(
+                  'Daftar Soal (${_questions.length})',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppTheme.spacingMd),
+            if (_questions.isEmpty)
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(32),
+                  child: Text('Belum ada soal'),
+                ),
+              )
+            else
+              ListView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: _questions.length,
+                itemBuilder: (context, index) {
+                  final question = _questions[index];
+                  return _buildQuestionItem(question, index + 1);
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildQuestionItem(Map<String, dynamic> question, int questionNumber) {
+    final options = question['options'] as List? ?? [];
+    return Card(
+      margin: const EdgeInsets.only(bottom: AppTheme.spacingSm),
+      child: Padding(
+        padding: const EdgeInsets.all(AppTheme.spacingMd),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 28,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    color: AppTheme.primaryBlue,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Center(
+                    child: Text(
+                      '$questionNumber',
+                      style: const TextStyle(
+                        color: AppTheme.pureWhite,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    question['question_text'] ?? 'Tanpa pertanyaan',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+                Text(
+                  '${question['points'] ?? 1} poin',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: AppTheme.primaryBlue,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppTheme.spacingSm),
+            ...options.map<Widget>((option) {
+              final isCorrect = option['is_correct'] == true;
+              return Padding(
+                padding: const EdgeInsets.only(left: 40, top: 4),
+                child: Row(
+                  children: [
+                    Icon(
+                      isCorrect ? Icons.check_circle : Icons.radio_button_unchecked,
+                      size: 16,
+                      color: isCorrect ? Colors.green : Colors.grey,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        option['option_text'] ?? 'Tanpa opsi',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: isCorrect ? Colors.green : null,
+                          fontWeight: isCorrect ? FontWeight.w500 : null,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSessionsSection() {
+    return Card(
+      elevation: AppTheme.elevationSm,
+      child: Padding(
+        padding: const EdgeInsets.all(AppTheme.spacingLg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.people_outline, color: AppTheme.primaryBlue),
+                const SizedBox(width: 8),
+                Text(
+                  'Sesi Ujian (${_examSessions.length})',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppTheme.spacingMd),
+            if (_examSessions.isEmpty)
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(32),
+                  child: Text('Belum ada siswa yang mengerjakan ujian ini'),
+                ),
+              )
+            else
+              ListView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: _examSessions.length,
+                itemBuilder: (context, index) {
+                  final session = _examSessions[index];
+                  return _buildSessionItem(session);
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSessionItem(Map<String, dynamic> session) {
+    final studentName = session['users']?['full_name'] ?? 'Siswa Tidak Diketahui';
+    final status = _getSessionStatus(session['status'] ?? 'not_started');
+    final statusColor = _getSessionStatusColor(session['status'] ?? 'not_started');
+    final score = session['score']; // Will be null until exam is completed and results are calculated
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: AppTheme.spacingSm),
+      child: ListTile(
+        leading: CircleAvatar(
+          backgroundColor: AppTheme.primaryBlue.withValues(alpha: 0.1),
+          child: Text(
+            studentName.isNotEmpty ? studentName[0].toUpperCase() : 'S',
+            style: TextStyle(
+              color: AppTheme.primaryBlue,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        title: Text(studentName),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Mulai: ${_formatDateTime(session['start_time'])}'),
+            if (session['end_time'] != null)
+              Text('Selesai: ${_formatDateTime(session['end_time'])}'),
+          ],
+        ),
+        trailing: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: statusColor.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                status,
+                style: TextStyle(
+                  color: statusColor,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+            if (score != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  'Skor: $score',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: score >= 70 ? Colors.green : Colors.orange,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

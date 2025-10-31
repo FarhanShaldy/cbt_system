@@ -12,7 +12,12 @@ import 'screens/student/student_results_screen.dart';
 import 'screens/student/student_result_detail_screen.dart';
 import 'screens/teacher/dashboard_screen.dart';
 import 'screens/teacher/exam_creation_screen.dart';
-import 'screens/teacher/teacher_screens.dart';
+import 'screens/teacher/exams_screen.dart';
+import 'screens/teacher/exam_detail_screen.dart';
+import 'screens/teacher/exam_edit_screen.dart';
+import 'screens/teacher/exam_monitor_screen.dart';
+import 'screens/teacher/question_bank_screen.dart';
+import 'screens/teacher/results_screen.dart';
 import 'screens/admin/admin_dashboard_screen.dart';
 import 'screens/admin/admin_screens.dart';
 import 'screens/profile/profile_screen.dart';
@@ -186,7 +191,23 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => const ExamCreationScreen(),
           ),
           GoRoute(
-            path: 'exam/:examId/monitor',
+            path: 'exams/:examId',
+            name: 'teacher_exam_details',
+            builder: (context, state) {
+              final examId = state.pathParameters['examId']!;
+              return TeacherExamDetailScreen(examId: examId);
+            },
+          ),
+          GoRoute(
+            path: 'exams/:examId/edit',
+            name: 'teacher_exam_edit',
+            builder: (context, state) {
+              final examId = state.pathParameters['examId']!;
+              return TeacherExamEditScreen(examId: examId);
+            },
+          ),
+          GoRoute(
+            path: 'exams/:examId/monitor',
             name: 'exam_monitor',
             builder: (context, state) {
               final examId = state.pathParameters['examId']!;
