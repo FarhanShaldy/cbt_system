@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../providers/auth_provider.dart';
+import '../../services/auth_service.dart';
 import '../../services/exam_service.dart';
 import '../../theme/app_theme.dart';
 
@@ -17,6 +18,7 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
   List<Map<String, dynamic>> _recentResults = [];
   bool _isLoading = true;
   String? _errorMessage;
+  Map<String, dynamic>? _studentClass;
 
   @override
   void initState() {
@@ -33,10 +35,12 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
     try {
       final availableExams = await ExamService.getAvailableExams();
       final recentResults = await ExamService.getStudentResults();
+      final studentClass = await AuthService.getStudentClass();
 
       setState(() {
         _availableExams = availableExams.take(3).toList(); // Show only 3 recent exams
         _recentResults = recentResults.take(3).toList(); // Show only 3 recent results
+        _studentClass = studentClass;
         _isLoading = false;
       });
     } catch (e) {
@@ -715,11 +719,14 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
   }
 
   String _getUserClass() {
-    final authProvider = ref.read(authProviderProvider);
-    final userProfile = authProvider.userProfile;
+    // Return the class name from the loaded student class data
+    if (_studentClass != null && _studentClass!['name'] != null) {
+      return _studentClass!['name'] as String;
+    }
 
-    if (userProfile != null && userProfile['class_name'] != null) {
-      return userProfile['class_name'] as String;
+    // If class data is not available yet, return fallback
+    if (_isLoading) {
+      return 'Memuat...';
     }
 
     return 'Belum ditentukan';
