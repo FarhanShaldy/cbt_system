@@ -203,17 +203,36 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
   Widget _buildExamCard(Map<String, dynamic> exam) {
     final startTime = DateTime.parse(exam['start_time']);
     final endTime = DateTime.parse(exam['end_time']);
-    final now = DateTime.now();
+    // Use UTC time for consistent comparison
+    final nowUtc = DateTime.now().toUtc();
+
+    // Handle both old WIB format and new UTC format
+    // Check if the exam is newly created (after our timezone fix) or old format
+    final createdAt = DateTime.parse(exam['created_at'] ?? '2024-01-01T00:00:00Z');
+    final isOldFormat = createdAt.isBefore(DateTime.parse('2024-11-06T00:00:00Z')); // Before today's changes
+
+    DateTime startTimeUtc;
+    DateTime endTimeUtc;
+
+    if (isOldFormat) {
+      // Old format: times are stored in WIB, convert to UTC
+      startTimeUtc = startTime.subtract(const Duration(hours: 7));
+      endTimeUtc = endTime.subtract(const Duration(hours: 7));
+    } else {
+      // New format: times are already in UTC
+      startTimeUtc = startTime;
+      endTimeUtc = endTime;
+    }
 
     String status;
     Color statusColor;
     IconData statusIcon;
 
-    if (now.isBefore(startTime)) {
+    if (nowUtc.isBefore(startTimeUtc)) {
       status = 'Akan Dimulai';
       statusColor = AppTheme.accentYellowOrange;
       statusIcon = Icons.schedule;
-    } else if (now.isAfter(endTime)) {
+    } else if (nowUtc.isAfter(endTimeUtc)) {
       status = 'Telah Berakhir';
       statusColor = AppTheme.navyDarkGray;
       statusIcon = Icons.check_circle_outline;
@@ -223,7 +242,7 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
       statusIcon = Icons.play_circle_outline;
     }
 
-    final canStart = now.isAfter(startTime) && now.isBefore(endTime);
+    final canStart = nowUtc.isAfter(startTimeUtc) && nowUtc.isBefore(endTimeUtc);
 
     return Card(
       margin: const EdgeInsets.only(bottom: AppTheme.spacingMd),

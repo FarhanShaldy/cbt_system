@@ -103,9 +103,30 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
     final startTime = DateTime.parse(_examSession!['start_time']);
     final durationMinutes = _examDetails!['exam_types']['duration_minutes'];
     final endTime = startTime.add(Duration(minutes: durationMinutes));
-    final now = DateTime.now();
 
-    _remainingTime = endTime.difference(now);
+    // Use UTC time for consistent comparison
+    final nowUtc = DateTime.now().toUtc();
+
+    // Handle timezone conversion for existing exams
+    DateTime sessionStartUtc;
+    DateTime endTimeUtc;
+
+    // Check if this is an old format exam (WIB times) or new format (UTC times)
+    final sessionCreatedAt = DateTime.parse(_examSession!['created_at'] ?? '2024-01-01T00:00:00Z');
+    final isOldFormat = sessionCreatedAt.isBefore(DateTime.parse('2024-11-06T00:00:00Z')); // Before today's changes
+
+    if (isOldFormat) {
+      // Old format: times are stored in WIB, convert to UTC
+      sessionStartUtc = startTime.subtract(const Duration(hours: 7));
+      endTimeUtc = endTime.subtract(const Duration(hours: 7));
+    } else {
+      // New format: times are already in UTC
+      sessionStartUtc = startTime;
+      endTimeUtc = endTime;
+    }
+
+    // Calculate remaining time
+    _remainingTime = endTimeUtc.difference(nowUtc);
 
     if (_remainingTime.inSeconds <= 0) {
       _finishExam();
@@ -166,12 +187,27 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
   void _selectOption(String optionId, {bool autoAdvance = true}) async {
     final currentQuestion = _questions[_currentQuestionIndex];
 
+    // Validate data before submitting
+    if (currentQuestion['id'] == null) {
+      _showErrorSnackBar('Error: ID soal tidak valid');
+      return;
+    }
+
+    if (optionId.isEmpty) {
+      _showErrorSnackBar('Error: ID opsi tidak valid');
+      return;
+    }
+
+    debugPrint('Submitting answer - Question ID: ${currentQuestion['id']}, Option ID: $optionId, Exam ID: ${widget.examId}');
+
     try {
       await ExamService.submitAnswer(
         examId: widget.examId,
         questionId: currentQuestion['id'],
         optionId: optionId,
       );
+
+      debugPrint('Answer submitted successfully');
 
       // Update local answers
       setState(() {
@@ -185,7 +221,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
       // Auto-advance to next question after a short delay (if enabled)
       if (autoAdvance && _currentQuestionIndex < _questions.length - 1) {
         Future.delayed(const Duration(milliseconds: 500), () {
-          if (_currentQuestionIndex < _questions.length - 1) {
+          if (mounted && _currentQuestionIndex < _questions.length - 1) {
             _pageController.nextPage(
               duration: const Duration(milliseconds: 300),
               curve: Curves.easeInOut,
@@ -194,6 +230,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
         });
       }
     } catch (e) {
+      debugPrint('Error in _selectOption: $e');
       _showErrorSnackBar('Gagal menyimpan jawaban: ${e.toString()}');
     }
   }
@@ -253,6 +290,23 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
   void _finishExam() async {
     if (_isSubmitting) return;
 
+    // Validate before finishing
+    if (widget.examId.isEmpty) {
+      _showErrorSnackBar('Error: ID ujian tidak valid');
+      return;
+    }
+
+    // Debug: Print session information
+    if (_examSession != null) {
+      debugPrint('Current session data: $_examSession');
+      debugPrint('Session ID: ${_examSession!['id']}');
+      debugPrint('Session status: ${_examSession!['status']}');
+    } else {
+      debugPrint('WARNING: No exam session found!');
+    }
+
+    debugPrint('Finishing exam - Exam ID: ${widget.examId}');
+
     setState(() {
       _isSubmitting = true;
     });
@@ -260,15 +314,76 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
     try {
       await ExamService.finishExam(widget.examId);
 
+      debugPrint('Exam finished successfully');
+
       if (mounted) {
         context.go('/student/exam/${widget.examId}/result');
       }
     } catch (e) {
+      debugPrint('Error in _finishExam: $e');
+      debugPrint('Full error stack: ${StackTrace.current}');
+
       setState(() {
         _isSubmitting = false;
       });
-      _showErrorSnackBar('Gagal menyelesaikan ujian: ${e.toString()}');
+
+      // Provide more specific error message
+      String errorMessage = 'Gagal menyelesaikan ujian';
+      if (e.toString().contains('permission denied')) {
+        errorMessage = 'Anda tidak memiliki izin untuk menyelesaikan ujian ini';
+      } else if (e.toString().contains('row-level security')) {
+        errorMessage = 'Terjadi masalah keamanan, silakan coba lagi';
+      } else if (e.toString().contains('foreign key')) {
+        errorMessage = 'Sesi ujian tidak ditemukan';
+      } else if (e.toString().contains('No rows affected')) {
+        errorMessage = 'Tidak dapat memperbarui sesi ujian';
+      } else {
+        errorMessage = 'Gagal menyelesaikan ujian: ${e.toString()}';
+      }
+
+      _showErrorSnackBar(errorMessage);
+
+      // Offer option to try again or force finish
+      _showRetryDialog();
     }
+  }
+
+  void _showRetryDialog() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        title: const Text('Gagal Menyelesaikan Ujian'),
+        content: const Text(
+          'Terjadi kesalahan saat menyelesaikan ujian. Apakah Anda ingin mencoba lagi?\n\n'
+          'Jika masalah berlanjut, hubungi pengawas.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              // Reset submitting state
+              setState(() {
+                _isSubmitting = false;
+              });
+            },
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              // Try again
+              _finishExam();
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.primaryBlue,
+              foregroundColor: AppTheme.pureWhite,
+            ),
+            child: const Text('Coba Lagi'),
+          ),
+        ],
+      ),
+    );
   }
 
   void _showSubmitConfirmation() {

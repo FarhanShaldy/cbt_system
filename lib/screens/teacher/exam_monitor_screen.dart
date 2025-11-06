@@ -264,10 +264,12 @@ class _ExamMonitorScreenState extends ConsumerState<ExamMonitorScreen>
   }
 
   Widget _buildExamHeader() {
-    final now = DateTime.now();
+    // Use UTC time for consistent comparison
+    final nowUtc = DateTime.now().toUtc();
     final startTime = DateTime.parse(_exam!['start_time']);
     final endTime = DateTime.parse(_exam!['end_time']);
-    final isActive = now.isAfter(startTime) && now.isBefore(endTime);
+    // Exam times are stored in UTC now, so direct comparison is fine
+    final isActive = nowUtc.isAfter(startTime) && nowUtc.isBefore(endTime);
     final totalParticipants = _allSessions.length;
     final activeCount = _activeSessions.length;
     final completedCount = _completedSessions.length;

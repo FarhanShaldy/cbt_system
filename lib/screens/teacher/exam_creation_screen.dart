@@ -86,10 +86,13 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
   }
 
   void _setDefaultTimes() {
-    final now = DateTime.now();
+    // Store times in UTC format for database consistency
+    // But display them in WIB (UTC+7) to the user
+    final nowUtc = DateTime.now().toUtc();
+
     setState(() {
-      _startTime = now.add(const Duration(hours: 1));
-      _endTime = now.add(const Duration(hours: 2));
+      _startTime = nowUtc.add(const Duration(hours: 1));
+      _endTime = nowUtc.add(const Duration(hours: 2));
     });
   }
 
@@ -1010,11 +1013,21 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
   }
 
   Future<void> _selectDateTime(bool isStartTime) async {
+    // Convert existing times to WIB for initial display
+    DateTime? initialStartTime = _startTime;
+    DateTime? initialEndTime = _endTime;
+    if (initialStartTime != null) {
+      initialStartTime = initialStartTime.toUtc().add(const Duration(hours: 7));
+    }
+    if (initialEndTime != null) {
+      initialEndTime = initialEndTime.toUtc().add(const Duration(hours: 7));
+    }
+
     final date = await showDatePicker(
       context: context,
       initialDate: isStartTime
-          ? _startTime ?? DateTime.now()
-          : _endTime ?? DateTime.now(),
+          ? initialStartTime ?? DateTime.now()
+          : initialEndTime ?? DateTime.now(),
       firstDate: DateTime.now(),
       lastDate: DateTime.now().add(const Duration(days: 365)),
     );
@@ -1026,13 +1039,14 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
     final time = await showTimePicker(
       context: context,
       initialTime: TimeOfDay.fromDateTime(
-        isStartTime ? _startTime ?? DateTime.now() : _endTime ?? DateTime.now(),
+        isStartTime ? initialStartTime ?? DateTime.now() : initialEndTime ?? DateTime.now(),
       ),
     );
 
     if (time == null) return;
 
-    final selectedDateTime = DateTime(
+    // User selects time in WIB, convert to UTC for storage
+    final selectedWibDateTime = DateTime(
       date.year,
       date.month,
       date.day,
@@ -1040,18 +1054,21 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
       time.minute,
     );
 
+    // Convert WIB to UTC by subtracting 7 hours
+    final selectedUtcDateTime = selectedWibDateTime.subtract(const Duration(hours: 7));
+
     setState(() {
       if (isStartTime) {
-        _startTime = selectedDateTime;
+        _startTime = selectedUtcDateTime;
         // Ensure end time is after start time
-        if (_endTime == null || _endTime!.isBefore(selectedDateTime)) {
-          _endTime = selectedDateTime.add(const Duration(minutes: 60));
+        if (_endTime == null || _endTime!.isBefore(selectedUtcDateTime)) {
+          _endTime = selectedUtcDateTime.add(const Duration(minutes: 60));
         }
       } else {
-        _endTime = selectedDateTime;
+        _endTime = selectedUtcDateTime;
         // Ensure start time is before end time
-        if (_startTime == null || _startTime!.isAfter(selectedDateTime)) {
-          _startTime = selectedDateTime.subtract(const Duration(minutes: 60));
+        if (_startTime == null || _startTime!.isAfter(selectedUtcDateTime)) {
+          _startTime = selectedUtcDateTime.subtract(const Duration(minutes: 60));
         }
       }
     });
@@ -1059,7 +1076,9 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
 
   String _formatDateTime(DateTime? dateTime) {
     if (dateTime == null) return 'Pilih waktu';
-    return '${dateTime.day.toString().padLeft(2, '0')}/${dateTime.month.toString().padLeft(2, '0')}/${dateTime.year} ${dateTime.hour.toString().padLeft(2, '0')}:${dateTime.minute.toString().padLeft(2, '0')}';
+    // Convert UTC to WIB (UTC+7) for display
+    final wibTime = dateTime.toUtc().add(const Duration(hours: 7));
+    return '${wibTime.day.toString().padLeft(2, '0')}/${wibTime.month.toString().padLeft(2, '0')}/${wibTime.year} ${wibTime.hour.toString().padLeft(2, '0')}:${wibTime.minute.toString().padLeft(2, '0')} WIB';
   }
 
   void _showErrorSnackBar(String message) {
