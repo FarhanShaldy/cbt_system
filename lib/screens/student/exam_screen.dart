@@ -135,8 +135,13 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
         final totalTime = Duration(minutes: durationMinutes);
         _isWarningTime = _remainingTime.inSeconds <= (totalTime.inSeconds * 0.25);
 
-        // Debug log every 1 second
-        debugPrint('🕐 [TIMER] Sisa waktu: ${_remainingTime.inMinutes}:${(_remainingTime.inSeconds % 60).toString().padLeft(2, '0')}');
+        // Debug log every 10 minutes (600 seconds) + every 30 seconds for last 2 minutes
+        bool shouldLogDebug = _remainingTime.inSeconds % 600 == 0 || // Setiap 10 menit
+                              (_remainingTime.inSeconds <= 120 && _remainingTime.inSeconds % 30 == 0); // 2 menit terakhir
+
+        if (shouldLogDebug) {
+          debugPrint('🕐 [TIMER] Sisa waktu: ${_remainingTime.inMinutes}:${(_remainingTime.inSeconds % 60).toString().padLeft(2, '0')}');
+        }
 
         // Save remaining time to database every 30 seconds
         if (_remainingTime.inSeconds % 30 == 0) {
