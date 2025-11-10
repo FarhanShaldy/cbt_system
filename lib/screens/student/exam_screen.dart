@@ -51,6 +51,9 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
     _timer?.cancel();
     _focusNode.dispose();
 
+    // Save remaining time before dispose
+    _saveRemainingTimeToDatabase();
+
     // Update session saat student keluar halaman
     _updateSessionOnPageExit();
 
@@ -92,6 +95,9 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
         _isLoading = false;
       });
 
+      // Load remaining time from database for persistence
+      _loadRemainingTimeFromDatabase();
+
       // Initialize timer
       _initializeTimer();
 
@@ -132,6 +138,11 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
         // Debug log every 1 second
         debugPrint('🕐 [TIMER] Sisa waktu: ${_remainingTime.inMinutes}:${(_remainingTime.inSeconds % 60).toString().padLeft(2, '0')}');
 
+        // Save remaining time to database every 30 seconds
+        if (_remainingTime.inSeconds % 30 == 0) {
+          _saveRemainingTimeToDatabase();
+        }
+
         if (_remainingTime.inSeconds <= 0) {
           debugPrint('🕐 [TIMER] Waktu habis! Ujian selesai.');
           timer.cancel();
@@ -160,11 +171,19 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
 
   void _handleAppBackgrounded() {
     // CBT Security: Flag suspicious activity
+    debugPrint('🕐 [PERSISTENCE] App backgrounded - saving remaining time');
     _showWarningSnackBar('Aplikasi dibuka di luar ujian. Aktivitas dicatat!');
+
+    // Save remaining time when app goes to background
+    _saveRemainingTimeToDatabase();
   }
 
   void _handleAppResumed() {
-    _showWarningSnackBar('Aplikasi dilanjutkan. Waktu terus berjalan.');
+    debugPrint('🕐 [PERSISTENCE] App resumed - checking database for latest remaining time');
+    _showWarningSnackBar('Aplikasi dilanjutkan. Waktu dihitung ulang dari database.');
+
+    // Load remaining time from database to get the latest state
+    _loadRemainingTimeFromDatabase();
   }
 
   // Update session saat student keluar dari halaman ujian
@@ -360,6 +379,74 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
       debugPrint('🕐 [SESSION] Session updated successfully on exam completion');
     } catch (e) {
       debugPrint('🕐 [SESSION] Error updating session on exam completion: $e');
+    }
+  }
+
+  // Convert MM:SS format to total seconds
+  int _convertTimeToSeconds(int minutes, int seconds) {
+    return (minutes * 60) + seconds;
+  }
+
+  // Save remaining time to database for persistence
+  Future<void> _saveRemainingTimeToDatabase() async {
+    try {
+      final userId = AuthService.currentUser?.id;
+      if (userId == null || _examSession == null) {
+        debugPrint('🕐 [PERSISTENCE] Cannot save remaining time: missing user or session data');
+        return;
+      }
+
+      final remainingSeconds = _convertTimeToSeconds(
+        _remainingTime.inMinutes,
+        _remainingTime.inSeconds % 60
+      );
+
+      debugPrint('🕐 [PERSISTENCE] Saving remaining time: $remainingSeconds seconds');
+
+      await ExamScreen._supabase.from('student_exam_sessions').update({
+        'remaining_time': remainingSeconds,
+        'updated_at': DateTime.now().toIso8601String(),
+      }).eq('student_id', userId)
+       .eq('exam_id', widget.examId);
+
+      debugPrint('🕐 [PERSISTENCE] Remaining time saved successfully');
+    } catch (e) {
+      debugPrint('🕐 [PERSISTENCE] Error saving remaining time: $e');
+    }
+  }
+
+  // Load remaining time from database (for persistence)
+  Future<void> _loadRemainingTimeFromDatabase() async {
+    try {
+      final userId = AuthService.currentUser?.id;
+      if (userId == null || _examSession == null) {
+        debugPrint('🕐 [PERSISTENCE] Cannot load remaining time: missing user or session data');
+        return;
+      }
+
+      debugPrint('🕐 [PERSISTENCE] Loading remaining time from database...');
+
+      final sessionData = await ExamScreen._supabase
+          .from('student_exam_sessions')
+          .select('remaining_time')
+          .eq('student_id', userId)
+          .eq('exam_id', widget.examId)
+          .single();
+
+      if (sessionData != null && sessionData['remaining_time'] != null) {
+        final remainingSeconds = sessionData['remaining_time'] as int;
+
+        debugPrint('🕐 [PERSISTENCE] Loaded remaining time: $remainingSeconds seconds');
+        debugPrint('🕐 [PERSISTENCE] Converting to Duration: ${Duration(seconds: remainingSeconds).inMinutes}:${(Duration(seconds: remainingSeconds).inSeconds % 60).toString().padLeft(2, '0')}');
+
+        setState(() {
+          _remainingTime = Duration(seconds: remainingSeconds);
+        });
+      } else {
+        debugPrint('🕐 [PERSISTENCE] No existing remaining time found, using default duration');
+      }
+    } catch (e) {
+      debugPrint('🕐 [PERSISTENCE] Error loading remaining time: $e');
     }
   }
 
