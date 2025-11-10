@@ -121,13 +121,59 @@ class AuthService {
     try {
       if (currentUser == null) return null;
 
-      final response = await _supabase
+      // Get user role first to determine if we need class information
+      final userResponse = await _supabase
           .from('users')
-          .select()
+          .select('role')
           .eq('id', currentUser!.id)
           .single();
 
-      return response;
+      if (userResponse['role'] == 'Student') {
+        // For students, also fetch class information
+        final response = await _supabase
+            .from('users')
+            .select('''
+              id,
+              email,
+              full_name,
+              role,
+              phone,
+              created_at,
+              updated_at,
+              students!inner(
+                class_id,
+                classes!inner(
+                  name,
+                  grade_level
+                )
+              )
+            ''')
+            .eq('id', currentUser!.id)
+            .single();
+
+        // Flatten the nested structure for easier access
+        final flattenedData = Map<String, dynamic>.from(response);
+        if (response['students'] != null && response['students'].isNotEmpty) {
+          final studentData = response['students'][0];
+          flattenedData['class_id'] = studentData['class_id'];
+          if (studentData['classes'] != null) {
+            flattenedData['class_name'] = studentData['classes']['name'];
+            flattenedData['grade_level'] = studentData['classes']['grade_level'];
+          }
+        }
+        // Remove the nested structure to keep it clean
+        flattenedData.remove('students');
+
+        return flattenedData;
+      } else {
+        // For teachers and admins, return basic user info
+        final response = await _supabase
+            .from('users')
+            .select()
+            .eq('id', currentUser!.id)
+            .single();
+        return response;
+      }
     } catch (e) {
       debugPrint('Error getting user profile: $e');
       return null;

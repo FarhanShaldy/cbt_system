@@ -100,12 +100,10 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
   void _initializeTimer() {
     if (_examSession == null) return;
 
-    final startTime = DateTime.parse(_examSession!['start_time']);
     final durationMinutes = _examDetails!['exam_types']['duration_minutes'];
-    final endTime = startTime.add(Duration(minutes: durationMinutes));
-    final now = DateTime.now().toUtc(); // Use UTC for accurate time comparison
 
-    _remainingTime = endTime.difference(now);
+    // Timer starts from NOW and runs for the specified duration
+    _remainingTime = Duration(minutes: durationMinutes);
 
     if (_remainingTime.inSeconds <= 0) {
       _finishExam();
