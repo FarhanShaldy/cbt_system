@@ -3,11 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../services/auth_service.dart';
 import '../../services/exam_service.dart';
 import '../../theme/app_theme.dart';
 
 class ExamScreen extends ConsumerStatefulWidget {
   final String examId;
+  static final SupabaseClient _supabase = Supabase.instance.client;
 
   const ExamScreen({
     super.key,
@@ -42,10 +45,15 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
 
   @override
   void dispose() {
+    debugPrint('🕐 [SESSION] Student leaving exam page - updating session');
     WidgetsBinding.instance.removeObserver(this);
     _pageController.dispose();
     _timer?.cancel();
     _focusNode.dispose();
+
+    // Update session saat student keluar halaman
+    _updateSessionOnPageExit();
+
     super.dispose();
   }
 
@@ -87,6 +95,9 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
       // Initialize timer
       _initializeTimer();
 
+      // Update session saat student masuk halaman ujian
+      _updateSessionOnPageEnter();
+
       // Navigate to first unanswered question
       _navigateToFirstUnanswered();
     } catch (e) {
@@ -118,7 +129,11 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
         final totalTime = Duration(minutes: durationMinutes);
         _isWarningTime = _remainingTime.inSeconds <= (totalTime.inSeconds * 0.25);
 
+        // Debug log every 1 second
+        debugPrint('🕐 [TIMER] Sisa waktu: ${_remainingTime.inMinutes}:${(_remainingTime.inSeconds % 60).toString().padLeft(2, '0')}');
+
         if (_remainingTime.inSeconds <= 0) {
+          debugPrint('🕐 [TIMER] Waktu habis! Ujian selesai.');
           timer.cancel();
           _finishExam();
         }
@@ -146,13 +161,61 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
   void _handleAppBackgrounded() {
     // CBT Security: Flag suspicious activity
     _showWarningSnackBar('Aplikasi dibuka di luar ujian. Aktivitas dicatat!');
-
-    // In a real implementation, you would call a Supabase function to log this
-    // ExamService.logSuspiciousActivity(widget.examId, 'app_backgrounded');
   }
 
   void _handleAppResumed() {
     _showWarningSnackBar('Aplikasi dilanjutkan. Waktu terus berjalan.');
+  }
+
+  // Update session saat student keluar dari halaman ujian
+  Future<void> _updateSessionOnPageExit() async {
+    try {
+      final userId = AuthService.currentUser?.id;
+      if (userId == null || _examSession == null) {
+        debugPrint('🕐 [SESSION] Cannot update session: missing user or session data');
+        return;
+      }
+
+      debugPrint('🕐 [SESSION] Updating session on page exit for student: $userId, exam: ${widget.examId}');
+
+      await ExamScreen._supabase.from('student_exam_sessions').update({
+        'status': 'In Progress', // Tetap active
+        'updated_at': DateTime.now().toIso8601String(),
+        'is_flagged': true,
+        'flag_reason': 'Student navigated away from exam page',
+        'device_info': 'Flutter Mobile App',
+      }).eq('student_id', userId)
+       .eq('exam_id', widget.examId);
+
+      debugPrint('🕐 [SESSION] Session updated successfully on page exit');
+    } catch (e) {
+      debugPrint('🕐 [SESSION] Error updating session on page exit: $e');
+    }
+  }
+
+  // Update session saat student masuk ke halaman ujian
+  Future<void> _updateSessionOnPageEnter() async {
+    try {
+      final userId = AuthService.currentUser?.id;
+      if (userId == null || _examSession == null) {
+        debugPrint('🕐 [SESSION] Cannot update session: missing user or session data');
+        return;
+      }
+
+      debugPrint('🕐 [SESSION] Updating session on page enter for student: $userId, exam: ${widget.examId}');
+
+      await ExamScreen._supabase.from('student_exam_sessions').update({
+        'status': 'In Progress',
+        'updated_at': DateTime.now().toIso8601String(),
+        'is_flagged': false, // Reset flag saat masuk kembali
+        'device_info': 'Flutter Mobile App',
+      }).eq('student_id', userId)
+       .eq('exam_id', widget.examId);
+
+      debugPrint('🕐 [SESSION] Session updated successfully on page enter');
+    } catch (e) {
+      debugPrint('🕐 [SESSION] Error updating session on page enter: $e');
+    }
   }
 
   void _onPageChanged(int index) {
@@ -256,6 +319,11 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
     });
 
     try {
+      debugPrint('🕐 [SESSION] Finishing exam - updating session status');
+
+      // Update session saat ujian selesai
+      await _updateSessionOnExamCompleted();
+
       await ExamService.finishExam(widget.examId);
 
       if (mounted) {
@@ -266,6 +334,32 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
         _isSubmitting = false;
       });
       _showErrorSnackBar('Gagal menyelesaikan ujian: ${e.toString()}');
+    }
+  }
+
+  // Update session saat ujian selesai (completed)
+  Future<void> _updateSessionOnExamCompleted() async {
+    try {
+      final userId = AuthService.currentUser?.id;
+      if (userId == null || _examSession == null) {
+        debugPrint('🕐 [SESSION] Cannot update session: missing user or session data');
+        return;
+      }
+
+      debugPrint('🕐 [SESSION] Updating session on exam completion for student: $userId, exam: ${widget.examId}');
+
+      await ExamScreen._supabase.from('student_exam_sessions').update({
+        'status': 'Completed',
+        'end_time': DateTime.now().toIso8601String(),
+        'updated_at': DateTime.now().toIso8601String(),
+        'is_flagged': false,
+        'device_info': 'Flutter Mobile App',
+      }).eq('student_id', userId)
+       .eq('exam_id', widget.examId);
+
+      debugPrint('🕐 [SESSION] Session updated successfully on exam completion');
+    } catch (e) {
+      debugPrint('🕐 [SESSION] Error updating session on exam completion: $e');
     }
   }
 
