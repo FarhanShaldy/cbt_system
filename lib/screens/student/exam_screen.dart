@@ -345,9 +345,17 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
     try {
       debugPrint('🕐 [SESSION] Finishing exam - updating session status');
 
+      // Save final remaining time before finishing exam
+      await _saveRemainingTimeToDatabase();
+      debugPrint('💾 Final remaining time saved to database');
+
       // Update session saat ujian selesai
       await _updateSessionOnExamCompleted();
 
+      // Cancel timer
+      _timer?.cancel();
+
+      // Finish exam and store results with time_taken_minutes
       await ExamService.finishExam(widget.examId);
 
       if (mounted) {
@@ -372,14 +380,23 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
 
       debugPrint('🕐 [SESSION] Updating session on exam completion for student: $userId, exam: ${widget.examId}');
 
+      // Calculate final remaining time
+      final remainingSeconds = _convertTimeToSeconds(
+        _remainingTime.inMinutes,
+        _remainingTime.inSeconds % 60
+      );
+
       await ExamScreen._supabase.from('student_exam_sessions').update({
         'status': 'Completed',
         'end_time': DateTime.now().toIso8601String(),
         'updated_at': DateTime.now().toIso8601String(),
+        'remaining_time': remainingSeconds,
         'is_flagged': false,
         'device_info': 'Flutter Mobile App',
       }).eq('student_id', userId)
        .eq('exam_id', widget.examId);
+
+      debugPrint('🕐 [SESSION] Session updated with final remaining_time: $remainingSeconds seconds');
 
       debugPrint('🕐 [SESSION] Session updated successfully on exam completion');
     } catch (e) {
