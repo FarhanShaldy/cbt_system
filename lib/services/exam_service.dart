@@ -152,8 +152,7 @@ class ExamService {
             options(option_text, is_correct)
           ''')
           .eq('student_id', userId)
-          .eq('exam_id', examId)
-          .order('question_number', ascending: true);
+          .eq('exam_id', examId);
 
       return List<Map<String, dynamic>>.from(response);
     } catch (e) {
@@ -179,7 +178,7 @@ class ExamService {
           .eq('exam_id', examId);
 
       // Trigger score calculation (this would call a Supabase Edge Function)
-      await _supabase.rpc('fn_calculate_score', params: {
+      await _supabase.rpc('calculate_exam_score', params: {
         'p_student_id': userId,
         'p_exam_id': examId,
       });

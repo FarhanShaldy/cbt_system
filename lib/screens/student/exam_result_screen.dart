@@ -114,10 +114,10 @@ class _ExamResultScreenState extends ConsumerState<ExamResultScreen> {
   }
 
   Widget _buildResultContent() {
-    final score = _examResult!['score'] ?? 0;
+    final score = _examResult!['percentage'] ?? 0;
     final totalQuestions = _examResult!['total_questions'] ?? 0;
     final correctAnswers = _examResult!['correct_answers'] ?? 0;
-    final percentage = totalQuestions > 0 ? (score / 100) * 100 : 0;
+    //final percentage = totalQuestions > 0 ? (score / 100) * 100 : 0;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppTheme.spacingLg),
@@ -145,11 +145,11 @@ class _ExamResultScreenState extends ConsumerState<ExamResultScreen> {
                     width: 120,
                     height: 120,
                     decoration: BoxDecoration(
-                      color: _getScoreColor(percentage),
+                      color: _getScoreColor(score),
                       borderRadius: BorderRadius.circular(60),
                       boxShadow: [
                         BoxShadow(
-                          color: _getScoreColor(percentage).withValues(alpha: 0.3),
+                          color: _getScoreColor(score).withValues(alpha: 0.3),
                           blurRadius: 20,
                           offset: const Offset(0, 10),
                         ),
@@ -167,20 +167,20 @@ class _ExamResultScreenState extends ConsumerState<ExamResultScreen> {
                             color: AppTheme.pureWhite,
                           ),
                         ),
-                          const Text(
-                            'dari 100',
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: AppTheme.pureWhite,
-                            ),
-                          ),
+                          // const Text(
+                          //   'dari 100',
+                          //   style: TextStyle(
+                          //     fontSize: 14,
+                          //     color: AppTheme.pureWhite,
+                          //   ),
+                          // ),
                         ],
                       ),
                     ),
                   ),
                   const SizedBox(height: AppTheme.spacingLg),
                   Text(
-                    _getScoreMessage(percentage),
+                    _getScoreMessage(score),
                     style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                       color: AppTheme.navyDarkGray,
                       fontWeight: FontWeight.w500,
@@ -233,7 +233,7 @@ class _ExamResultScreenState extends ConsumerState<ExamResultScreen> {
               Expanded(
                 child: _buildStatCard(
                   'Persentase',
-                  '${percentage.toStringAsFixed(1)}%',
+                  '${score.toStringAsFixed(1)}%',
                   Icons.percent,
                   AppTheme.accentYellowOrange,
                 ),
