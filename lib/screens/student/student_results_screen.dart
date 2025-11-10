@@ -324,9 +324,17 @@ class _StudentResultsScreenState extends ConsumerState<StudentResultsScreen> {
   String _formatDate(String dateString) {
     try {
       final date = DateTime.parse(dateString);
-      return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year} ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+      // Convert UTC to WIB for display
+      DateTime wibTime = _convertUtcToWib(date);
+      return '${wibTime.day.toString().padLeft(2, '0')}/${wibTime.month.toString().padLeft(2, '0')}/${wibTime.year} ${wibTime.hour.toString().padLeft(2, '0')}:${wibTime.minute.toString().padLeft(2, '0')} WIB';
     } catch (e) {
       return 'Tanggal tidak valid';
     }
+  }
+
+  // Convert UTC DateTime to WIB DateTime for display
+  DateTime _convertUtcToWib(DateTime utcDateTime) {
+    // WIB is UTC+7
+    return utcDateTime.add(const Duration(hours: 7));
   }
 }

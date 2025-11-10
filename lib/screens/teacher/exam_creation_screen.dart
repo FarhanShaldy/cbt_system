@@ -86,10 +86,7 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
   }
 
   void _setDefaultTimes() {
-    // Store times in UTC format for database consistency
-    // But display them in WIB (UTC+7) to the user
     final nowUtc = DateTime.now().toUtc();
-
     setState(() {
       _startTime = nowUtc.add(const Duration(hours: 1));
       _endTime = nowUtc.add(const Duration(hours: 2));
@@ -1013,21 +1010,14 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
   }
 
   Future<void> _selectDateTime(bool isStartTime) async {
-    // Convert existing times to WIB for initial display
-    DateTime? initialStartTime = _startTime;
-    DateTime? initialEndTime = _endTime;
-    if (initialStartTime != null) {
-      initialStartTime = initialStartTime.toUtc().add(const Duration(hours: 7));
-    }
-    if (initialEndTime != null) {
-      initialEndTime = initialEndTime.toUtc().add(const Duration(hours: 7));
-    }
+    // Convert existing UTC time to WIB for display
+    DateTime wibTime = _convertUtcToWib(isStartTime
+        ? _startTime ?? DateTime.now().toUtc()
+        : _endTime ?? DateTime.now().toUtc());
 
     final date = await showDatePicker(
       context: context,
-      initialDate: isStartTime
-          ? initialStartTime ?? DateTime.now()
-          : initialEndTime ?? DateTime.now(),
+      initialDate: wibTime,
       firstDate: DateTime.now(),
       lastDate: DateTime.now().add(const Duration(days: 365)),
     );
@@ -1038,14 +1028,12 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
 
     final time = await showTimePicker(
       context: context,
-      initialTime: TimeOfDay.fromDateTime(
-        isStartTime ? initialStartTime ?? DateTime.now() : initialEndTime ?? DateTime.now(),
-      ),
+      initialTime: TimeOfDay.fromDateTime(wibTime),
     );
 
     if (time == null) return;
 
-    // User selects time in WIB, convert to UTC for storage
+    // Create WIB DateTime from user selection
     final selectedWibDateTime = DateTime(
       date.year,
       date.month,
@@ -1054,8 +1042,8 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
       time.minute,
     );
 
-    // Convert WIB to UTC by subtracting 7 hours
-    final selectedUtcDateTime = selectedWibDateTime.subtract(const Duration(hours: 7));
+    // Convert WIB selection to UTC for storage
+    final selectedUtcDateTime = _convertWibToUtc(selectedWibDateTime);
 
     setState(() {
       if (isStartTime) {
@@ -1076,9 +1064,21 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
 
   String _formatDateTime(DateTime? dateTime) {
     if (dateTime == null) return 'Pilih waktu';
-    // Convert UTC to WIB (UTC+7) for display
-    final wibTime = dateTime.toUtc().add(const Duration(hours: 7));
+    // Convert UTC to WIB for display
+    DateTime wibTime = _convertUtcToWib(dateTime);
     return '${wibTime.day.toString().padLeft(2, '0')}/${wibTime.month.toString().padLeft(2, '0')}/${wibTime.year} ${wibTime.hour.toString().padLeft(2, '0')}:${wibTime.minute.toString().padLeft(2, '0')} WIB';
+  }
+
+  // Convert UTC DateTime to WIB DateTime for display
+  DateTime _convertUtcToWib(DateTime utcDateTime) {
+    // WIB is UTC+7
+    return utcDateTime.add(const Duration(hours: 7));
+  }
+
+  // Convert WIB DateTime to UTC DateTime for storage
+  DateTime _convertWibToUtc(DateTime wibDateTime) {
+    // WIB is UTC+7, so subtract 7 hours to get UTC
+    return wibDateTime.subtract(const Duration(hours: 7));
   }
 
   void _showErrorSnackBar(String message) {

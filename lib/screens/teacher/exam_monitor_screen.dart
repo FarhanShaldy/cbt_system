@@ -108,7 +108,15 @@ class _ExamMonitorScreenState extends ConsumerState<ExamMonitorScreen>
   String _formatDateTime(String? dateTimeStr) {
     if (dateTimeStr == null) return 'N/A';
     final dateTime = DateTime.parse(dateTimeStr);
-    return '${dateTime.day.toString().padLeft(2, '0')}/${dateTime.month.toString().padLeft(2, '0')}/${dateTime.year} ${dateTime.hour.toString().padLeft(2, '0')}:${dateTime.minute.toString().padLeft(2, '0')}';
+    // Convert UTC to WIB for display
+    DateTime wibTime = _convertUtcToWib(dateTime);
+    return '${wibTime.day.toString().padLeft(2, '0')}/${wibTime.month.toString().padLeft(2, '0')}/${wibTime.year} ${wibTime.hour.toString().padLeft(2, '0')}:${wibTime.minute.toString().padLeft(2, '0')} WIB';
+  }
+
+  // Convert UTC DateTime to WIB DateTime for display
+  DateTime _convertUtcToWib(DateTime utcDateTime) {
+    // WIB is UTC+7
+    return utcDateTime.add(const Duration(hours: 7));
   }
 
   String _formatDuration(int seconds) {
@@ -264,12 +272,10 @@ class _ExamMonitorScreenState extends ConsumerState<ExamMonitorScreen>
   }
 
   Widget _buildExamHeader() {
-    // Use UTC time for consistent comparison
-    final nowUtc = DateTime.now().toUtc();
+    final now = DateTime.now();
     final startTime = DateTime.parse(_exam!['start_time']);
     final endTime = DateTime.parse(_exam!['end_time']);
-    // Exam times are stored in UTC now, so direct comparison is fine
-    final isActive = nowUtc.isAfter(startTime) && nowUtc.isBefore(endTime);
+    final isActive = now.isAfter(startTime) && now.isBefore(endTime);
     final totalParticipants = _allSessions.length;
     final activeCount = _activeSessions.length;
     final completedCount = _completedSessions.length;

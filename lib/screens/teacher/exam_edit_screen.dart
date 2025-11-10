@@ -503,9 +503,14 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
   }
 
   Future<void> _selectDateTime(bool isStartTime) async {
+    // Convert existing UTC time to WIB for display
+    DateTime wibTime = _convertUtcToWib(isStartTime
+        ? _startTime ?? DateTime.now().toUtc()
+        : _endTime ?? DateTime.now().toUtc());
+
     final date = await showDatePicker(
       context: context,
-      initialDate: isStartTime ? _startTime ?? DateTime.now() : _endTime ?? DateTime.now(),
+      initialDate: wibTime,
       firstDate: DateTime.now(),
       lastDate: DateTime.now().add(const Duration(days: 365)),
     );
@@ -516,14 +521,13 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
 
     final time = await showTimePicker(
       context: context,
-      initialTime: TimeOfDay.fromDateTime(
-        isStartTime ? _startTime ?? DateTime.now() : _endTime ?? DateTime.now(),
-      ),
+      initialTime: TimeOfDay.fromDateTime(wibTime),
     );
 
     if (time == null || !mounted) return;
 
-    final selectedDateTime = DateTime(
+    // Create WIB DateTime from user selection
+    final selectedWibDateTime = DateTime(
       date.year,
       date.month,
       date.day,
@@ -531,16 +535,19 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
       time.minute,
     );
 
+    // Convert WIB selection to UTC for storage
+    final selectedUtcDateTime = _convertWibToUtc(selectedWibDateTime);
+
     setState(() {
       if (isStartTime) {
-        _startTime = selectedDateTime;
-        if (_endTime == null || _endTime!.isBefore(selectedDateTime)) {
-          _endTime = selectedDateTime.add(const Duration(minutes: 60));
+        _startTime = selectedUtcDateTime;
+        if (_endTime == null || _endTime!.isBefore(selectedUtcDateTime)) {
+          _endTime = selectedUtcDateTime.add(const Duration(minutes: 60));
         }
       } else {
-        _endTime = selectedDateTime;
-        if (_startTime == null || _startTime!.isAfter(selectedDateTime)) {
-          _startTime = selectedDateTime.subtract(const Duration(minutes: 60));
+        _endTime = selectedUtcDateTime;
+        if (_startTime == null || _startTime!.isAfter(selectedUtcDateTime)) {
+          _startTime = selectedUtcDateTime.subtract(const Duration(minutes: 60));
         }
       }
     });
@@ -548,7 +555,21 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
 
   String _formatDateTime(DateTime? dateTime) {
     if (dateTime == null) return 'Pilih waktu';
-    return '${dateTime.day.toString().padLeft(2, '0')}/${dateTime.month.toString().padLeft(2, '0')}/${dateTime.year} ${dateTime.hour.toString().padLeft(2, '0')}:${dateTime.minute.toString().padLeft(2, '0')}';
+    // Convert UTC to WIB for display
+    DateTime wibTime = _convertUtcToWib(dateTime);
+    return '${wibTime.day.toString().padLeft(2, '0')}/${wibTime.month.toString().padLeft(2, '0')}/${wibTime.year} ${wibTime.hour.toString().padLeft(2, '0')}:${wibTime.minute.toString().padLeft(2, '0')} WIB';
+  }
+
+  // Convert UTC DateTime to WIB DateTime for display
+  DateTime _convertUtcToWib(DateTime utcDateTime) {
+    // WIB is UTC+7
+    return utcDateTime.add(const Duration(hours: 7));
+  }
+
+  // Convert WIB DateTime to UTC DateTime for storage
+  DateTime _convertWibToUtc(DateTime wibDateTime) {
+    // WIB is UTC+7, so subtract 7 hours to get UTC
+    return wibDateTime.subtract(const Duration(hours: 7));
   }
 
   @override

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../providers/auth_provider.dart';
-import '../../services/auth_service.dart';
 import '../../services/exam_service.dart';
 import '../../theme/app_theme.dart';
 
@@ -18,7 +17,6 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
   List<Map<String, dynamic>> _recentResults = [];
   bool _isLoading = true;
   String? _errorMessage;
-  Map<String, dynamic>? _studentClass;
 
   @override
   void initState() {
@@ -35,12 +33,10 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
     try {
       final availableExams = await ExamService.getAvailableExams();
       final recentResults = await ExamService.getStudentResults();
-      final studentClass = await AuthService.getStudentClass();
 
       setState(() {
         _availableExams = availableExams.take(3).toList(); // Show only 3 recent exams
         _recentResults = recentResults.take(3).toList(); // Show only 3 recent results
-        _studentClass = studentClass;
         _isLoading = false;
       });
     } catch (e) {
@@ -686,7 +682,9 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
   }
 
   String _getGreeting(DateTime dateTime) {
-    final hour = dateTime.hour;
+    // Convert UTC to WIB for greeting calculation
+    DateTime wibTime = _convertUtcToWib(dateTime);
+    final hour = wibTime.hour;
     if (hour < 12) {
       return 'Selamat Pagi,';
     } else if (hour < 15) {
@@ -701,10 +699,18 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
   String _formatDate(String dateString) {
     try {
       final date = DateTime.parse(dateString);
-      return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+      // Convert UTC to WIB for display
+      DateTime wibTime = _convertUtcToWib(date);
+      return '${wibTime.day.toString().padLeft(2, '0')}/${wibTime.month.toString().padLeft(2, '0')}/${wibTime.year}';
     } catch (e) {
       return 'Tanggal tidak valid';
     }
+  }
+
+  // Convert UTC DateTime to WIB DateTime for display
+  DateTime _convertUtcToWib(DateTime utcDateTime) {
+    // WIB is UTC+7
+    return utcDateTime.add(const Duration(hours: 7));
   }
 
   String _calculateAverageScore() {
@@ -719,14 +725,11 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
   }
 
   String _getUserClass() {
-    // Return the class name from the loaded student class data
-    if (_studentClass != null && _studentClass!['name'] != null) {
-      return _studentClass!['name'] as String;
-    }
+    final authProvider = ref.read(authProviderProvider);
+    final userProfile = authProvider.userProfile;
 
-    // If class data is not available yet, return fallback
-    if (_isLoading) {
-      return 'Memuat...';
+    if (userProfile != null && userProfile['class_name'] != null) {
+      return userProfile['class_name'] as String;
     }
 
     return 'Belum ditentukan';

@@ -203,36 +203,17 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
   Widget _buildExamCard(Map<String, dynamic> exam) {
     final startTime = DateTime.parse(exam['start_time']);
     final endTime = DateTime.parse(exam['end_time']);
-    // Use UTC time for consistent comparison
-    final nowUtc = DateTime.now().toUtc();
-
-    // Handle both old WIB format and new UTC format
-    // Check if the exam is newly created (after our timezone fix) or old format
-    final createdAt = DateTime.parse(exam['created_at'] ?? '2024-01-01T00:00:00Z');
-    final isOldFormat = createdAt.isBefore(DateTime.parse('2024-11-06T00:00:00Z')); // Before today's changes
-
-    DateTime startTimeUtc;
-    DateTime endTimeUtc;
-
-    if (isOldFormat) {
-      // Old format: times are stored in WIB, convert to UTC
-      startTimeUtc = startTime.subtract(const Duration(hours: 7));
-      endTimeUtc = endTime.subtract(const Duration(hours: 7));
-    } else {
-      // New format: times are already in UTC
-      startTimeUtc = startTime;
-      endTimeUtc = endTime;
-    }
+    final now = DateTime.now();
 
     String status;
     Color statusColor;
     IconData statusIcon;
 
-    if (nowUtc.isBefore(startTimeUtc)) {
+    if (now.isBefore(startTime)) {
       status = 'Akan Dimulai';
       statusColor = AppTheme.accentYellowOrange;
       statusIcon = Icons.schedule;
-    } else if (nowUtc.isAfter(endTimeUtc)) {
+    } else if (now.isAfter(endTime)) {
       status = 'Telah Berakhir';
       statusColor = AppTheme.navyDarkGray;
       statusIcon = Icons.check_circle_outline;
@@ -242,7 +223,7 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
       statusIcon = Icons.play_circle_outline;
     }
 
-    final canStart = nowUtc.isAfter(startTimeUtc) && nowUtc.isBefore(endTimeUtc);
+    final canStart = now.isAfter(startTime) && now.isBefore(endTime);
 
     return Card(
       margin: const EdgeInsets.only(bottom: AppTheme.spacingMd),
@@ -445,7 +426,15 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
   }
 
   String _formatDateTime(DateTime dateTime) {
-    return '${dateTime.day.toString().padLeft(2, '0')}/${dateTime.month.toString().padLeft(2, '0')}/${dateTime.year} ${dateTime.hour.toString().padLeft(2, '0')}:${dateTime.minute.toString().padLeft(2, '0')}';
+    // Convert UTC to WIB for display
+    DateTime wibTime = _convertUtcToWib(dateTime);
+    return '${wibTime.day.toString().padLeft(2, '0')}/${wibTime.month.toString().padLeft(2, '0')}/${wibTime.year} ${wibTime.hour.toString().padLeft(2, '0')}:${wibTime.minute.toString().padLeft(2, '0')} WIB';
+  }
+
+  // Convert UTC DateTime to WIB DateTime for display
+  DateTime _convertUtcToWib(DateTime utcDateTime) {
+    // WIB is UTC+7
+    return utcDateTime.add(const Duration(hours: 7));
   }
 
   void _startExam(String examId) {
