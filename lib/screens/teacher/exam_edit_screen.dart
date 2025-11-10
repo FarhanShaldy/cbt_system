@@ -41,12 +41,14 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
 
   @override
   void initState() {
+    debugPrint('✏️ [EXAM_EDIT] Initializing edit screen for examId: ${widget.examId}');
     super.initState();
     _loadInitialData();
   }
 
   @override
   void dispose() {
+    debugPrint('✏️ [EXAM_EDIT] Disposing controllers');
     _titleController.dispose();
     _descriptionController.dispose();
     _durationController.dispose();
@@ -55,12 +57,15 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
 
   Future<void> _loadInitialData() async {
     try {
+      debugPrint('✏️ [EXAM_EDIT] Loading initial data...');
+
       setState(() {
         _isLoading = true;
         _error = null;
       });
 
       // Load exam data
+      debugPrint('✏️ [EXAM_EDIT] Loading exam data...');
       final examResponse = await _supabase
           .from('exams')
           .select('''
@@ -73,32 +78,40 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
             randomize_questions,
             show_results_immediately,
             max_attempts,
-            duration_minutes,
             subject_id,
             class_id,
             exam_type_id,
-            created_at
+            created_at,
+            subjects(name),
+            classes(name, grade_level),
+            exam_types(name, duration_minutes)
           ''')
           .eq('id', widget.examId)
           .single();
+      debugPrint('✅ [EXAM_EDIT] Exam loaded: ${examResponse['title']}');
 
       // Load dropdown data
+      debugPrint('✏️ [EXAM_EDIT] Loading dropdown data...');
       final subjectsResponse = await _supabase
           .from('subjects')
           .select('id, name')
           .order('name');
+      debugPrint('✅ [EXAM_EDIT] Subjects loaded: ${subjectsResponse.length}');
 
       final classesResponse = await _supabase
           .from('classes')
           .select('id, name, grade_level')
           .order('grade_level, name');
+      debugPrint('✅ [EXAM_EDIT] Classes loaded: ${classesResponse.length}');
 
       final examTypesResponse = await _supabase
           .from('exam_types')
           .select('id, name, duration_minutes')
           .order('name');
+      debugPrint('✅ [EXAM_EDIT] Exam types loaded: ${examTypesResponse.length}');
 
       // Load questions for this exam
+      debugPrint('✏️ [EXAM_EDIT] Loading questions...');
       final questionsResponse = await _supabase
           .from('questions')
           .select('''
@@ -111,6 +124,7 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
           ''')
           .eq('exam_id', widget.examId)
           .order('question_number');
+      debugPrint('✅ [EXAM_EDIT] Questions loaded: ${questionsResponse.length}');
 
       setState(() {
         _exam = examResponse;
@@ -120,9 +134,10 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
         _questions = List<Map<String, dynamic>>.from(questionsResponse);
 
         // Set form values
+        debugPrint('✏️ [EXAM_EDIT] Setting form values...');
         _titleController.text = examResponse['title'] ?? '';
         _descriptionController.text = examResponse['description'] ?? '';
-        _durationController.text = examResponse['duration_minutes']?.toString() ?? '60';
+        _durationController.text = examResponse['exam_types']['duration_minutes']?.toString() ?? '60';
         _selectedSubjectId = examResponse['subject_id'];
         _selectedClassId = examResponse['class_id'];
         _selectedExamTypeId = examResponse['exam_type_id'];
@@ -130,10 +145,13 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
         _endTime = DateTime.parse(examResponse['end_time']);
         _randomizeQuestions = examResponse['randomize_questions'] ?? false;
         _showResultsImmediately = examResponse['show_results_immediately'] ?? true;
+        debugPrint('✅ [EXAM_EDIT] Form values set successfully');
 
         _isLoading = false;
       });
+      debugPrint('✅ [EXAM_EDIT] All data loaded and UI updated');
     } catch (e) {
+      debugPrint('❌ [EXAM_EDIT] Error loading initial data: $e');
       setState(() {
         _error = e.toString();
         _isLoading = false;
@@ -142,7 +160,10 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
   }
 
   Future<void> _saveExam() async {
+    debugPrint('💾 [EXAM_EDIT] Save exam triggered');
+
     if (!_formKey.currentState!.validate()) {
+      debugPrint('❌ [EXAM_EDIT] Form validation failed');
       return;
     }
 
@@ -151,6 +172,7 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
     });
 
     try {
+      debugPrint('💾 [EXAM_EDIT] Preparing exam data...');
       final examData = {
         'title': _titleController.text.trim(),
         'description': _descriptionController.text.trim(),
@@ -159,30 +181,36 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
         'exam_type_id': _selectedExamTypeId,
         'start_time': _startTime!.toIso8601String(),
         'end_time': _endTime!.toIso8601String(),
-        'duration_minutes': int.parse(_durationController.text),
         'randomize_questions': _randomizeQuestions,
         'show_results_immediately': _showResultsImmediately,
         'updated_at': DateTime.now().toIso8601String(),
       };
 
+      debugPrint('💾 [EXAM_EDIT] Updating exam in database...');
       await _supabase
           .from('exams')
           .update(examData)
           .eq('id', widget.examId);
+      debugPrint('✅ [EXAM_EDIT] Exam updated successfully');
 
       // Update questions
+      debugPrint('💾 [EXAM_EDIT] Updating questions...');
       await _updateQuestions();
+      debugPrint('✅ [EXAM_EDIT] Questions updated successfully');
 
       if (mounted) {
+        debugPrint('✅ [EXAM_EDIT] Showing success message...');
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Ujian berhasil diperbarui!'),
             backgroundColor: Colors.green,
           ),
         );
+        debugPrint('✅ [EXAM_EDIT] Navigating to exam detail...');
         context.go('/teacher/exams/${widget.examId}');
       }
     } catch (e) {
+      debugPrint('❌ [EXAM_EDIT] Error saving exam: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -196,16 +224,20 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
         setState(() {
           _isSaving = false;
         });
+        debugPrint('✅ [EXAM_EDIT] Save process completed');
       }
     }
   }
 
   Future<void> _updateQuestions() async {
+    debugPrint('🔄 [EXAM_EDIT] Updating questions...');
+
     // Delete existing questions one by one to avoid complex queries
     final existingQuestions = await _supabase
         .from('questions')
         .select('id')
         .eq('exam_id', widget.examId);
+    debugPrint('🗑️ [EXAM_EDIT] Deleting ${existingQuestions.length} existing questions...');
 
     for (final question in existingQuestions) {
       final questionId = question['id'];
@@ -213,8 +245,10 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
       await _supabase.from('options').delete().eq('question_id', questionId);
       await _supabase.from('questions').delete().eq('id', questionId);
     }
+    debugPrint('✅ [EXAM_EDIT] All existing questions deleted');
 
     // Insert updated questions
+    debugPrint('➕ [EXAM_EDIT] Inserting ${_questions.length} updated questions...');
     for (int i = 0; i < _questions.length; i++) {
       final question = _questions[i];
 
@@ -234,6 +268,7 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
 
       // Insert options
       final options = question['options'] as List? ?? [];
+      debugPrint('  ➕ Inserting ${options.length} options for question ${i + 1}');
       for (final option in options) {
         final optionData = {
           'question_id': createdQuestion['id'],
@@ -243,6 +278,7 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
         await _supabase.from('options').insert(optionData);
       }
     }
+    debugPrint('✅ [EXAM_EDIT] All questions and options inserted successfully');
   }
 
   void _addQuestion() {
@@ -526,8 +562,8 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
 
     if (time == null || !mounted) return;
 
-    // Create WIB DateTime from user selection
-    final selectedWibDateTime = DateTime(
+    // Create WIB DateTime from user selection (using UTC constructor then treat as WIB)
+    final selectedWibDateTime = DateTime.utc(
       date.year,
       date.month,
       date.day,
@@ -536,10 +572,12 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
     );
 
     // Convert WIB selection to UTC for storage
+    debugPrint('🕐 [EXAM_EDIT] User selected ${isStartTime ? 'start' : 'end'} time: ${selectedWibDateTime.toIso8601String()} WIB');
     final selectedUtcDateTime = _convertWibToUtc(selectedWibDateTime);
 
     setState(() {
       if (isStartTime) {
+        debugPrint('🕐 [EXAM_EDIT] Setting start time to: ${selectedUtcDateTime.toIso8601String()} UTC');
         _startTime = selectedUtcDateTime;
         if (_endTime == null || _endTime!.isBefore(selectedUtcDateTime)) {
           _endTime = selectedUtcDateTime.add(const Duration(minutes: 60));
@@ -563,17 +601,23 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
   // Convert UTC DateTime to WIB DateTime for display
   DateTime _convertUtcToWib(DateTime utcDateTime) {
     // WIB is UTC+7
-    return utcDateTime.add(const Duration(hours: 7));
+    final wibDateTime = utcDateTime.add(const Duration(hours: 7));
+    debugPrint('🕐 [EXAM_EDIT] UTC→WIB: ${utcDateTime.toIso8601String()} → ${wibDateTime.toIso8601String()}');
+    return wibDateTime;
   }
 
   // Convert WIB DateTime to UTC DateTime for storage
   DateTime _convertWibToUtc(DateTime wibDateTime) {
     // WIB is UTC+7, so subtract 7 hours to get UTC
-    return wibDateTime.subtract(const Duration(hours: 7));
+    final utcDateTime = wibDateTime.subtract(const Duration(hours: 7));
+    debugPrint('🕐 [EXAM_EDIT] WIB→UTC: ${wibDateTime.toIso8601String()} → ${utcDateTime.toIso8601String()}');
+    return utcDateTime;
   }
 
   @override
   Widget build(BuildContext context) {
+    debugPrint('✏️ [EXAM_EDIT] Building UI for exam: ${widget.examId}');
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Edit Ujian'),

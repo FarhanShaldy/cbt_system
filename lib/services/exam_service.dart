@@ -214,6 +214,29 @@ class ExamService {
     }
   }
 
+  // Get exam result by result ID (from student_results table)
+  static Future<Map<String, dynamic>?> getExamResultById(String resultId) async {
+    try {
+      final userId = AuthService.currentUser?.id;
+      if (userId == null) throw Exception('User not authenticated');
+
+      final response = await _supabase
+          .from('student_results')
+          .select('''
+            *,
+            exams(title, subjects(name))
+          ''')
+          .eq('id', resultId)
+          .eq('student_id', userId) // Security: ensure user can only see their own results
+          .maybeSingle();
+
+      return response;
+    } catch (e) {
+      debugPrint('Error getting exam result by ID: $e');
+      return null;
+    }
+  }
+
   // Get all results for current student
   static Future<List<Map<String, dynamic>>> getStudentResults() async {
     try {
@@ -227,7 +250,7 @@ class ExamService {
             exams(title, subjects(name))
           ''')
           .eq('student_id', userId)
-          .order('completed_at', ascending: false);
+          .order('completion_time', ascending: false);
 
       return List<Map<String, dynamic>>.from(response);
     } catch (e) {

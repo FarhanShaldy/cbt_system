@@ -30,12 +30,15 @@ class _TeacherExamDetailScreenState extends ConsumerState<TeacherExamDetailScree
 
   Future<void> _loadExamDetails() async {
     try {
+      debugPrint('👨‍🏫 [EXAM_DETAIL] Loading exam details for examId: ${widget.examId}');
+
       setState(() {
         _isLoading = true;
         _error = null;
       });
 
       // Load exam details
+      debugPrint('👨‍🏫 [EXAM_DETAIL] Loading exam data...');
       final examResponse = await _supabase
           .from('exams')
           .select('''
@@ -48,16 +51,17 @@ class _TeacherExamDetailScreenState extends ConsumerState<TeacherExamDetailScree
             randomize_questions,
             show_results_immediately,
             max_attempts,
-            duration_minutes,
             created_at,
             subjects(name),
             classes(name, grade_level),
-            exam_types(name)
+            exam_types(name, duration_minutes)
           ''')
           .eq('id', widget.examId)
           .single();
+      debugPrint('✅ [EXAM_DETAIL] Exam loaded: ${examResponse['title']}');
 
       // Load questions for this exam
+      debugPrint('👨‍🏫 [EXAM_DETAIL] Loading questions...');
       final questionsResponse = await _supabase
           .from('questions')
           .select('''
@@ -70,8 +74,10 @@ class _TeacherExamDetailScreenState extends ConsumerState<TeacherExamDetailScree
           ''')
           .eq('exam_id', widget.examId)
           .order('question_number');
+      debugPrint('✅ [EXAM_DETAIL] Questions loaded: ${questionsResponse.length} questions');
 
       // Load exam sessions
+      debugPrint('👨‍🏫 [EXAM_DETAIL] Loading exam sessions...');
       final sessionsResponse = await _supabase
           .from('student_exam_sessions')
           .select('''
@@ -80,10 +86,12 @@ class _TeacherExamDetailScreenState extends ConsumerState<TeacherExamDetailScree
             start_time,
             end_time,
             status,
+            remaining_time,
             users!inner(full_name)
           ''')
           .eq('exam_id', widget.examId)
           .order('start_time', ascending: false);
+      debugPrint('✅ [EXAM_DETAIL] Sessions loaded: ${sessionsResponse.length} sessions');
 
       setState(() {
         _exam = examResponse;
@@ -91,7 +99,9 @@ class _TeacherExamDetailScreenState extends ConsumerState<TeacherExamDetailScree
         _examSessions = List<Map<String, dynamic>>.from(sessionsResponse);
         _isLoading = false;
       });
+      debugPrint('✅ [EXAM_DETAIL] All data loaded and UI updated successfully');
     } catch (e) {
+      debugPrint('❌ [EXAM_DETAIL] Error loading exam details: $e');
       setState(() {
         _error = e.toString();
         _isLoading = false;
@@ -174,6 +184,8 @@ class _TeacherExamDetailScreenState extends ConsumerState<TeacherExamDetailScree
   }
 
   Future<void> _deleteExam() async {
+    debugPrint('👨‍🏫 [EXAM_DETAIL] Delete exam requested for: ${widget.examId}');
+
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -198,7 +210,10 @@ class _TeacherExamDetailScreenState extends ConsumerState<TeacherExamDetailScree
 
     if (confirmed == true) {
       try {
+        debugPrint('🗑️ [EXAM_DETAIL] Deleting exam from database...');
         await _supabase.from('exams').delete().eq('id', widget.examId);
+        debugPrint('✅ [EXAM_DETAIL] Exam deleted successfully');
+
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Ujian berhasil dihapus')),
@@ -206,6 +221,7 @@ class _TeacherExamDetailScreenState extends ConsumerState<TeacherExamDetailScree
           context.go('/teacher/exams');
         }
       } catch (e) {
+        debugPrint('❌ [EXAM_DETAIL] Error deleting exam: $e');
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text('Gagal menghapus ujian: ${e.toString()}')),
@@ -217,6 +233,8 @@ class _TeacherExamDetailScreenState extends ConsumerState<TeacherExamDetailScree
 
   @override
   Widget build(BuildContext context) {
+    debugPrint('👨‍🏫 [EXAM_DETAIL] Building UI for exam: ${widget.examId}');
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Detail Ujian'),
@@ -377,7 +395,7 @@ class _TeacherExamDetailScreenState extends ConsumerState<TeacherExamDetailScree
         _buildInfoRow(
           Icons.timer_outlined,
           'Durasi',
-          '${_exam!['duration_minutes'] ?? 60} menit',
+          '${_exam!['exam_types']['duration_minutes'] ?? 60} menit',
         ),
         _buildInfoRow(
           Icons.schedule_outlined,

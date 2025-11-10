@@ -32,22 +32,20 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
     });
 
     try {
-      // For now, we'll create a mock result since we don't have the actual service method
-      // In a real implementation, you would fetch the specific result by ID
-      final result = {
-        'id': widget.resultId,
-        'score': 85,
-        'max_score': 100,
-        'completed_at': DateTime.now().toIso8601String(),
-        'exam_title': 'Ujian Matematika',
-        'subject_name': 'Matematika',
-        'total_questions': 10,
-        'correct_answers': 8,
-        'time_taken': '45 menit',
-      };
+      debugPrint('📊 Loading result details for resultId: ${widget.resultId}');
+
+      // Get result from student_results table using resultId
+      final result = await ExamService.getExamResultById(widget.resultId);
+
+      if (result == null) {
+        throw Exception('Hasil ujian tidak ditemukan');
+      }
+
+      debugPrint('✅ Result loaded: ${result['exams']['title']}');
 
       // Get student answers for this exam
       final answers = await ExamService.getStudentAnswers(result['exam_id'].toString());
+      debugPrint('📝 Loaded ${answers.length} answers');
 
       setState(() {
         _result = result;
@@ -55,6 +53,7 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
         _isLoading = false;
       });
     } catch (e) {
+      debugPrint('❌ Error loading result details: $e');
       setState(() {
         _errorMessage = e.toString();
         _isLoading = false;
@@ -115,26 +114,17 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
 
   Widget _buildScoreOverview() {
     final score = (_result!['score'] ?? 0).toDouble();
-    final maxScore = (_result!['max_score'] ?? 100).toDouble();
-    final percentage = (score / maxScore) * 100;
+    final totalQuestions = (_result!['total_questions'] ?? 1).toDouble();
+    final percentage = (_result!['percentage'] ?? 0).toDouble();
+    final grade = _result!['grade'] ?? 'T';
 
     Color scoreColor;
-    String grade;
-    if (percentage >= 90) {
+    if (percentage >= 80) {
       scoreColor = AppTheme.materialGreen;
-      grade = 'A';
-    } else if (percentage >= 80) {
-      scoreColor = AppTheme.materialGreen;
-      grade = 'B';
-    } else if (percentage >= 70) {
-      scoreColor = AppTheme.accentYellowOrange;
-      grade = 'C';
     } else if (percentage >= 60) {
       scoreColor = AppTheme.accentYellowOrange;
-      grade = 'D';
     } else {
       scoreColor = AppTheme.materialRed;
-      grade = 'E';
     }
 
     return Card(
@@ -161,25 +151,25 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
                 color: AppTheme.navyDarkGray.withValues(alpha: 0.8),
               ),
             ),
-            const SizedBox(height: AppTheme.spacingMd),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  '${score.toStringAsFixed(1)}',
-                  style: Theme.of(context).textTheme.displayLarge?.copyWith(
-                    color: scoreColor,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                Text(
-                  '/$maxScore',
-                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                    color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
-                  ),
-                ),
-              ],
-            ),
+            // const SizedBox(height: AppTheme.spacingMd),
+            // Row(
+            //   mainAxisAlignment: MainAxisAlignment.center,
+            //   children: [
+            //     Text(
+            //       '${score.toStringAsFixed(1)}',
+            //       style: Theme.of(context).textTheme.displayLarge?.copyWith(
+            //         color: scoreColor,
+            //         fontWeight: FontWeight.bold,
+            //       ),
+            //     ),
+            //     Text(
+            //       '/${totalQuestions.toInt()}',
+            //       style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+            //         color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+            //       ),
+            //     ),
+            //   ],
+            // ),
             const SizedBox(height: AppTheme.spacingMd),
             Container(
               padding: const EdgeInsets.symmetric(
@@ -222,17 +212,27 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
             padding: const EdgeInsets.all(AppTheme.spacingLg),
             child: Column(
               children: [
-                _buildDetailRow('Judul Ujian', _result!['exam_title'] ?? 'Tidak Ada Judul'),
+                _buildDetailRow('Judul Ujian', _result!['exams']['title'] ?? 'Tidak Ada Judul'),
                 const Divider(),
-                _buildDetailRow('Mata Pelajaran', _result!['subject_name'] ?? 'Tidak Ada Mata Pelajaran'),
+                _buildDetailRow('Mata Pelajaran', _result!['exams']['subjects']['name'] ?? 'Tidak Ada Mata Pelajaran'),
                 const Divider(),
                 _buildDetailRow('Total Soal', '${_result!['total_questions'] ?? 0} soal'),
                 const Divider(),
                 _buildDetailRow('Jawaban Benar', '${_result!['correct_answers'] ?? 0} soal'),
                 const Divider(),
-                _buildDetailRow('Waktu Pengerjaan', _result!['time_taken'] ?? 'Tidak Diketahui'),
+                _buildDetailRow('Jawaban Salah', '${_result!['wrong_answers'] ?? 0} soal'),
                 const Divider(),
-                _buildDetailRow('Tanggal Selesai', _formatDate(_result!['completed_at'])),
+                _buildDetailRow('Tidak Dijawab', '${_result!['unanswered_questions'] ?? 0} soal'),
+                const Divider(),
+                _buildDetailRow('Waktu Pengerjaan', '${_result!['time_taken_minutes'] ?? 0} menit'),
+                const Divider(),
+                _buildDetailRow('Tanggal Selesai', _formatDate(_result!['completion_time'])),
+                const Divider(),
+                _buildDetailRow('Persentase', '${_result!['percentage']?.toStringAsFixed(1) ?? '0.0'}%'),
+                const Divider(),
+                _buildDetailRow('Grade', '${_result!['grade'] ?? 'T'}'),
+                const Divider(),
+                _buildDetailRow('Status Kelulusan', _result!['passed'] == true ? 'LULUS' : 'TIDAK LULUS'),
               ],
             ),
           ),
@@ -267,8 +267,10 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
 
   Widget _buildPerformanceAnalysis() {
     final correct = _result!['correct_answers'] ?? 0;
+    final wrong = _result!['wrong_answers'] ?? 0;
+    final unanswered = _result!['unanswered_questions'] ?? 0;
     final total = _result!['total_questions'] ?? 1;
-    final percentage = (correct / total) * 100;
+    final percentage = (_result!['percentage'] ?? 0).toDouble();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -301,7 +303,7 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
                     Expanded(
                       child: _buildPerformanceCard(
                         'Jawaban Salah',
-                        (total - correct).toString(),
+                        wrong.toString(),
                         Icons.cancel,
                         AppTheme.materialRed,
                       ),

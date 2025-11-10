@@ -524,7 +524,7 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
   }
 
   Widget _buildResultCard(Map<String, dynamic> result) {
-    final score = (result['score'] ?? 0).toDouble();
+    final score = (result['percentage'] ?? 0).toDouble();
     final maxScore = 100.0;
     final percentage = (score / maxScore) * 100;
 
@@ -560,7 +560,7 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
                     ),
                     const SizedBox(height: AppTheme.spacingXs),
                     Text(
-                      'Dikerjakan: ${_formatDate(result['completed_at'])}',
+                      'Dikerjakan: ${_formatDate(result['completion_time'])}',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
                       ),
@@ -718,7 +718,7 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
 
     double total = 0;
     for (final result in _recentResults) {
-      total += (result['score'] ?? 0).toDouble();
+      total += (result['percentage'] ?? 0).toDouble();
     }
 
     return (total / _recentResults.length).toStringAsFixed(1);
