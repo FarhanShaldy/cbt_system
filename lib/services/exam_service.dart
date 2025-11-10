@@ -247,7 +247,7 @@ class ExamService {
           .from('student_results')
           .select('''
             *,
-            exams(title, subjects(name))
+            exams(title, subjects(name), exam_type_id)
           ''')
           .eq('student_id', userId)
           .order('completion_time', ascending: false);
@@ -255,6 +255,21 @@ class ExamService {
       return List<Map<String, dynamic>>.from(response);
     } catch (e) {
       debugPrint('Error getting student results: $e');
+      return [];
+    }
+  }
+
+  // Get all exam types
+  static Future<List<Map<String, dynamic>>> getExamTypes() async {
+    try {
+      final response = await _supabase
+          .from('exam_types')
+          .select('id, name')
+          .order('name');
+
+      return List<Map<String, dynamic>>.from(response);
+    } catch (e) {
+      debugPrint('Error getting exam types: $e');
       return [];
     }
   }
