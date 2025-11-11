@@ -36,7 +36,7 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
 
       setState(() {
         _availableExams = availableExams; // Take all available exams
-        _recentResults = recentResults.take(3).toList(); // Show only 3 recent results
+        _recentResults = recentResults; // Take all recent results
         _isLoading = false;
       });
     } catch (e) {
@@ -315,7 +315,7 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
           Container(
             // Make scrollable if more than 3 exams, show exactly 3 rows
             constraints: BoxConstraints(
-              maxHeight: _availableExams.length > 3 ? 380 : double.infinity,
+              maxHeight: _availableExams.length > 3 ? 280 : double.infinity,
             ),
             child: SingleChildScrollView(
               physics: _availableExams.length > 3
@@ -502,18 +502,46 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
                 fontWeight: FontWeight.w600,
               ),
             ),
-            TextButton(
-              onPressed: () => context.go('/student/results'),
-              child: const Text('Lihat Semua'),
-            ),
+            // Show count if more than 3 results
+            if (_recentResults.length > 3)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppTheme.primaryBlue.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  '${_recentResults.length} Hasil',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: AppTheme.primaryBlue,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              )
+            else
+              TextButton(
+                onPressed: () => context.go('/student/results'),
+                child: const Text('Lihat Semua'),
+              ),
           ],
         ),
         const SizedBox(height: AppTheme.spacingMd),
         if (_recentResults.isEmpty)
           _buildEmptyResultsWidget()
         else
-          Column(
-            children: _recentResults.map((result) => _buildResultCard(result)).toList(),
+          Container(
+            // Make scrollable if more than 3 results, show exactly 3 rows
+            constraints: BoxConstraints(
+              maxHeight: _recentResults.length > 3 ? 280 : double.infinity,
+            ),
+            child: SingleChildScrollView(
+              physics: _recentResults.length > 3
+                  ? const AlwaysScrollableScrollPhysics()
+                  : const NeverScrollableScrollPhysics(),
+              child: Column(
+                children: _recentResults.map((result) => _buildResultCard(result)).toList(),
+              ),
+            ),
           ),
       ],
     );
