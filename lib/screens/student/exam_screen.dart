@@ -32,6 +32,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
   Duration _remainingTime = Duration.zero;
   bool _isLoading = true;
   bool _isSubmitting = false;
+  bool _examCompleted = false; // Track if exam is completed
   bool _isWarningTime = false;
   bool _showQuestionGrid = false;
   final FocusNode _focusNode = FocusNode();
@@ -45,7 +46,6 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
 
   @override
   void dispose() {
-    debugPrint('🕐 [SESSION] Student leaving exam page - updating session');
     WidgetsBinding.instance.removeObserver(this);
     _pageController.dispose();
     _timer?.cancel();
@@ -200,6 +200,11 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
         return;
       }
 
+      // Skip update if exam is already completed
+      if (_examCompleted) {
+        return;
+      }
+
       debugPrint('🕐 [SESSION] Updating session on page exit for student: $userId, exam: ${widget.examId}');
 
       await ExamScreen._supabase.from('student_exam_sessions').update({
@@ -340,16 +345,14 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
 
     setState(() {
       _isSubmitting = true;
+      _examCompleted = true; // Mark exam as completed
     });
 
     try {
-      debugPrint('🕐 [SESSION] Finishing exam - updating session status');
-
       // Save final remaining time before finishing exam
       await _saveRemainingTimeToDatabase();
-      debugPrint('💾 Final remaining time saved to database');
 
-      // Update session saat ujian selesai
+      // Update session saat ujian selesai (metadata only)
       await _updateSessionOnExamCompleted();
 
       // Cancel timer
@@ -364,21 +367,19 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
     } catch (e) {
       setState(() {
         _isSubmitting = false;
+        _examCompleted = false; // Reset flag on error
       });
       _showErrorSnackBar('Gagal menyelesaikan ujian: ${e.toString()}');
     }
   }
 
-  // Update session saat ujian selesai (completed)
+  // Update session saat ujian selesai (only update remaining time, status handled by ExamService.finishExam)
   Future<void> _updateSessionOnExamCompleted() async {
     try {
       final userId = AuthService.currentUser?.id;
       if (userId == null || _examSession == null) {
-        debugPrint('🕐 [SESSION] Cannot update session: missing user or session data');
         return;
       }
-
-      debugPrint('🕐 [SESSION] Updating session on exam completion for student: $userId, exam: ${widget.examId}');
 
       // Calculate final remaining time
       final remainingSeconds = _convertTimeToSeconds(
@@ -386,21 +387,16 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
         _remainingTime.inSeconds % 60
       );
 
+      // Only update remaining time and audit fields, status will be set by ExamService.finishExam()
       await ExamScreen._supabase.from('student_exam_sessions').update({
-        'status': 'Completed',
-        'end_time': DateTime.now().toIso8601String(),
         'updated_at': DateTime.now().toIso8601String(),
         'remaining_time': remainingSeconds,
         'is_flagged': false,
         'device_info': 'Flutter Mobile App',
       }).eq('student_id', userId)
        .eq('exam_id', widget.examId);
-
-      debugPrint('🕐 [SESSION] Session updated with final remaining_time: $remainingSeconds seconds');
-
-      debugPrint('🕐 [SESSION] Session updated successfully on exam completion');
     } catch (e) {
-      debugPrint('🕐 [SESSION] Error updating session on exam completion: $e');
+      debugPrint('Error updating session on exam completion: $e');
     }
   }
 

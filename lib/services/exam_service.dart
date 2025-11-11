@@ -178,13 +178,10 @@ class ExamService {
           .eq('exam_id', examId);
 
       // Store exam results with time_taken_minutes calculation
-      debugPrint('📊 Storing exam results with time calculation...');
       await _supabase.rpc('auto_store_exam_results', params: {
         'p_student_id': userId,
         'p_exam_id': examId,
       });
-
-      debugPrint('✅ Exam results stored successfully with time_taken_minutes');
     } catch (e) {
       debugPrint('Error finishing exam: $e');
       throw Exception('Gagal menyelesaikan ujian');
@@ -395,7 +392,7 @@ class ExamService {
   }
 
   // Get comprehensive dashboard statistics for teachers
-  static Future<Map<String, dynamic>> getTeacherDashboardStats() async {
+  static Future<Map<String, dynamic>>   getTeacherDashboardStats() async {
     try {
       // Get teacher's ID
       final teacherId = AuthService.currentUser?.id;
