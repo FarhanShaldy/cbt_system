@@ -35,7 +35,7 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
       final recentResults = await ExamService.getStudentResults();
 
       setState(() {
-        _availableExams = availableExams.take(3).toList(); // Show only 3 recent exams
+        _availableExams = availableExams; // Take all available exams
         _recentResults = recentResults.take(3).toList(); // Show only 3 recent results
         _isLoading = false;
       });
@@ -285,18 +285,46 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
                 fontWeight: FontWeight.w600,
               ),
             ),
-            TextButton(
-              onPressed: () => context.go('/student/exams'),
-              child: const Text('Lihat Semua'),
-            ),
+            // Show count if more than 3 exams
+            if (_availableExams.length > 3)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppTheme.primaryBlue.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  '${_availableExams.length} Ujian',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: AppTheme.primaryBlue,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              )
+            else
+              TextButton(
+                onPressed: () => context.go('/student/exams'),
+                child: const Text('Lihat Semua'),
+              ),
           ],
         ),
         const SizedBox(height: AppTheme.spacingMd),
         if (_availableExams.isEmpty)
           _buildEmptyExamsWidget()
         else
-          Column(
-            children: _availableExams.map((exam) => _buildExamCard(exam)).toList(),
+          Container(
+            // Make scrollable if more than 3 exams, show exactly 3 rows
+            constraints: BoxConstraints(
+              maxHeight: _availableExams.length > 3 ? 380 : double.infinity,
+            ),
+            child: SingleChildScrollView(
+              physics: _availableExams.length > 3
+                  ? const AlwaysScrollableScrollPhysics()
+                  : const NeverScrollableScrollPhysics(),
+              child: Column(
+                children: _availableExams.map((exam) => _buildExamCard(exam)).toList(),
+              ),
+            ),
           ),
       ],
     );
@@ -682,9 +710,8 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
   }
 
   String _getGreeting(DateTime dateTime) {
-    // Convert UTC to WIB for greeting calculation
-    DateTime wibTime = _convertUtcToWib(dateTime);
-    final hour = wibTime.hour;
+    // Use the input DateTime directly since DateTime.now() returns local time
+    final hour = dateTime.hour;
     if (hour < 12) {
       return 'Selamat Pagi,';
     } else if (hour < 15) {

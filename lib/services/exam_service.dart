@@ -247,12 +247,30 @@ class ExamService {
           .from('student_results')
           .select('''
             *,
-            exams(title, subjects(name), exam_type_id)
+            exams!inner(
+              title,
+              subjects!inner(name),
+              exam_type_id
+            )
           ''')
           .eq('student_id', userId)
           .order('completion_time', ascending: false);
 
-      return List<Map<String, dynamic>>.from(response);
+      // Flatten the response to include exam_title and subject_name as root-level fields
+      List<Map<String, dynamic>> flattenedResults = [];
+      for (var result in response) {
+        final flattenedResult = Map<String, dynamic>.from(result);
+
+        // Add flat fields for easier access in UI
+        if (result['exams'] != null) {
+          flattenedResult['exam_title'] = result['exams']['title'];
+          flattenedResult['subject_name'] = result['exams']['subjects']['name'];
+        }
+
+        flattenedResults.add(flattenedResult);
+      }
+
+      return flattenedResults;
     } catch (e) {
       debugPrint('Error getting student results: $e');
       return [];
