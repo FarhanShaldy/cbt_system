@@ -376,33 +376,70 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
     );
   }
 
+  // Check if student has completed this exam
+  Future<bool> _hasStudentCompletedExam(String examId) async {
+    try {
+      final result = await ExamService.getExamResult(examId);
+      return result != null; // If result exists, exam is completed
+    } catch (e) {
+      debugPrint('Error checking exam completion: $e');
+      return false;
+    }
+  }
+
   Widget _buildExamCard(Map<String, dynamic> exam) {
     final startTime = DateTime.parse(exam['start_time']);
     final endTime = DateTime.parse(exam['end_time']);
     final now = DateTime.now();
+    final examId = exam['id'];
 
-    String status;
-    Color statusColor;
+    // Check if student has completed this exam
+    final hasCompletedFuture = _hasStudentCompletedExam(examId);
 
-    if (now.isBefore(startTime)) {
-      status = 'Akan Dimulai';
-      statusColor = AppTheme.accentYellowOrange;
-    } else if (now.isAfter(endTime)) {
-      status = 'Telah Berakhir';
-      statusColor = AppTheme.navyDarkGray;
-    } else {
-      status = 'Sedang Berlangsung';
-      statusColor = AppTheme.materialGreen;
-    }
+    return FutureBuilder<bool>(
+      future: hasCompletedFuture,
+      builder: (context, snapshot) {
+        bool hasCompleted = snapshot.data ?? false;
 
-    final canStart = now.isAfter(startTime) && now.isBefore(endTime);
+        String status;
+        Color statusColor;
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: AppTheme.spacingMd),
-      elevation: AppTheme.elevationSm,
-      child: InkWell(
-        onTap: canStart ? () => context.go('/student/exam/${exam['id']}') : null,
-        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+        // Priority: If exam is completed, show "Selesai"
+        if (hasCompleted) {
+          status = 'Selesai';
+          statusColor = AppTheme.materialGreen;
+        } else if (now.isBefore(startTime)) {
+          status = 'Akan Dimulai';
+          statusColor = AppTheme.accentYellowOrange;
+        } else if (now.isAfter(endTime)) {
+          status = 'Telah Berakhir';
+          statusColor = AppTheme.navyDarkGray;
+        } else {
+          status = 'Sedang Berlangsung';
+          statusColor = AppTheme.primaryBlue;
+        }
+
+        final canStart = now.isAfter(startTime) && now.isBefore(endTime);
+
+        return Card(
+          margin: const EdgeInsets.only(bottom: AppTheme.spacingMd),
+          elevation: AppTheme.elevationSm,
+          child: InkWell(
+            onTap: () async {
+              // Use the cached hasCompleted value from FutureBuilder
+              if (hasCompleted) {
+                // Navigate to result detail if exam is completed
+                final result = await ExamService.getExamResult(examId);
+                if (result != null && result['id'] != null) {
+                  context.go('/student/result/${result['id']}');
+                }
+              } else if (canStart) {
+                // Navigate to exam if not completed and can start
+                context.go('/student/exam/$examId');
+              }
+              // If cannot start and not completed, do nothing
+            },
+            borderRadius: BorderRadius.circular(AppTheme.radiusMd),
         child: Padding(
           padding: const EdgeInsets.all(AppTheme.spacingMd),
           child: Row(
@@ -471,20 +508,34 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
                       ),
                     ),
                   ),
-                  if (canStart) ...[
-                    const SizedBox(height: AppTheme.spacingSm),
+                  const SizedBox(height: AppTheme.spacingSm),
+                  // Show icon based on exam status
+                  if (hasCompleted)
+                    Icon(
+                      Icons.assessment_outlined,
+                      color: AppTheme.materialGreen,
+                      size: 24,
+                    )
+                  else if (canStart)
                     Icon(
                       Icons.play_circle,
                       color: AppTheme.primaryBlue,
                       size: 24,
+                    )
+                  else
+                    Icon(
+                      status == 'Telah Berakhir' ? Icons.lock_clock : Icons.schedule,
+                      color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+                      size: 24,
                     ),
-                  ],
                 ],
               ),
             ],
           ),
         ),
       ),
+        );
+      },
     );
   }
 

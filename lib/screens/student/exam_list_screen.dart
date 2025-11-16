@@ -54,6 +54,17 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
     await _loadExams();
   }
 
+  // Check if student has completed this exam
+  Future<bool> _hasStudentCompletedExam(String examId) async {
+    try {
+      final result = await ExamService.getExamResult(examId);
+      return result != null; // If result exists, exam is completed
+    } catch (e) {
+      debugPrint('Error checking exam completion: $e');
+      return false;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -204,26 +215,40 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
     final startTime = DateTime.parse(exam['start_time']);
     final endTime = DateTime.parse(exam['end_time']);
     final now = DateTime.now();
+    final examId = exam['id'];
 
-    String status;
-    Color statusColor;
-    IconData statusIcon;
+    // Check if student has completed this exam
+    final hasCompletedFuture = _hasStudentCompletedExam(examId);
 
-    if (now.isBefore(startTime)) {
-      status = 'Akan Dimulai';
-      statusColor = AppTheme.accentYellowOrange;
-      statusIcon = Icons.schedule;
-    } else if (now.isAfter(endTime)) {
-      status = 'Telah Berakhir';
-      statusColor = AppTheme.navyDarkGray;
-      statusIcon = Icons.check_circle_outline;
-    } else {
-      status = 'Sedang Berlangsung';
-      statusColor = AppTheme.materialGreen;
-      statusIcon = Icons.play_circle_outline;
-    }
+    return FutureBuilder<bool>(
+      future: hasCompletedFuture,
+      builder: (context, snapshot) {
+        bool hasCompleted = snapshot.data ?? false;
 
-    final canStart = now.isAfter(startTime) && now.isBefore(endTime);
+        String status;
+        Color statusColor;
+        IconData statusIcon;
+
+        // Priority: If exam is completed, show "Selesai"
+        if (hasCompleted) {
+          status = 'Selesai';
+          statusColor = AppTheme.materialGreen;
+          statusIcon = Icons.assessment_outlined;
+        } else if (now.isBefore(startTime)) {
+          status = 'Akan Dimulai';
+          statusColor = AppTheme.accentYellowOrange;
+          statusIcon = Icons.schedule;
+        } else if (now.isAfter(endTime)) {
+          status = 'Telah Berakhir';
+          statusColor = AppTheme.navyDarkGray;
+          statusIcon = Icons.check_circle_outline;
+        } else {
+          status = 'Sedang Berlangsung';
+          statusColor = AppTheme.primaryBlue;
+          statusIcon = Icons.play_circle_outline;
+        }
+
+        final canStart = now.isAfter(startTime) && now.isBefore(endTime) && !hasCompleted;
 
     return Card(
       margin: const EdgeInsets.only(bottom: AppTheme.spacingMd),
@@ -364,14 +389,30 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: canStart ? () => _startExam(exam['id']) : null,
+                onPressed: () async {
+                  if (hasCompleted) {
+                    // Navigate to result detail if exam is completed
+                    final result = await ExamService.getExamResult(examId);
+                    if (result != null && result['id'] != null) {
+                      context.go('/student/result/${result['id']}');
+                    }
+                  } else if (canStart) {
+                    // Start exam if not completed and can start
+                    _startExam(examId);
+                  }
+                  // If cannot start and not completed, do nothing
+                },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: canStart ? AppTheme.primaryBlue : AppTheme.navyDarkGray.withValues(alpha: 0.3),
-                  foregroundColor: canStart ? AppTheme.pureWhite : AppTheme.navyDarkGray,
+                  backgroundColor: (hasCompleted || canStart)
+                      ? (hasCompleted ? AppTheme.materialGreen : AppTheme.primaryBlue)
+                      : AppTheme.navyDarkGray.withValues(alpha: 0.3),
+                  foregroundColor: (hasCompleted || canStart) ? AppTheme.pureWhite : AppTheme.navyDarkGray,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
                 child: Text(
-                  canStart ? 'Mulai Ujian' : status,
+                  hasCompleted
+                      ? 'Lihat Hasil'
+                      : (canStart ? 'Mulai Ujian' : status),
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
@@ -382,6 +423,8 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
           ],
         ),
       ),
+        );
+      },
     );
   }
 
