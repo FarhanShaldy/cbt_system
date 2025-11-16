@@ -143,8 +143,9 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
           debugPrint('🕐 [TIMER] Sisa waktu: ${_remainingTime.inMinutes}:${(_remainingTime.inSeconds % 60).toString().padLeft(2, '0')}');
         }
 
-        // Save remaining time to database every 30 seconds
-        if (_remainingTime.inSeconds % 30 == 0) {
+        // Save remaining time to database every 5 seconds
+        if (_remainingTime.inSeconds % 5 == 0) {
+          //debugPrint('💾 [DATABASE] Menyimpan remaining time: ${_remainingTime.inSeconds} detik');
           _saveRemainingTimeToDatabase();
         }
 

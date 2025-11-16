@@ -111,16 +111,33 @@ class _TeacherExamDetailScreenState extends ConsumerState<TeacherExamDetailScree
 
   String _formatDateTime(String? dateTimeStr) {
     if (dateTimeStr == null) return 'N/A';
-    final dateTime = DateTime.parse(dateTimeStr);
-    // Convert UTC to WIB for display
-    DateTime wibTime = _convertUtcToWib(dateTime);
-    return '${wibTime.day.toString().padLeft(2, '0')}/${wibTime.month.toString().padLeft(2, '0')}/${wibTime.year} ${wibTime.hour.toString().padLeft(2, '0')}:${wibTime.minute.toString().padLeft(2, '0')} WIB';
-  }
 
-  // Convert UTC DateTime to WIB DateTime for display
-  DateTime _convertUtcToWib(DateTime utcDateTime) {
-    // WIB is UTC+7
-    return utcDateTime.add(const Duration(hours: 7));
+    // Debug: Log timezone information
+    print('⏰ [EXAM_DETAIL_TIME_DEBUG] Original: $dateTimeStr');
+
+    // The database stores WIB time with UTC timezone indicator
+    // We need to parse it as local time to avoid auto-conversion
+    final dateTime = DateTime.parse(dateTimeStr);
+    print('⏰ [EXAM_DETAIL_TIME_DEBUG] Parsed DateTime: $dateTime (isUtc: ${dateTime.isUtc})');
+
+    // Since the data is actually WIB time stored with UTC timezone,
+    // we should use the parsed time directly without conversion
+    final displayTime = dateTime.isUtc ? DateTime(
+      dateTime.year,
+      dateTime.month,
+      dateTime.day,
+      dateTime.hour,
+      dateTime.minute,
+      dateTime.second,
+      dateTime.millisecond,
+    ) : dateTime;
+
+    print('⏰ [EXAM_DETAIL_TIME_DEBUG] Display time: $displayTime (isUtc: ${displayTime.isUtc})');
+
+    final formattedTime = '${displayTime.day.toString().padLeft(2, '0')}/${displayTime.month.toString().padLeft(2, '0')}/${displayTime.year} ${displayTime.hour.toString().padLeft(2, '0')}:${displayTime.minute.toString().padLeft(2, '0')} WIB';
+    print('⏰ [EXAM_DETAIL_TIME_DEBUG] Formatted: $formattedTime');
+
+    return formattedTime;
   }
 
   String _getExamStatus(String status) {

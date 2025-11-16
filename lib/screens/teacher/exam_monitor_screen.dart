@@ -59,6 +59,8 @@ class _ExamMonitorScreenState extends ConsumerState<ExamMonitorScreen>
         _error = null;
       });
 
+      print('🔍 [DEBUG] Loading exam data for examId: ${widget.examId}');
+
       // Load exam details
       final examResponse = await _supabase
           .from('exams')
@@ -74,7 +76,18 @@ class _ExamMonitorScreenState extends ConsumerState<ExamMonitorScreen>
           .eq('id', widget.examId)
           .single();
 
-      // Load all exam sessions
+      print('📊 [DEBUG] Exam data loaded: ${examResponse['title']}');
+
+      // Load all exam sessions with improved query
+      List<Map<String, dynamic>> sessions;
+
+      // Debug current user
+      final currentUser = _supabase.auth.currentUser;
+      print('🔐 [AUTH DEBUG] Current user: ${currentUser?.id} - ${currentUser?.email}');
+
+      // Always use separate query for user data due to RLS restrictions
+      print('🚫 [INFO] Using separate queries due to RLS restrictions on user access');
+
       final sessionsResponse = await _supabase
           .from('student_exam_sessions')
           .select('''
@@ -83,21 +96,103 @@ class _ExamMonitorScreenState extends ConsumerState<ExamMonitorScreen>
             start_time,
             end_time,
             status,
-            users!inner(full_name)
+            remaining_time,
+            student_results(
+              percentage,
+              score,
+              grade,
+              passed
+            )
           ''')
           .eq('exam_id', widget.examId)
           .order('start_time', ascending: false);
 
-      final sessions = List<Map<String, dynamic>>.from(sessionsResponse);
+      sessions = List<Map<String, dynamic>>.from(sessionsResponse);
+      print('✅ [DEBUG] Sessions query successful');
+
+        // Fetch user info for each session using multiple approaches
+      for (var session in sessions) {
+        final studentId = session['student_id'];
+        print('🔍 [USER DEBUG] Fetching user for student_id: $studentId');
+
+        // Try multiple approaches to get user data
+        Map<String, dynamic>? userData;
+
+        // Approach 1: Try via students table (might have better RLS for teachers)
+        try {
+          final studentResponse = await _supabase
+              .from('students')
+              .select('''
+                user_id,
+                users(full_name, email)
+              ''')
+              .eq('user_id', studentId)
+              .single();
+
+          userData = studentResponse['users'];
+          print('✅ [USER DEBUG] Found user via students table: ${userData?['full_name']}');
+        } catch (studentError) {
+          print('⚠️ [WARNING] Students table failed: $studentError');
+
+          // Approach 2: Try direct users table (might fail due to RLS)
+          try {
+            final userResponse = await _supabase
+                .from('users')
+                .select('full_name, email, role')
+                .eq('id', studentId)
+                .single();
+
+            userData = userResponse;
+            print('✅ [USER DEBUG] Found user via users table: ${userResponse['full_name']}');
+          } catch (userError) {
+            print('❌ [ERROR] Both approaches failed for $studentId');
+            print('❌ [ERROR] Users table error: $userError');
+
+            // Fallback: Use truncated ID as display name
+            final shortId = studentId.substring(0, 8);
+            userData = {
+              'full_name': 'Siswa $shortId...',
+              'email': 'N/A'
+            };
+            print('🔄 [FALLBACK] Using truncated ID: $shortId');
+          }
+        }
+
+        session['users'] = userData;
+      }
+
+      print('👥 [DEBUG] Total sessions found: ${sessions.length}');
+
+      // Debug each session - FIXED VERSION
+      for (var i = 0; i < sessions.length; i++) {
+        var session = sessions[i];
+        print('📋 [SESSION DEBUG] Session $i structure: ${session.keys.toList()}');
+        print('🆔 [SESSION DEBUG] Session $i student_id: ${session['student_id']}');
+        print('👤 [SESSION DEBUG] Session $i users data: ${session['users']}');
+        print('⏱️ [TIME DEBUG] Session $i remaining_time: ${session['remaining_time']}');
+        print('⏱️ [TIME DEBUG] Session $i remaining_time type: ${session['remaining_time'].runtimeType}');
+        print('📊 [RESULTS DEBUG] Session $i student_results: ${session['student_results']}');
+
+        final studentName = session['users']?['full_name'] ?? 'Unknown';
+        final status = session['status'] ?? 'No Status';
+        print('📝 [DEBUG] Session $i: status="$status", student=$studentName');
+      }
 
       setState(() {
         _exam = examResponse;
         _allSessions = sessions;
-        _activeSessions = sessions.where((s) => s['status'] == 'in_progress').toList();
-        _completedSessions = sessions.where((s) => s['status'] == 'completed').toList();
+        // Fix case sensitivity issue - database uses 'In Progress' and 'Completed'
+        _activeSessions = sessions.where((s) => s['status'] == 'In Progress').toList();
+        _completedSessions = sessions.where((s) => s['status'] == 'Completed').toList();
+
+        print('✅ [DEBUG] Active sessions: ${_activeSessions.length}');
+        print('✅ [DEBUG] Completed sessions: ${_completedSessions.length}');
+        print('✅ [DEBUG] Total participants: ${_allSessions.length}');
+
         _isLoading = false;
       });
     } catch (e) {
+      print('❌ [ERROR] Failed to load exam data: $e');
       setState(() {
         _error = e.toString();
         _isLoading = false;
@@ -107,30 +202,77 @@ class _ExamMonitorScreenState extends ConsumerState<ExamMonitorScreen>
 
   String _formatDateTime(String? dateTimeStr) {
     if (dateTimeStr == null) return 'N/A';
+
+    // Debug: Log timezone information
+    print('⏰ [TIME DEBUG] Original: $dateTimeStr');
+
+    // The database stores WIB time with UTC timezone indicator
+    // We need to parse it as local time to avoid auto-conversion
     final dateTime = DateTime.parse(dateTimeStr);
-    // Convert UTC to WIB for display
-    DateTime wibTime = _convertUtcToWib(dateTime);
-    return '${wibTime.day.toString().padLeft(2, '0')}/${wibTime.month.toString().padLeft(2, '0')}/${wibTime.year} ${wibTime.hour.toString().padLeft(2, '0')}:${wibTime.minute.toString().padLeft(2, '0')} WIB';
+    print('⏰ [TIME DEBUG] Parsed DateTime: $dateTime (isUtc: ${dateTime.isUtc})');
+
+    // Since the data is actually WIB time stored with UTC timezone,
+    // we should use the parsed time directly without conversion
+    final displayTime = dateTime.isUtc ? DateTime(
+      dateTime.year,
+      dateTime.month,
+      dateTime.day,
+      dateTime.hour,
+      dateTime.minute,
+      dateTime.second,
+      dateTime.millisecond,
+    ) : dateTime;
+
+    print('⏰ [TIME DEBUG] Display time: $displayTime (isUtc: ${displayTime.isUtc})');
+
+    final formattedTime = '${displayTime.day.toString().padLeft(2, '0')}/${displayTime.month.toString().padLeft(2, '0')}/${displayTime.year} ${displayTime.hour.toString().padLeft(2, '0')}:${displayTime.minute.toString().padLeft(2, '0')} WIB';
+    print('⏰ [TIME DEBUG] Formatted: $formattedTime');
+
+    return formattedTime;
   }
 
-  // Convert UTC DateTime to WIB DateTime for display
-  DateTime _convertUtcToWib(DateTime utcDateTime) {
-    // WIB is UTC+7
-    return utcDateTime.add(const Duration(hours: 7));
-  }
+  String _formatDuration(dynamic seconds) {
+    print('⏱️ [FORMAT DEBUG] Input: $seconds (${seconds.runtimeType})');
 
-  String _formatDuration(int seconds) {
-    final hours = seconds ~/ 3600;
-    final minutes = (seconds % 3600) ~/ 60;
-    final secs = seconds % 60;
-
-    if (hours > 0) {
-      return '${hours}j ${minutes}m ${secs}d';
-    } else if (minutes > 0) {
-      return '${minutes}m ${secs}d';
-    } else {
-      return '${secs}d';
+    if (seconds == null) {
+      print('⏱️ [FORMAT DEBUG] Null value, returning 0d');
+      return '0d';
     }
+
+    // Convert to int if it's a double or string
+    int intSeconds;
+    if (seconds is int) {
+      intSeconds = seconds;
+    } else if (seconds is double) {
+      intSeconds = seconds.toInt();
+      print('⏱️ [FORMAT DEBUG] Converted double $seconds to int $intSeconds');
+    } else if (seconds is String) {
+      intSeconds = int.tryParse(seconds) ?? 0;
+      print('⏱️ [FORMAT DEBUG] Converted string "$seconds" to int $intSeconds');
+    } else {
+      intSeconds = 0;
+      print('⏱️ [FORMAT DEBUG] Unknown type ${seconds.runtimeType}, defaulting to 0');
+    }
+
+    if (intSeconds <= 0) {
+      return '0d';
+    }
+
+    final hours = intSeconds ~/ 3600;
+    final minutes = (intSeconds % 3600) ~/ 60;
+    final secs = intSeconds % 60;
+
+    String formatted;
+    if (hours > 0) {
+      formatted = '${hours}j ${minutes}m ${secs}d';
+    } else if (minutes > 0) {
+      formatted = '${minutes}m ${secs}d';
+    } else {
+      formatted = '${secs}d';
+    }
+
+    print('⏱️ [FORMAT DEBUG] Formatted: $formatted');
+    return formatted;
   }
 
   Future<void> _endStudentSession(String sessionId) async {
@@ -412,7 +554,7 @@ class _ExamMonitorScreenState extends ConsumerState<ExamMonitorScreen>
       itemCount: _allSessions.length,
       itemBuilder: (context, index) {
         final session = _allSessions[index];
-        if (session['status'] == 'in_progress') {
+        if (session['status'] == 'In Progress') {
           return _buildActiveSessionCard(session);
         } else {
           return _buildCompletedSessionCard(session);
@@ -446,13 +588,49 @@ class _ExamMonitorScreenState extends ConsumerState<ExamMonitorScreen>
 
   Widget _buildActiveSessionCard(Map<String, dynamic> session) {
     final studentName = session['users']?['full_name'] ?? 'Siswa Tidak Diketahui';
-    final startTime = session['start_time'] != null
-        ? DateTime.parse(session['start_time'])
-        : DateTime.now();
+
+    // Debug: Parse start_time correctly
+    print('⏰ [START TIME DEBUG] Raw start_time: ${session['start_time']}');
+
+    DateTime startTime;
+    if (session['start_time'] != null) {
+      final parsedTime = DateTime.parse(session['start_time']);
+      // If parsed as UTC, convert to local time since the data is actually WIB
+      startTime = parsedTime.isUtc ? parsedTime.toLocal() : parsedTime;
+      print('⏰ [START TIME DEBUG] Parsed as UTC: ${parsedTime.isUtc}, converted to local: $startTime');
+    } else {
+      startTime = DateTime.now();
+    }
+    print('⏰ [START TIME DEBUG] Final startTime: $startTime (isUtc: ${startTime.isUtc})');
+
     final currentTime = DateTime.now();
+    print('⏰ [CURRENT TIME DEBUG] currentTime: $currentTime (isUtc: ${currentTime.isUtc})');
+
+    // Calculate duration in local timezone
     final duration = currentTime.difference(startTime).inSeconds;
+    print('⏰ [DURATION DEBUG] Calculated duration: $duration seconds');
+
+    // Alternative duration calculation using raw string parsing if needed
+    int alternativeDuration = 0;
+    if (session['start_time'] != null) {
+      try {
+        final startStr = session['start_time'].toString();
+        // Remove timezone info and parse as local time
+        final localStartTime = DateTime.parse(startStr.split('.')[0]);
+        alternativeDuration = currentTime.difference(localStartTime).inSeconds;
+        print('⏰ [ALT DURATION DEBUG] Alternative duration: $alternativeDuration seconds');
+      } catch (e) {
+        print('⏰ [ALT DURATION DEBUG] Alternative calculation failed: $e');
+      }
+    }
+
     final currentQuestion = session['current_question'] ?? 0;
-    final timeRemaining = session['time_remaining'] ?? 0;
+    final timeRemaining = session['remaining_time'] ?? 0;
+
+    // Debug: Log time remaining values
+    print('⏱️ [CARD DEBUG] timeRemaining: $timeRemaining (${timeRemaining.runtimeType})');
+    print('⏱️ [CARD DEBUG] Formatted timeRemaining: ${_formatDuration(timeRemaining)}');
+    print('⏱️ [CARD DEBUG] Formatted duration: ${_formatDuration(duration)}');
 
     return Card(
       margin: const EdgeInsets.only(bottom: AppTheme.spacingMd),
@@ -514,7 +692,7 @@ class _ExamMonitorScreenState extends ConsumerState<ExamMonitorScreen>
                 _buildSessionInfo(
                   Icons.timer,
                   'Durasi',
-                  _formatDuration(duration),
+                  _formatDuration(duration > 0 ? duration : alternativeDuration),
                 ),
                 const SizedBox(width: AppTheme.spacingLg),
                 _buildSessionInfo(
@@ -552,9 +730,41 @@ class _ExamMonitorScreenState extends ConsumerState<ExamMonitorScreen>
 
   Widget _buildCompletedSessionCard(Map<String, dynamic> session) {
     final studentName = session['users']?['full_name'] ?? 'Siswa Tidak Diketahui';
-    final score = session['score']; // Will be null until exam is completed and results are calculated
+
+    // Get data from student_results table - handle both array and single object
+    final studentResultsData = session['student_results'];
+    Map<String, dynamic>? studentResults;
+
+    // Handle case where student_results is returned as array
+    if (studentResultsData is List && studentResultsData.isNotEmpty) {
+      try {
+        studentResults = studentResultsData.first as Map<String, dynamic>;
+      } catch (e) {
+        print('📊 [RESULTS DEBUG] Error converting list item to Map: $e');
+        studentResults = null;
+      }
+    } else if (studentResultsData is Map<String, dynamic>) {
+      studentResults = studentResultsData;
+    } else if (studentResultsData == null) {
+      print('📊 [RESULTS DEBUG] Student results data is null');
+      studentResults = null;
+    } else {
+      print('📊 [RESULTS DEBUG] Unexpected student results type: ${studentResultsData.runtimeType}');
+      studentResults = null;
+    }
+
+    final percentage = studentResults?['percentage'] as double?;
+    final score = studentResults?['score'] as int?;
+    final grade = studentResults?['grade'] as String?;
+    final passed = studentResults?['passed'] as bool?;
+
     final startTime = session['start_time'];
     final endTime = session['end_time'];
+
+    // Debug: Log student results data
+    print('📊 [RESULTS DEBUG] Student results data type: ${studentResultsData.runtimeType}');
+    print('📊 [RESULTS DEBUG] Student results: $studentResults');
+    print('📊 [RESULTS DEBUG] Percentage: $percentage%, Score: $score, Grade: $grade, Passed: $passed');
 
     return Card(
       margin: const EdgeInsets.only(bottom: AppTheme.spacingMd),
@@ -577,28 +787,30 @@ class _ExamMonitorScreenState extends ConsumerState<ExamMonitorScreen>
               Text('Selesai: ${_formatDateTime(endTime)}'),
           ],
         ),
-        trailing: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            if (score != null) ...[
-              Text(
-                'Skor: $score',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: score >= 70 ? Colors.green : Colors.orange,
+        trailing: Container(
+          width: 60, // Smaller width for just percentage
+          alignment: Alignment.centerRight,
+          child: percentage != null
+              ? Text(
+                  '${percentage?.toStringAsFixed(0)}%',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: (passed == true || (percentage != null && percentage! >= 70))
+                        ? Colors.green : Colors.orange,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                )
+              : const Text(
+                  'Belum',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: Colors.grey,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-              ),
-              Text(
-                score >= 70 ? 'Lulus' : 'Tidak Lulus',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: score >= 70 ? Colors.green : Colors.orange,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ] else
-              const Text('Belum Dinilai'),
-          ],
         ),
       ),
     );

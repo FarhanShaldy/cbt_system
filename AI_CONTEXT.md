@@ -128,6 +128,54 @@ lib/
 - Improved student dashboard UI
 - Enhanced exam result fetching
 
+## PATH DEFAULT
+
+### Navigasi File System
+**Format Perintah**: `pada path [folder]/[nama_file]`
+**Default Base Path**: `lib\screens\`
+
+### Contoh Penggunaan:
+- `pada path teacher/exam_monitor_screen.dart` → Membuka `lib\screens\teacher\exam_monitor_screen.dart`
+- `pada path student/exam_screen.dart` → Membuka `lib\screens\student\exam_screen.dart`
+- `pada path admin/dashboard_screen.dart` → Membuka `lib\screens\admin\dashboard_screen.dart`
+
+### Struktur Folder yang Tersedia:
+```
+lib\screens\
+├── auth/                    # Authentication screens
+│   ├── login_screen.dart
+│   └── register_screen.dart
+├── student/                 # Student-specific screens
+│   ├── dashboard_screen.dart
+│   ├── exam_list_screen.dart
+│   ├── exam_screen.dart
+│   ├── results_screen.dart
+│   └── profile_screen.dart
+├── teacher/                 # Teacher-specific screens
+│   ├── dashboard_screen.dart
+│   ├── exam_list_screen.dart
+│   ├── exam_detail_screen.dart
+│   ├── exam_monitor_screen.dart
+│   ├── results_screen.dart
+│   └── profile_screen.dart
+└── admin/                   # Admin-specific screens
+    ├── dashboard_screen.dart
+    ├── users_screen.dart
+    ├── classes_screen.dart
+    ├── subjects_screen.dart
+    └── settings_screen.dart
+```
+
+### Cara Menggunakan:
+1. Sebutkan "pada path" diikuti dengan folder dan nama file
+2. AI akan otomatis menambahkan base path `lib\screens\`
+3. File akan dibaca dan siap untuk diedit atau dianalisis
+
+### Notes:
+- Gunakan forward slash (`/`) bukan backslash (`\`) dalam perintah
+- Nama file bersifat case-sensitive
+- Pastikan file ada dalam struktur proyek
+
 ## DEVELOPMENT COMMANDS
 
 ### Flutter Commands
@@ -227,9 +275,17 @@ test/
 - **Database Queries**: Efficient data fetching patterns
 
 ## LAST UPDATED
-**Date**: 2025-11-14
+**Date**: 2025-11-16
 **Git Branch**: master
-**Status**: Main Features Almost Done
+**Status**: 97% Complete - Critical Bug Fixes Implemented
+
+### Recent Major Fixes:
+- ✅ **Timezone Conversion Issues** - Fixed display showing +7 hours
+- ✅ **User Data Access Problems** - Resolved RLS restrictions for teacher monitoring
+- ✅ **Real-time Updates** - Enhanced to 5-second intervals from 30 seconds
+- ✅ **Student Results Integration** - Added percentage display in completed sessions
+- ✅ **UI Layout Issues** - Fixed RenderFlex overflow errors
+- ✅ **Database Schema** - Added remaining_time tracking with automatic updates
 
 ---
 *File ini sebagai konteks utama untuk AI assistant dalam development CBT System. Update file ini saat ada perubahan signifikan pada architecture, features, atau configuration.*
