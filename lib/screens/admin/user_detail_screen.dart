@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'dart:math';
 import '../../theme/app_theme.dart';
 
 class UserDetailScreen extends ConsumerStatefulWidget {
@@ -275,8 +276,17 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
     );
   }
 
+  // Function to generate automatic student number
+  String _generateStudentNumber() {
+    final random = Random();
+    final timestamp = DateTime.now().millisecondsSinceEpoch.toString();
+    final last4Digits = timestamp.substring(timestamp.length - 4);
+    final random3Digits = (random.nextInt(900) + 100).toString(); // 3 digit random antara 100-999
+    return 'STD$last4Digits$random3Digits';
+  }
+
   Future<void> _showCreateStudentProfileDialog() async {
-    final studentNumberController = TextEditingController();
+    final studentNumberController = TextEditingController(text: _generateStudentNumber());
     String? selectedClassId;
 
     // Load available classes
@@ -296,13 +306,33 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextField(
-                controller: studentNumberController,
-                decoration: const InputDecoration(
-                  labelText: 'Nomor Induk Siswa',
-                  border: OutlineInputBorder(),
-                  hintText: 'Contoh: 0012024',
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: studentNumberController,
+                      readOnly: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Nomor Induk Siswa',
+                        border: OutlineInputBorder(),
+                        hintText: 'STD1234567',
+                        suffixIcon: Icon(Icons.auto_awesome),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton(
+                    onPressed: () {
+                      studentNumberController.text = _generateStudentNumber();
+                    },
+                    icon: const Icon(Icons.refresh),
+                    tooltip: 'Generate Ulang',
+                    style: IconButton.styleFrom(
+                      backgroundColor: AppTheme.primaryBlue,
+                      foregroundColor: Colors.white,
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
@@ -314,8 +344,7 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
                 items: classes.map<DropdownMenuItem<String>>((cls) {
                   return DropdownMenuItem<String>(
                     value: cls['id']?.toString(),
-                    child: Text(
-                        '${cls['grade_level']}${cls['name']} - ${cls['description'] ?? ''}'),
+                    child: Text(cls['name']?.toString() ?? 'Unknown'),
                   );
                 }).toList(),
                 onChanged: (value) {

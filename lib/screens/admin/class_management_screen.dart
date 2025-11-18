@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../theme/app_theme.dart';
 
@@ -490,9 +491,14 @@ class _ClassManagementScreenState extends ConsumerState<ClassManagementScreen> {
     final studentCount = cls['student_count'] ?? 0;
     final gradeLevel = cls['grade_level']?.toString() ?? '0';
 
-    return Card(
-      elevation: AppTheme.elevationSm,
-      child: Padding(
+    return InkWell(
+      onTap: () {
+        context.go('/admin/class-detail/${cls['id']}');
+      },
+      borderRadius: BorderRadius.circular(12),
+      child: Card(
+        elevation: AppTheme.elevationSm,
+        child: Padding(
         padding: const EdgeInsets.all(AppTheme.spacingMd),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -581,15 +587,6 @@ class _ClassManagementScreenState extends ConsumerState<ClassManagementScreen> {
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 TextButton.icon(
-                  onPressed: () => _showClassDetails(cls),
-                  icon: const Icon(Icons.info_outline, size: 16),
-                  label: const Text('Detail'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppTheme.primaryBlue,
-                  ),
-                ),
-                const SizedBox(width: 4),
-                TextButton.icon(
                   onPressed: () => _showEditClassDialog(cls),
                   icon: const Icon(Icons.edit, size: 16),
                   label: const Text('Edit'),
@@ -610,6 +607,7 @@ class _ClassManagementScreenState extends ConsumerState<ClassManagementScreen> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

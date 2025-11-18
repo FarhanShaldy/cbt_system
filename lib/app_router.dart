@@ -22,6 +22,7 @@ import 'screens/admin/admin_dashboard_screen.dart';
 import 'screens/admin/user_management_screen.dart';
 import 'screens/admin/user_detail_screen.dart';
 import 'screens/admin/class_management_screen.dart';
+import 'screens/admin/class_detail_screen.dart';
 import 'screens/admin/admin_screens.dart';
 import 'screens/profile/profile_screen.dart';
 import 'screens/splash_screen.dart';
@@ -272,6 +273,14 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: 'classes',
             name: 'admin_classes',
             builder: (context, state) => const ClassManagementScreen(),
+          ),
+          GoRoute(
+            path: 'class-detail/:classId',
+            name: 'admin_class_detail',
+            builder: (context, state) {
+              final classId = state.pathParameters['classId']!;
+              return ClassDetailScreen(classId: classId);
+            },
           ),
           GoRoute(
             path: 'settings',
