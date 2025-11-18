@@ -1,0 +1,712 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../theme/app_theme.dart';
+
+class ClassManagementScreen extends ConsumerStatefulWidget {
+  const ClassManagementScreen({super.key});
+
+  @override
+  ConsumerState<ClassManagementScreen> createState() => _ClassManagementScreenState();
+}
+
+class _ClassManagementScreenState extends ConsumerState<ClassManagementScreen> {
+  final TextEditingController _searchController = TextEditingController();
+  List<Map<String, dynamic>> _allClasses = [];
+  List<Map<String, dynamic>> _filteredClasses = [];
+  bool _isLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadClasses();
+    _searchController.addListener(_filterClasses);
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadClasses() async {
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final classes = await _getAllClasses();
+      setState(() {
+        _allClasses = classes;
+        _filteredClasses = classes;
+        _isLoading = false;
+      });
+    } catch (e) {
+      _showErrorSnackBar('Gagal memuat data kelas: $e');
+      setState(() {
+        _isLoading = false;
+      });
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> _getAllClasses() async {
+    try {
+      // Use RPC function to get all classes with student count
+      final result = await Supabase.instance.client.rpc('get_all_classes_for_admin');
+      return List<Map<String, dynamic>>.from(result);
+    } catch (e) {
+      // Fallback to direct query if RPC fails
+      try {
+        final result = await Supabase.instance.client
+            .from('classes')
+            .select('id, name, description, grade_level, created_at, updated_at')
+            .order('grade_level', ascending: true)
+            .order('name', ascending: true);
+
+        // Add student count for each class
+        final classesWithCount = <Map<String, dynamic>>[];
+        for (var cls in result) {
+          final studentCount = await Supabase.instance.client
+              .from('students')
+              .select('id')
+              .eq('class_id', cls['id'])
+              .count();
+
+          cls['student_count'] = studentCount.count;
+          classesWithCount.add(cls);
+        }
+
+        return classesWithCount;
+      } catch (fallbackError) {
+        throw Exception('Tidak dapat mengakses data kelas. Periksa RLS policies.');
+      }
+    }
+  }
+
+  void _filterClasses() {
+    final searchQuery = _searchController.text.toLowerCase();
+
+    setState(() {
+      _filteredClasses = _allClasses.where((cls) {
+        final matchesSearch =
+            cls['name']?.toString().toLowerCase().contains(searchQuery) == true ||
+            cls['description']?.toString().toLowerCase().contains(searchQuery) == true ||
+            cls['grade_level']?.toString().contains(searchQuery) == true;
+
+        return matchesSearch;
+      }).toList();
+    });
+  }
+
+  void _showErrorSnackBar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: Colors.red,
+        action: SnackBarAction(
+          label: 'Tutup',
+          textColor: Colors.white,
+          onPressed: () {
+            ScaffoldMessenger.of(context).hideCurrentSnackBar();
+          },
+        ),
+      ),
+    );
+  }
+
+  void _showSuccessSnackBar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: AppTheme.materialGreen,
+      ),
+    );
+  }
+
+  Future<void> _showAddClassDialog() async {
+    final nameController = TextEditingController();
+    final descriptionController = TextEditingController();
+    final gradeLevelController = TextEditingController();
+
+    await showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Tambah Kelas Baru'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: nameController,
+                decoration: const InputDecoration(
+                  labelText: 'Nama Kelas *',
+                  border: OutlineInputBorder(),
+                  hintText: 'Contoh: 10A, 11B, 12C',
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: descriptionController,
+                decoration: const InputDecoration(
+                  labelText: 'Deskripsi',
+                  border: OutlineInputBorder(),
+                  hintText: 'Deskripsi kelas (opsional)',
+                ),
+                maxLines: 3,
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: gradeLevelController,
+                decoration: const InputDecoration(
+                  labelText: 'Tingkat Kelas *',
+                  border: OutlineInputBorder(),
+                  hintText: 'Contoh: 10, 11, 12',
+                ),
+                keyboardType: TextInputType.number,
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              if (nameController.text.trim().isEmpty ||
+                  gradeLevelController.text.trim().isEmpty) {
+                _showErrorSnackBar('Nama kelas dan tingkat kelas wajib diisi');
+                return;
+              }
+
+              final gradeLevel = int.tryParse(gradeLevelController.text.trim());
+              if (gradeLevel == null || gradeLevel < 1 || gradeLevel > 13) {
+                _showErrorSnackBar('Tingkat kelas harus angka antara 1-13');
+                return;
+              }
+
+              try {
+                await _createClass(
+                  nameController.text.trim(),
+                  descriptionController.text.trim(),
+                  gradeLevel,
+                );
+                if (context.mounted) {
+                  Navigator.of(context).pop();
+                  _showSuccessSnackBar('Kelas berhasil ditambahkan');
+                }
+                _loadClasses();
+              } catch (e) {
+                if (context.mounted) {
+                  _showErrorSnackBar('Gagal menambahkan kelas: $e');
+                }
+              }
+            },
+            child: const Text('Tambah'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _createClass(String name, String description, int gradeLevel) async {
+    try {
+      await Supabase.instance.client.rpc('create_class_for_admin', params: {
+        'p_name': name,
+        'p_grade_level': gradeLevel,
+        'p_description': description.isEmpty ? null : description,
+      });
+    } catch (e) {
+      throw Exception('Gagal membuat kelas: $e');
+    }
+  }
+
+  Future<void> _showEditClassDialog(Map<String, dynamic> cls) async {
+    final nameController = TextEditingController(text: cls['name']?.toString() ?? '');
+    final descriptionController = TextEditingController(text: cls['description']?.toString() ?? '');
+    final gradeLevelController = TextEditingController(text: cls['grade_level']?.toString() ?? '');
+
+    await showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Edit Kelas: ${cls['name']}'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: nameController,
+                decoration: const InputDecoration(
+                  labelText: 'Nama Kelas *',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: descriptionController,
+                decoration: const InputDecoration(
+                  labelText: 'Deskripsi',
+                  border: OutlineInputBorder(),
+                ),
+                maxLines: 3,
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: gradeLevelController,
+                decoration: const InputDecoration(
+                  labelText: 'Tingkat Kelas *',
+                  border: OutlineInputBorder(),
+                ),
+                keyboardType: TextInputType.number,
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              if (nameController.text.trim().isEmpty ||
+                  gradeLevelController.text.trim().isEmpty) {
+                _showErrorSnackBar('Nama kelas dan tingkat kelas wajib diisi');
+                return;
+              }
+
+              final gradeLevel = int.tryParse(gradeLevelController.text.trim());
+              if (gradeLevel == null || gradeLevel < 1 || gradeLevel > 13) {
+                _showErrorSnackBar('Tingkat kelas harus angka antara 1-13');
+                return;
+              }
+
+              try {
+                await _updateClass(
+                  cls['id'],
+                  nameController.text.trim(),
+                  descriptionController.text.trim(),
+                  gradeLevel,
+                );
+                if (context.mounted) {
+                  Navigator.of(context).pop();
+                  _showSuccessSnackBar('Kelas berhasil diperbarui');
+                }
+                _loadClasses();
+              } catch (e) {
+                if (context.mounted) {
+                  _showErrorSnackBar('Gagal memperbarui kelas: $e');
+                }
+              }
+            },
+            child: const Text('Simpan'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _updateClass(String classId, String name, String description, int gradeLevel) async {
+    try {
+      final success = await Supabase.instance.client.rpc('update_class_for_admin', params: {
+        'p_class_id': classId,
+        'p_name': name,
+        'p_grade_level': gradeLevel,
+        'p_description': description.isEmpty ? null : description,
+      });
+
+      if (success != true) {
+        throw Exception('Update kelas gagal');
+      }
+    } catch (e) {
+      throw Exception('Gagal mengupdate kelas: $e');
+    }
+  }
+
+  Future<void> _deleteClass(Map<String, dynamic> cls) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Hapus Kelas'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Apakah Anda yakin ingin menghapus kelas "${cls['name']}"?'),
+            if (cls['student_count'] > 0)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  '⚠️ Peringatan: ${cls['student_count']} siswa terdaftar di kelas ini.',
+                  style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
+                ),
+              ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      try {
+        await _performDeleteClass(cls['id']);
+        _showSuccessSnackBar('Kelas berhasil dihapus');
+        _loadClasses();
+      } catch (e) {
+        _showErrorSnackBar('Gagal menghapus kelas: $e');
+      }
+    }
+  }
+
+  Future<void> _performDeleteClass(String classId) async {
+    try {
+      final success = await Supabase.instance.client.rpc('delete_class_for_admin', params: {
+        'p_class_id': classId,
+      });
+
+      if (success != true) {
+        throw Exception('Delete kelas gagal');
+      }
+    } catch (e) {
+      throw Exception('Gagal menghapus kelas: $e');
+    }
+  }
+
+  Future<void> _showClassDetails(Map<String, dynamic> cls) async {
+    try {
+      // Get students in this class
+      final students = await Supabase.instance.client
+          .from('students')
+          .select('''
+            id,
+            user_id,
+            users!inner(email, full_name),
+            student_number,
+            enrolled_at
+          ''')
+          .eq('class_id', cls['id'])
+          .order('users(full_name)', ascending: true);
+
+      if (mounted) {
+        showDialog(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text('Detail Kelas: ${cls['name']}'),
+            content: SizedBox(
+              width: double.maxFinite,
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _buildDetailRow('Nama Kelas', cls['name']?.toString() ?? '-'),
+                    _buildDetailRow('Deskripsi', cls['description']?.toString() ?? '-'),
+                    _buildDetailRow('Tingkat', 'Kelas ${cls['grade_level'] ?? '-'}'),
+                    _buildDetailRow('Jumlah Siswa', '${students.length} siswa'),
+                    _buildDetailRow('Dibuat', _formatDate(cls['created_at'])),
+                    if (cls['updated_at'] != cls['created_at'])
+                      _buildDetailRow('Diperbarui', _formatDate(cls['updated_at'])),
+
+                    const SizedBox(height: 16),
+                    const Divider(),
+                    const SizedBox(height: 8),
+
+                    Text(
+                      'Daftar Siswa',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+
+                    if (students.isEmpty)
+                      const Text('Belum ada siswa di kelas ini.')
+                    else
+                      ...students.map((student) => Card(
+                        child: ListTile(
+                          leading: const CircleAvatar(
+                            child: Icon(Icons.person),
+                          ),
+                          title: Text(student['users']['full_name'] ?? '-'),
+                          subtitle: Text(student['users']['email'] ?? '-'),
+                          trailing: Text(student['student_number'] ?? '-'),
+                        ),
+                      )),
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Tutup'),
+              ),
+            ],
+          ),
+        );
+      }
+    } catch (e) {
+      _showErrorSnackBar('Gagal memuat detail kelas: $e');
+    }
+  }
+
+  Widget _buildDetailRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 80,
+            child: Text(
+              label,
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ),
+          const Text(': '),
+          Expanded(
+            child: Text(value),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildClassCard(Map<String, dynamic> cls) {
+    final studentCount = cls['student_count'] ?? 0;
+    final gradeLevel = cls['grade_level']?.toString() ?? '0';
+
+    return Card(
+      elevation: AppTheme.elevationSm,
+      child: Padding(
+        padding: const EdgeInsets.all(AppTheme.spacingMd),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                CircleAvatar(
+                  backgroundColor: AppTheme.materialGreen,
+                  child: Text(
+                    gradeLevel,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        cls['name']?.toString() ?? 'Unknown',
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      if (cls['description']?.toString().isNotEmpty == true)
+                        Text(
+                          cls['description'].toString(),
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppTheme.materialGreen.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    '$studentCount siswa',
+                    style: TextStyle(
+                      color: AppTheme.materialGreen,
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Icon(
+                  Icons.grade,
+                  size: 16,
+                  color: AppTheme.navyDarkGray,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  'Kelas $gradeLevel',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(width: 16),
+                Icon(
+                  Icons.calendar_today,
+                  size: 16,
+                  color: AppTheme.navyDarkGray,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  'Dibuat: ${_formatDate(cls['created_at'])}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton.icon(
+                  onPressed: () => _showClassDetails(cls),
+                  icon: const Icon(Icons.info_outline, size: 16),
+                  label: const Text('Detail'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppTheme.primaryBlue,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                TextButton.icon(
+                  onPressed: () => _showEditClassDialog(cls),
+                  icon: const Icon(Icons.edit, size: 16),
+                  label: const Text('Edit'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppTheme.primaryBlue,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                TextButton.icon(
+                  onPressed: () => _deleteClass(cls),
+                  icon: const Icon(Icons.delete, size: 16),
+                  label: const Text('Hapus'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.red,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _formatDate(String? dateString) {
+    if (dateString == null) return 'Unknown';
+    try {
+      final date = DateTime.parse(dateString);
+      return '${date.day}/${date.month}/${date.year}';
+    } catch (e) {
+      return 'Invalid date';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Manajemen Kelas'),
+        backgroundColor: AppTheme.primaryBlue,
+        foregroundColor: Colors.white,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: _loadClasses,
+            tooltip: 'Refresh',
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          // Search Section
+          Container(
+            padding: const EdgeInsets.all(AppTheme.spacingMd),
+            color: Colors.grey[50],
+            child: TextField(
+              controller: _searchController,
+              decoration: InputDecoration(
+                hintText: 'Cari kelas berdasarkan nama, deskripsi, atau tingkat...',
+                prefixIcon: const Icon(Icons.search),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                ),
+                filled: true,
+                fillColor: Colors.white,
+              ),
+            ),
+          ),
+          // Classes List
+          Expanded(
+            child: _isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : _filteredClasses.isEmpty
+                    ? Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.class_outlined,
+                              size: 64,
+                              color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+                            ),
+                            const SizedBox(height: 16),
+                            Text(
+                              _allClasses.isEmpty
+                                  ? 'Tidak ada data kelas'
+                                  : 'Tidak ada kelas yang cocok dengan pencarian',
+                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                              ),
+                            ),
+                            if (_allClasses.isEmpty)
+                              TextButton(
+                                onPressed: _loadClasses,
+                                child: const Text('Refresh Data'),
+                              ),
+                          ],
+                        ),
+                      )
+                    : ListView.builder(
+                        padding: const EdgeInsets.all(AppTheme.spacingMd),
+                        itemCount: _filteredClasses.length,
+                        itemBuilder: (context, index) {
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: AppTheme.spacingMd),
+                            child: _buildClassCard(_filteredClasses[index]),
+                          );
+                        },
+                      ),
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _showAddClassDialog,
+        backgroundColor: AppTheme.materialGreen,
+        child: const Icon(Icons.add, color: Colors.white),
+      ),
+    );
+  }
+}

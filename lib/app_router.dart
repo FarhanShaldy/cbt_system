@@ -19,6 +19,9 @@ import 'screens/teacher/exam_monitor_screen.dart';
 import 'screens/teacher/question_bank_screen.dart';
 import 'screens/teacher/results_screen.dart';
 import 'screens/admin/admin_dashboard_screen.dart';
+import 'screens/admin/user_management_screen.dart';
+import 'screens/admin/user_detail_screen.dart';
+import 'screens/admin/class_management_screen.dart';
 import 'screens/admin/admin_screens.dart';
 import 'screens/profile/profile_screen.dart';
 import 'screens/splash_screen.dart';
@@ -251,6 +254,14 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: 'users',
             name: 'admin_users',
             builder: (context, state) => const UserManagementScreen(),
+          ),
+          GoRoute(
+            path: 'user-detail/:userId',
+            name: 'admin_user_detail',
+            builder: (context, state) {
+              final userId = state.pathParameters['userId']!;
+              return UserDetailScreen(userId: userId);
+            },
           ),
           GoRoute(
             path: 'exams',

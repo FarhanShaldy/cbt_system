@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/admin_provider.dart';
 import '../../theme/app_theme.dart';
 
 class AdminDashboardScreen extends ConsumerWidget {
@@ -10,11 +11,18 @@ class AdminDashboardScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final authProvider = ref.watch(authProviderProvider);
+    final adminStats = ref.watch(adminProvider);
+    final recentActivities = ref.watch(recentActivitiesProvider);
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Dashboard Admin'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: () => ref.read(adminProvider.notifier).refreshStatistics(),
+            tooltip: 'Refresh Data',
+          ),
           IconButton(
             icon: const Icon(Icons.person_outline),
             onPressed: () => context.go('/admin/profile'),
@@ -65,19 +73,49 @@ class AdminDashboardScreen extends ConsumerWidget {
             ),
             const SizedBox(height: AppTheme.spacingMd),
 
-            GridView.count(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              crossAxisCount: 2,
-              mainAxisSpacing: AppTheme.spacingMd,
-              crossAxisSpacing: AppTheme.spacingMd,
-              childAspectRatio: 1.2,
-              children: [
-                _buildStatCard('Total Siswa', '245', Icons.people, AppTheme.primaryBlue),
-                _buildStatCard('Total Guru', '32', Icons.school, AppTheme.materialGreen),
-                _buildStatCard('Total Kelas', '15', Icons.class_outlined, AppTheme.accentYellowOrange),
-                _buildStatCard('Total Ujian', '48', Icons.quiz, AppTheme.navyDarkGray),
-              ],
+            adminStats.when(
+              loading: () => GridView.count(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                crossAxisCount: 2,
+                mainAxisSpacing: AppTheme.spacingMd,
+                crossAxisSpacing: AppTheme.spacingMd,
+                childAspectRatio: 1.2,
+                children: [
+                  _buildStatCard('Total Siswa', '...', Icons.people, AppTheme.primaryBlue),
+                  _buildStatCard('Total Guru', '...', Icons.school, AppTheme.materialGreen),
+                  _buildStatCard('Total Kelas', '...', Icons.class_outlined, AppTheme.accentYellowOrange),
+                  _buildStatCard('Total Ujian', '...', Icons.quiz, AppTheme.navyDarkGray),
+                ],
+              ),
+              error: (error, stack) => GridView.count(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                crossAxisCount: 2,
+                mainAxisSpacing: AppTheme.spacingMd,
+                crossAxisSpacing: AppTheme.spacingMd,
+                childAspectRatio: 1.2,
+                children: [
+                  _buildStatCard('Total Siswa', 'Error', Icons.people, AppTheme.primaryBlue),
+                  _buildStatCard('Total Guru', 'Error', Icons.school, AppTheme.materialGreen),
+                  _buildStatCard('Total Kelas', 'Error', Icons.class_outlined, AppTheme.accentYellowOrange),
+                  _buildStatCard('Total Ujian', 'Error', Icons.quiz, AppTheme.navyDarkGray),
+                ],
+              ),
+              data: (stats) => GridView.count(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                crossAxisCount: 2,
+                mainAxisSpacing: AppTheme.spacingMd,
+                crossAxisSpacing: AppTheme.spacingMd,
+                childAspectRatio: 1.2,
+                children: [
+                  _buildStatCard('Total Siswa', '${stats.totalStudents}', Icons.people, AppTheme.primaryBlue),
+                  _buildStatCard('Total Guru', '${stats.totalTeachers}', Icons.school, AppTheme.materialGreen),
+                  _buildStatCard('Total Kelas', '${stats.totalClasses}', Icons.class_outlined, AppTheme.accentYellowOrange),
+                  _buildStatCard('Total Ujian', '${stats.totalExams}', Icons.quiz, AppTheme.navyDarkGray),
+                ],
+              ),
             ),
 
             const SizedBox(height: AppTheme.spacingXl),
@@ -149,32 +187,66 @@ class AdminDashboardScreen extends ConsumerWidget {
                 padding: const EdgeInsets.all(AppTheme.spacingLg),
                 child: Column(
                   children: [
-                    _buildActivityItem(
-                      'User baru terdaftar: siswa@example.com',
-                      '5 menit yang lalu',
-                      Icons.person_add,
-                      AppTheme.materialGreen,
-                    ),
-                    const Divider(),
-                    _buildActivityItem(
-                      'Ujian Fisika Kelas 11B dibuat',
-                      '1 jam yang lalu',
-                      Icons.quiz_outlined,
-                      AppTheme.primaryBlue,
-                    ),
-                    const Divider(),
-                    _buildActivityItem(
-                      'Pengaturan sistem diperbarui',
-                      '3 jam yang lalu',
-                      Icons.settings_suggest,
-                      AppTheme.accentYellowOrange,
-                    ),
-                    const Divider(),
-                    _buildActivityItem(
-                      'Backup database berhasil',
-                      '1 hari yang lalu',
-                      Icons.backup,
-                      AppTheme.navyDarkGray,
+                    recentActivities.when(
+                      loading: () => const CircularProgressIndicator(),
+                      error: (error, stack) => Text(
+                        'Tidak dapat memuat aktivitas terkini',
+                        style: TextStyle(
+                          color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                        ),
+                      ),
+                      data: (activities) {
+                        if (activities.isEmpty) {
+                          return Text(
+                            'Belum ada aktivitas terkini',
+                            style: TextStyle(
+                              color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                            ),
+                          );
+                        }
+
+                        return Column(
+                          children: activities.asMap().entries.map((entry) {
+                            final index = entry.key;
+                            final activity = entry.value;
+
+                            // Determine icon based on action or table
+                            IconData icon;
+                            Color color;
+
+                            if (activity['action'].toString().toLowerCase().contains('user')) {
+                              icon = Icons.person_add;
+                              color = AppTheme.materialGreen;
+                            } else if (activity['action'].toString().toLowerCase().contains('exam') ||
+                                       activity['action'].toString().toLowerCase().contains('ujian')) {
+                              icon = Icons.quiz_outlined;
+                              color = AppTheme.primaryBlue;
+                            } else if (activity['action'].toString().toLowerCase().contains('setting') ||
+                                       activity['action'].toString().toLowerCase().contains('pengaturan')) {
+                              icon = Icons.settings_suggest;
+                              color = AppTheme.accentYellowOrange;
+                            } else if (activity['action'].toString().toLowerCase().contains('backup')) {
+                              icon = Icons.backup;
+                              color = AppTheme.navyDarkGray;
+                            } else {
+                              icon = Icons.info_outline;
+                              color = AppTheme.primaryBlue;
+                            }
+
+                            return Column(
+                              children: [
+                                _buildActivityItem(
+                                  activity['title'],
+                                  activity['subtitle'],
+                                  icon,
+                                  color,
+                                ),
+                                if (index < activities.length - 1) const Divider(),
+                              ],
+                            );
+                          }).toList(),
+                        );
+                      },
                     ),
                   ],
                 ),
