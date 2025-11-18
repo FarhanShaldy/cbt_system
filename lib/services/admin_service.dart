@@ -92,24 +92,9 @@ class AdminService {
           .limit(limit);
 
       return activities.map((activity) {
-        final createdAt = DateTime.parse(activity['created_at']);
-        final now = DateTime.now();
-        final difference = now.difference(createdAt);
-
-        String timeAgo;
-        if (difference.inMinutes < 1) {
-          timeAgo = 'Baru saja';
-        } else if (difference.inMinutes < 60) {
-          timeAgo = '${difference.inMinutes} menit yang lalu';
-        } else if (difference.inHours < 24) {
-          timeAgo = '${difference.inHours} jam yang lalu';
-        } else {
-          timeAgo = '${difference.inDays} hari yang lalu';
-        }
-
         return {
           'title': activity['action'],
-          'subtitle': timeAgo,
+          'subtitle': _formatTimeAgo(activity['created_at']),
           'user': activity['users']['full_name'] ?? 'System',
           'table': activity['table_name'],
         };
@@ -160,6 +145,202 @@ class AdminService {
         'totalSessions': 0,
         'completedSessions': 0,
       };
+    }
+  }
+
+  // Helper function to format time ago (reusable)
+  static String _formatTimeAgo(String dateTimeString) {
+    try {
+      // Handle potential null or empty values
+      if (dateTimeString == null || dateTimeString.isEmpty || dateTimeString.toLowerCase() == 'null') {
+        return 'Waktu tidak tersedia';
+      }
+
+      // Parse datetime - use UTC for consistency
+      final dateTime = DateTime.parse(dateTimeString);
+      final now = DateTime.now().toUtc();
+      final difference = now.difference(dateTime);
+
+      // Debug output (remove in production)
+      print('Debug: original dateTimeString = $dateTimeString');
+      print('Debug: parsed dateTime = $dateTime');
+      print('Debug: now (UTC) = $now');
+      print('Debug: difference = $difference');
+
+      if (difference.inMinutes < 1) {
+        return 'Baru saja';
+      } else if (difference.inMinutes < 60) {
+        return '${difference.inMinutes} menit yang lalu';
+      } else if (difference.inHours < 24) {
+        return '${difference.inHours} jam yang lalu';
+      } else {
+        return '${difference.inDays} hari yang lalu';
+      }
+    } catch (e) {
+      print('Error in _formatTimeAgo: $e');
+      return 'Waktu tidak valid';
+    }
+  }
+
+  // Get comprehensive system activities
+  static Future<List<Map<String, dynamic>>> getSystemActivities({int limit = 10}) async {
+    try {
+      List<Map<String, dynamic>> allActivities = [];
+
+      // 1. Get recent exams created by teachers
+      try {
+        final exams = await _supabase
+            .from('exams')
+            .select('''
+              id,
+              title,
+              created_at,
+              updated_at,
+              users!inner(full_name, role)
+            ''')
+            .eq('users.role', 'Teacher')
+            .order('updated_at', ascending: false)
+            .limit(limit ~/ 3);
+
+        for (final exam in exams) {
+          allActivities.add({
+            'id': exam['id'],
+            'type': 'exam_created',
+            'title': 'Ujian Baru Dibuat',
+            'subtitle': '${exam['title']} oleh ${exam['users']['full_name']}',
+            'user': exam['users']['full_name'],
+            'icon': 'quiz',
+            'color': 'blue',
+            'created_at': exam['updated_at'] ?? exam['created_at'],
+          });
+        }
+      } catch (e) {
+        print('Error fetching exams: $e');
+      }
+
+      // 2. Get recent exam sessions (students starting exams)
+      try {
+        final sessions = await _supabase
+            .from('student_exam_sessions')
+            .select('''
+              id,
+              exam_id,
+              created_at,
+              users!inner(full_name),
+              exams!inner(title)
+            ''')
+            .order('created_at', ascending: false)
+            .limit(limit ~/ 3);
+
+        for (final session in sessions) {
+          allActivities.add({
+            'id': session['id'],
+            'type': 'exam_started',
+            'title': 'Ujian Dimulai',
+            'subtitle': '${session['users']['full_name']} memulai ${session['exams']['title']}',
+            'user': session['users']['full_name'],
+            'icon': 'play_circle',
+            'color': 'green',
+            'created_at': session['created_at'],
+          });
+        }
+      } catch (e) {
+        print('Error fetching sessions: $e');
+      }
+
+      // 3. Get recent exam results (students completing exams)
+      try {
+        final results = await _supabase
+            .from('student_results')
+            .select('''
+              id,
+              score,
+              created_at,
+              users!inner(full_name),
+              exams!inner(title)
+            ''')
+            .order('created_at', ascending: false)
+            .limit(limit ~/ 3);
+
+        for (final result in results) {
+          allActivities.add({
+            'id': result['id'],
+            'type': 'exam_completed',
+            'title': 'Ujian Selesai',
+            'subtitle': '${result['users']['full_name']} menyelesaikan ${result['exams']['title']} (Score: ${result['score']})',
+            'user': result['users']['full_name'],
+            'icon': 'check_circle',
+            'color': 'orange',
+            'created_at': result['created_at'],
+          });
+        }
+      } catch (e) {
+        print('Error fetching results: $e');
+      }
+
+      // 4. Get recent user registrations
+      try {
+        final users = await _supabase
+            .from('users')
+            .select('''
+              full_name,
+              role,
+              created_at
+            ''')
+            .order('created_at', ascending: false)
+            .limit(limit ~/ 4);
+
+        for (final user in users) {
+          String roleText = user['role'] == 'Student' ? 'Siswa' :
+                           user['role'] == 'Teacher' ? 'Guru' : 'Admin';
+
+          allActivities.add({
+            'id': user['full_name'],
+            'type': 'user_registered',
+            'title': 'Pengguna Baru',
+            'subtitle': '${user['full_name']}($roleText) bergabung',
+            'user': user['full_name'],
+            'icon': 'person_add',
+            'color': 'purple',
+            'created_at': user['created_at'],
+          });
+        }
+      } catch (e) {
+        print('Error fetching users: $e');
+      }
+
+      // Sort all activities by created_at
+      allActivities.sort((a, b) {
+        final dateA = DateTime.parse(a['created_at']);
+        final dateB = DateTime.parse(b['created_at']);
+        return dateB.compareTo(dateA);
+      });
+
+      // Limit results
+      allActivities = allActivities.take(limit).toList();
+
+      // Format time ago for each activity using helper function
+      return allActivities.map((activity) {
+        return {
+          ...activity,
+          'timeAgo': _formatTimeAgo(activity['created_at']),
+        };
+      }).toList();
+
+    } catch (e) {
+      print('Error in getSystemActivities: $e');
+      return [
+        {
+          'id': 'error',
+          'type': 'error',
+          'title': 'Tidak dapat memuat aktivitas',
+          'subtitle': 'Terjadi kesalahan saat mengambil data',
+          'user': 'System',
+          'icon': 'error',
+          'color': 'red',
+          'timeAgo': 'Baru saja',
+        }
+      ];
     }
   }
 }

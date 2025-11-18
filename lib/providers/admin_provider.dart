@@ -81,7 +81,7 @@ final adminProvider = StateNotifierProvider<AdminProvider, AsyncValue<AdminStati
 
 // Provider for recent activities
 final recentActivitiesProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
-  return await AdminService.getRecentActivities();
+  return await AdminService.getSystemActivities();
 });
 
 // Provider for exam statistics

@@ -210,34 +210,42 @@ class AdminDashboardScreen extends ConsumerWidget {
                             final index = entry.key;
                             final activity = entry.value;
 
-                            // Determine icon based on action or table
+                            // Determine icon and color based on activity type
                             IconData icon;
                             Color color;
+                            String activityType = activity['type']?.toString() ?? '';
 
-                            if (activity['action'].toString().toLowerCase().contains('user')) {
-                              icon = Icons.person_add;
-                              color = AppTheme.materialGreen;
-                            } else if (activity['action'].toString().toLowerCase().contains('exam') ||
-                                       activity['action'].toString().toLowerCase().contains('ujian')) {
-                              icon = Icons.quiz_outlined;
-                              color = AppTheme.primaryBlue;
-                            } else if (activity['action'].toString().toLowerCase().contains('setting') ||
-                                       activity['action'].toString().toLowerCase().contains('pengaturan')) {
-                              icon = Icons.settings_suggest;
-                              color = AppTheme.accentYellowOrange;
-                            } else if (activity['action'].toString().toLowerCase().contains('backup')) {
-                              icon = Icons.backup;
-                              color = AppTheme.navyDarkGray;
-                            } else {
-                              icon = Icons.info_outline;
-                              color = AppTheme.primaryBlue;
+                            switch (activityType) {
+                              case 'exam_created':
+                                icon = Icons.quiz_outlined;
+                                color = AppTheme.primaryBlue;
+                                break;
+                              case 'exam_started':
+                                icon = Icons.play_circle_filled;
+                                color = AppTheme.materialGreen;
+                                break;
+                              case 'exam_completed':
+                                icon = Icons.check_circle;
+                                color = AppTheme.accentYellowOrange;
+                                break;
+                              case 'user_registered':
+                                icon = Icons.person_add;
+                                color = Colors.purple;
+                                break;
+                              case 'error':
+                                icon = Icons.error_outline;
+                                color = Colors.red;
+                                break;
+                              default:
+                                icon = Icons.info_outline;
+                                color = AppTheme.primaryBlue;
                             }
 
                             return Column(
                               children: [
                                 _buildActivityItem(
                                   activity['title'],
-                                  activity['subtitle'],
+                                  '${activity['subtitle']} - ${activity['timeAgo']}',
                                   icon,
                                   color,
                                 ),
