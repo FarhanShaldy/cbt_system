@@ -171,7 +171,7 @@ class AdminDashboardScreen extends ConsumerWidget {
 
             const SizedBox(height: AppTheme.spacingXl),
 
-            // Recent activities
+            
             Text(
               'Aktivitas Sistem Terkini',
               style: Theme.of(context).textTheme.headlineMedium?.copyWith(
@@ -222,11 +222,11 @@ class AdminDashboardScreen extends ConsumerWidget {
                                 break;
                               case 'exam_started':
                                 icon = Icons.play_circle_filled;
-                                color = AppTheme.materialGreen;
+                                color = AppTheme.primaryBlue;
                                 break;
                               case 'exam_completed':
                                 icon = Icons.check_circle;
-                                color = AppTheme.accentYellowOrange;
+                                color = AppTheme.materialGreen;
                                 break;
                               case 'user_registered':
                                 icon = Icons.person_add;

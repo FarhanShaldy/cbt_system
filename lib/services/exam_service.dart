@@ -598,10 +598,17 @@ class ExamService {
     }
   }
 
+  // Helper function to format time ago (reusable)
   static String _formatTimeAgo(String dateTimeString) {
     try {
+      // Handle potential null or empty values
+      if (dateTimeString == null || dateTimeString.isEmpty || dateTimeString.toLowerCase() == 'null') {
+        return 'Waktu tidak tersedia';
+      }
+
+      // Parse datetime - use UTC for consistency
       final dateTime = DateTime.parse(dateTimeString);
-      final now = DateTime.now();
+      final now = DateTime.now().toUtc();
       final difference = now.difference(dateTime);
 
       if (difference.inMinutes < 1) {
@@ -615,6 +622,106 @@ class ExamService {
       }
     } catch (e) {
       return 'Waktu tidak valid';
+    }
+  }
+
+  // Get teacher-specific activities (only student-related activities)
+  static Future<List<Map<String, dynamic>>> getTeacherSystemActivities({int limit = 10}) async {
+    try {
+      List<Map<String, dynamic>> allActivities = [];
+
+      // 1. Get recent exam sessions (students starting exams) - only for teacher's exams
+      try {
+        final sessions = await _supabase
+            .from('student_exam_sessions')
+            .select('''
+              id,
+              exam_id,
+              created_at,
+              users!inner(full_name),
+              exams!inner(title, created_by)
+            ''')
+            .order('created_at', ascending: false)
+            .limit(limit ~/ 2);
+
+        for (final session in sessions) {
+          allActivities.add({
+            'id': session['id'],
+            'type': 'exam_started',
+            'title': 'Ujian Dimulai',
+            'subtitle': '${session['users']['full_name']} memulai ${session['exams']['title']}',
+            'user': session['users']['full_name'],
+            'icon': 'play_circle',
+            'color': 'blue',
+            'created_at': session['created_at'],
+          });
+        }
+      } catch (e) {
+        print('Error fetching sessions: $e');
+      }
+
+      // 2. Get recent exam results (students completing exams) - only for teacher's exams
+      try {
+        final results = await _supabase
+            .from('student_results')
+            .select('''
+              id,
+              percentage,
+              created_at,
+              users!inner(full_name),
+              exams!inner(title, created_by)
+            ''')
+            .order('created_at', ascending: false)
+            .limit(limit ~/ 2);
+
+        for (final result in results) {
+          allActivities.add({
+            'id': result['id'],
+            'type': 'exam_completed',
+            'title': 'Ujian Selesai',
+            'subtitle': '${result['users']['full_name']} menyelesaikan ${result['exams']['title']} (Score: ${result['percentage']})',
+            'user': result['users']['full_name'],
+            'icon': 'check_circle',
+            'color': 'green',
+            'created_at': result['created_at'],
+          });
+        }
+      } catch (e) {
+        print('Error fetching results: $e');
+      }
+
+      // Sort all activities by created_at
+      allActivities.sort((a, b) {
+        final dateA = DateTime.parse(a['created_at']);
+        final dateB = DateTime.parse(b['created_at']);
+        return dateB.compareTo(dateA);
+      });
+
+      // Limit results
+      allActivities = allActivities.take(limit).toList();
+
+      // Format time ago for each activity using helper function
+      return allActivities.map((activity) {
+        return {
+          ...activity,
+          'timeAgo': _formatTimeAgo(activity['created_at']),
+        };
+      }).toList();
+
+    } catch (e) {
+      print('Error in getTeacherSystemActivities: $e');
+      return [
+        {
+          'id': 'error',
+          'type': 'error',
+          'title': 'Tidak dapat memuat aktivitas',
+          'subtitle': 'Terjadi kesalahan saat mengambil data',
+          'user': 'System',
+          'icon': 'error',
+          'color': 'red',
+          'timeAgo': 'Baru saja',
+        }
+      ];
     }
   }
 }

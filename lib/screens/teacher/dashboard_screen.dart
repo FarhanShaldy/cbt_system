@@ -32,7 +32,7 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
 
     try {
       final stats = await ExamService.getTeacherDashboardStats();
-      final activities = await ExamService.getTeacherRecentActivities();
+      final activities = await ExamService.getTeacherSystemActivities();
 
       setState(() {
         _dashboardStats = stats;
@@ -355,10 +355,10 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
                       return Column(
                         children: [
                           _buildActivityItem(
-                            activity['description'],
-                            activity['time_ago'],
-                            _getIconFromString(activity['icon_name']),
-                            activity['color'],
+                            activity['title'],
+                            '${activity['subtitle']} - ${activity['timeAgo']}',
+                            _getActivityIcon(activity['type']),
+                            _getActivityColor(activity['color']),
                           ),
                           if (activity != _recentActivities.last) const Divider(),
                         ],
@@ -581,6 +581,34 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
         return Icons.school;
       default:
         return Icons.info;
+    }
+  }
+
+  IconData _getActivityIcon(String activityType) {
+    switch (activityType) {
+      case 'exam_started':
+        return Icons.play_circle_filled;
+      case 'exam_completed':
+        return Icons.check_circle;
+      case 'error':
+        return Icons.error_outline;
+      default:
+        return Icons.info_outline;
+    }
+  }
+
+  Color _getActivityColor(String colorName) {
+    switch (colorName) {
+      case 'green':
+        return Colors.green;
+      case 'orange':
+        return Colors.orange;
+      case 'blue':
+        return AppTheme.primaryBlue;
+      case 'red':
+        return Colors.red;
+      default:
+        return AppTheme.primaryBlue;
     }
   }
 }

@@ -161,12 +161,6 @@ class AdminService {
       final now = DateTime.now().toUtc();
       final difference = now.difference(dateTime);
 
-      // Debug output (remove in production)
-      print('Debug: original dateTimeString = $dateTimeString');
-      print('Debug: parsed dateTime = $dateTime');
-      print('Debug: now (UTC) = $now');
-      print('Debug: difference = $difference');
-
       if (difference.inMinutes < 1) {
         return 'Baru saja';
       } else if (difference.inMinutes < 60) {
@@ -177,11 +171,11 @@ class AdminService {
         return '${difference.inDays} hari yang lalu';
       }
     } catch (e) {
-      print('Error in _formatTimeAgo: $e');
       return 'Waktu tidak valid';
     }
   }
 
+  
   // Get comprehensive system activities
   static Future<List<Map<String, dynamic>>> getSystemActivities({int limit = 10}) async {
     try {
@@ -240,7 +234,7 @@ class AdminService {
             'subtitle': '${session['users']['full_name']} memulai ${session['exams']['title']}',
             'user': session['users']['full_name'],
             'icon': 'play_circle',
-            'color': 'green',
+            'color': 'blue',
             'created_at': session['created_at'],
           });
         }
@@ -254,7 +248,7 @@ class AdminService {
             .from('student_results')
             .select('''
               id,
-              score,
+              percentage,
               created_at,
               users!inner(full_name),
               exams!inner(title)
@@ -267,10 +261,10 @@ class AdminService {
             'id': result['id'],
             'type': 'exam_completed',
             'title': 'Ujian Selesai',
-            'subtitle': '${result['users']['full_name']} menyelesaikan ${result['exams']['title']} (Score: ${result['score']})',
+            'subtitle': '${result['users']['full_name']} menyelesaikan ${result['exams']['title']} (Score: ${result['percentage']})',
             'user': result['users']['full_name'],
             'icon': 'check_circle',
-            'color': 'orange',
+            'color': 'green',
             'created_at': result['created_at'],
           });
         }
