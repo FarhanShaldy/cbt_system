@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'dart:math';
 import '../../theme/app_theme.dart';
+import '../../widgets/admin_bottom_navigation.dart';
 
 class UserDetailScreen extends ConsumerStatefulWidget {
   final String userId;
@@ -111,7 +112,7 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
     }
   }
 
-  Widget _buildInfoCard(String title, List<Widget> children) {
+  Widget _buildInfoCard(String title, List<Widget> children, {Widget? action}) {
     return Card(
       elevation: AppTheme.elevationSm,
       child: Padding(
@@ -119,12 +120,18 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              title,
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: AppTheme.primaryBlue,
-              ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.primaryBlue,
+                  ),
+                ),
+                if (action != null) action,
+              ],
             ),
             const SizedBox(height: AppTheme.spacingMd),
             ...children,
@@ -180,63 +187,90 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
     return _buildInfoCard(
       'Informasi User',
       [
-        Row(
+        Column(
           children: [
-            CircleAvatar(
-              backgroundColor: _getRoleColor(_userData!['role']),
-              radius: 30,
-              child: Icon(
-                _getRoleIcon(_userData!['role']),
-                color: Colors.white,
-                size: 30,
-              ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    _userData!['full_name'] ?? 'NULL',
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+            Row(
+              children: [
+                CircleAvatar(
+                  backgroundColor: _getRoleColor(_userData!['role']),
+                  radius: 30,
+                  child: Icon(
+                    _getRoleIcon(_userData!['role']),
+                    color: Colors.white,
+                    size: 30,
                   ),
-                  Text(
-                    _userData!['email'] ?? 'NULL',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: _getRoleColor(_userData!['role']).withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      _userData!['role'] ?? 'NULL',
-                      style: TextStyle(
-                        color: _getRoleColor(_userData!['role']),
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _userData!['full_name'] ?? 'NULL',
+                        style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                    ),
+                      Text(
+                        _userData!['email'] ?? 'NULL',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: _getRoleColor(_userData!['role']).withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          _userData!['role'] ?? 'NULL',
+                          style: TextStyle(
+                            color: _getRoleColor(_userData!['role']),
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
+            const SizedBox(height: 16),
+            _buildInfoRow('User ID', _userData!['id']?.toString() ?? 'NULL'),
+            _buildInfoRow('Email', _userData!['email']?.toString() ?? 'NULL'),
+            _buildInfoRow('Nama Lengkap', _userData!['full_name']?.toString() ?? 'NULL'),
+            _buildInfoRow('Role', _userData!['role']?.toString() ?? 'NULL'),
+            _buildInfoRow('No. Telepon', _userData!['phone']?.toString() ?? 'NULL'),
+            _buildInfoRow('Dibuat', _formatDate(_userData!['created_at']?.toString())),
+            _buildInfoRow('Diperbarui', _formatDate(_userData!['updated_at']?.toString())),
           ],
         ),
-        const SizedBox(height: 16),
-        _buildInfoRow('User ID', _userData!['id']?.toString() ?? 'NULL'),
-        _buildInfoRow('Email', _userData!['email']?.toString() ?? 'NULL'),
-        _buildInfoRow('Nama Lengkap', _userData!['full_name']?.toString() ?? 'NULL'),
-        _buildInfoRow('Role', _userData!['role']?.toString() ?? 'NULL'),
-        _buildInfoRow('No. Telepon', _userData!['phone']?.toString() ?? 'NULL'),
-        _buildInfoRow('Dibuat', _formatDate(_userData!['created_at']?.toString())),
-        _buildInfoRow('Diperbarui', _formatDate(_userData!['updated_at']?.toString())),
       ],
+      action: ElevatedButton.icon(
+        onPressed: () {
+          showDialog(
+            context: context,
+            builder: (context) => AlertDialog(
+              title: const Text('Informasi User'),
+              content: const Text('Fitur edit user belum diimplementasikan.'),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('Tutup'),
+                ),
+              ],
+            ),
+          );
+        },
+        icon: const Icon(Icons.info_outline),
+        label: const Text('Info User'),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: Colors.grey,
+          foregroundColor: Colors.white,
+        ),
+      ),
     );
   }
 
@@ -247,17 +281,16 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
           'Informasi Siswa',
           [
             const Text('Data siswa tidak ditemukan'),
-            const SizedBox(height: 8),
-            ElevatedButton.icon(
-              onPressed: _showCreateStudentProfileDialog,
-              icon: const Icon(Icons.add),
-              label: const Text('Buat Profil Siswa'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.materialGreen,
-                foregroundColor: Colors.white,
-              ),
-            ),
           ],
+          action: ElevatedButton.icon(
+            onPressed: _showCreateStudentProfileDialog,
+            icon: const Icon(Icons.add),
+            label: const Text('Buat Profil Siswa'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.materialGreen,
+              foregroundColor: Colors.white,
+            ),
+          ),
         );
       }
       return const SizedBox.shrink();
@@ -273,6 +306,17 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
         _buildInfoRow('Tingkat Kelas', _studentData!['classes']?['grade_level']?.toString() ?? 'NULL'),
         _buildInfoRow('Didaftarkan', _formatDate(_studentData!['enrolled_at']?.toString())),
       ],
+      action: ElevatedButton.icon(
+        onPressed: () {
+          // Navigate to edit student profile (if needed)
+        },
+        icon: const Icon(Icons.school),
+        label: const Text('Edit Profil Siswa'),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: AppTheme.materialGreen,
+          foregroundColor: Colors.white,
+        ),
+      ),
     );
   }
 
@@ -368,8 +412,8 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
 
               try {
                 await _createStudentProfile(studentNumberController.text.trim(), selectedClassId!);
-                final navigator = Navigator.of(context);
                 if (mounted) {
+                  final navigator = Navigator.of(context);
                   navigator.pop();
                   _showSuccessSnackBar('Profil siswa berhasil dibuat');
                   _loadUserDetails(); // Reload data
@@ -419,6 +463,11 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
         title: const Text('Detail User'),
         backgroundColor: AppTheme.primaryBlue,
         foregroundColor: Colors.white,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => context.go('/admin/users'),
+          tooltip: 'Kembali',
+        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
@@ -436,59 +485,26 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
                   _buildUserSection(),
                   const SizedBox(height: AppTheme.spacingMd),
                   _buildStudentSection(),
-                  const SizedBox(height: AppTheme.spacingMd),
-                  _buildActionsSection(),
+                  const SizedBox(height: AppTheme.spacingLg),
+                  ElevatedButton.icon(
+                    onPressed: () => _showDeleteConfirmationDialog(),
+                    icon: const Icon(Icons.delete),
+                    label: const Text('Hapus User'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.red,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(double.infinity, 48), // Full width button
+                    ),
+                  ),
                 ],
               ),
             ),
+      bottomNavigationBar: AdminBottomNavigation(currentIndex: 1),
     );
   }
 
-  Widget _buildActionsSection() {
-    return _buildInfoCard(
-      'Aksi',
-      [
-        Wrap(
-          spacing: 8,
-          children: [
-            ElevatedButton.icon(
-              onPressed: () {
-                // Navigate to edit user screen (if needed)
-              },
-              icon: const Icon(Icons.edit),
-              label: const Text('Edit User'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.primaryBlue,
-                foregroundColor: Colors.white,
-              ),
-            ),
-            if (_studentData != null)
-              ElevatedButton.icon(
-                onPressed: () {
-                  // Navigate to edit student profile (if needed)
-                },
-                icon: const Icon(Icons.school),
-                label: const Text('Edit Profil Siswa'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.materialGreen,
-                  foregroundColor: Colors.white,
-                ),
-              ),
-            ElevatedButton.icon(
-              onPressed: () => _showDeleteConfirmationDialog(),
-              icon: const Icon(Icons.delete),
-              label: const Text('Hapus User'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.red,
-                foregroundColor: Colors.white,
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
+  
+  
   Future<void> _showDeleteConfirmationDialog() async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -530,12 +546,21 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
       try {
         // Delete user and related data
         await _deleteUser();
-        _showSuccessSnackBar('User berhasil dihapus');
+
+        // Check if widget is still mounted before showing snackbar and navigating
         if (mounted) {
-          context.go('/admin/users');
+          _showSuccessSnackBar('User berhasil dihapus');
+          // Small delay to ensure snackbar is shown before navigation
+          Future.delayed(const Duration(milliseconds: 500), () {
+            if (mounted) {
+              context.go('/admin/users');
+            }
+          });
         }
       } catch (e) {
-        _showErrorSnackBar('Gagal menghapus user: $e');
+        if (mounted) {
+          _showErrorSnackBar('Gagal menghapus user: $e');
+        }
       }
     }
   }

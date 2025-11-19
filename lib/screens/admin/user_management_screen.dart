@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:go_router/go_router.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/admin_bottom_navigation.dart';
 
 class UserManagementScreen extends ConsumerStatefulWidget {
   const UserManagementScreen({super.key});
@@ -580,15 +581,6 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                         ),
                       ),
                     ),
-                    ElevatedButton.icon(
-                      onPressed: _showAddUserDialog,
-                      icon: const Icon(Icons.add, size: 16),
-                      label: const Text('Tambah User'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.materialGreen,
-                        foregroundColor: Colors.white,
-                      ),
-                    ),
                   ],
                 ),
               ],
@@ -636,6 +628,12 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
           ),
         ],
       ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _showAddUserDialog,
+        backgroundColor: AppTheme.materialGreen,
+        child: const Icon(Icons.add, color: Colors.white),
+      ),
+      bottomNavigationBar: AdminBottomNavigation(currentIndex: 1),
     );
   }
 }

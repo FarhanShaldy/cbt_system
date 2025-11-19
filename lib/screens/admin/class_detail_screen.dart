@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/admin_bottom_navigation.dart';
 
 class ClassDetailScreen extends ConsumerStatefulWidget {
   final String classId;
@@ -92,7 +93,7 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen> {
     );
   }
 
-  Widget _buildInfoCard(String title, List<Widget> children) {
+  Widget _buildInfoCard(String title, List<Widget> children, {Widget? action}) {
     return Card(
       elevation: AppTheme.elevationSm,
       child: Padding(
@@ -100,12 +101,18 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              title,
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: AppTheme.primaryBlue,
-              ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.primaryBlue,
+                  ),
+                ),
+                if (action != null) action,
+              ],
             ),
             const SizedBox(height: AppTheme.spacingMd),
             ...children,
@@ -207,6 +214,17 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen> {
         _buildInfoRow('Dibuat', _formatDate(_classData!['created_at']?.toString())),
         _buildInfoRow('Diperbarui', _formatDate(_classData!['updated_at']?.toString())),
       ],
+      action: ElevatedButton.icon(
+        onPressed: () {
+          _showEditClassDialog();
+        },
+        icon: const Icon(Icons.edit),
+        label: const Text('Edit Kelas'),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: AppTheme.primaryBlue,
+          foregroundColor: Colors.white,
+        ),
+      ),
     );
   }
 
@@ -261,39 +279,7 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen> {
     );
   }
 
-  Widget _buildActionsSection() {
-    return _buildInfoCard(
-      'Aksi',
-      [
-        Wrap(
-          spacing: 8,
-          children: [
-            ElevatedButton.icon(
-              onPressed: () {
-                _showEditClassDialog();
-              },
-              icon: const Icon(Icons.edit),
-              label: const Text('Edit Kelas'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.primaryBlue,
-                foregroundColor: Colors.white,
-              ),
-            ),
-            ElevatedButton.icon(
-              onPressed: () => _showDeleteConfirmationDialog(),
-              icon: const Icon(Icons.delete),
-              label: const Text('Hapus Kelas'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.red,
-                foregroundColor: Colors.white,
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
+  
   Future<void> _showEditClassDialog() async {
     if (_classData == null) return;
 
@@ -474,6 +460,11 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen> {
         title: const Text('Detail Kelas'),
         backgroundColor: AppTheme.primaryBlue,
         foregroundColor: Colors.white,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => context.go('/admin/classes'),
+          tooltip: 'Kembali',
+        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
@@ -491,11 +482,21 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen> {
                   _buildClassSection(),
                   const SizedBox(height: AppTheme.spacingMd),
                   _buildStudentsSection(),
-                  const SizedBox(height: AppTheme.spacingMd),
-                  _buildActionsSection(),
+                  const SizedBox(height: AppTheme.spacingLg),
+                  ElevatedButton.icon(
+                    onPressed: () => _showDeleteConfirmationDialog(),
+                    icon: const Icon(Icons.delete),
+                    label: const Text('Hapus Kelas'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.red,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(double.infinity, 48), // Full width button
+                    ),
+                  ),
                 ],
               ),
             ),
+      bottomNavigationBar: AdminBottomNavigation(currentIndex: 2),
     );
   }
 }

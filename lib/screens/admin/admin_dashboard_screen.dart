@@ -4,12 +4,19 @@ import 'package:go_router/go_router.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/admin_provider.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/admin_bottom_navigation.dart';
 
-class AdminDashboardScreen extends ConsumerWidget {
+class AdminDashboardScreen extends ConsumerStatefulWidget {
   const AdminDashboardScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AdminDashboardScreen> createState() => _AdminDashboardScreenState();
+}
+
+class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
+
+  @override
+  Widget build(BuildContext context) {
     final authProvider = ref.watch(authProviderProvider);
     final adminStats = ref.watch(adminProvider);
     final recentActivities = ref.watch(recentActivitiesProvider);
@@ -159,13 +166,13 @@ class AdminDashboardScreen extends ConsumerWidget {
                   AppTheme.accentYellowOrange,
                   () => context.go('/admin/exams'),
                 ),
-                _buildManagementCard(
-                  context,
-                  'Pengaturan',
-                  Icons.settings,
-                  AppTheme.navyDarkGray,
-                  () => context.go('/admin/settings'),
-                ),
+                // _buildManagementCard(
+                //   context,
+                //   'Pengaturan',
+                //   Icons.settings,
+                //   AppTheme.navyDarkGray,
+                //   () => context.go('/admin/settings'),
+                // ),
               ],
             ),
 
@@ -263,7 +270,7 @@ class AdminDashboardScreen extends ConsumerWidget {
           ],
         ),
       ),
-      bottomNavigationBar: _buildBottomNavigationBar(),
+      bottomNavigationBar: AdminBottomNavigation(currentIndex: 0),
     );
   }
 
@@ -369,47 +376,4 @@ class AdminDashboardScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildBottomNavigationBar() {
-    return BottomNavigationBar(
-      currentIndex: 0,
-      onTap: (index) {
-        _handleNavigation(index);
-      },
-      items: const [
-        BottomNavigationBarItem(
-          icon: Icon(Icons.dashboard_outlined),
-          label: 'Dashboard',
-        ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.people_outline),
-          label: 'User',
-        ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.quiz_outlined),
-          label: 'Ujian',
-        ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.person_outline),
-          label: 'Profile',
-        ),
-      ],
-    );
   }
-
-  void _handleNavigation(int index) {
-    switch (index) {
-      case 0: // Dashboard
-        // Already on this page
-        break;
-      case 1: // Users
-        // Will be implemented when navigation is available
-        break;
-      case 2: // Exams
-        // Will be implemented when navigation is available
-        break;
-      case 3: // Profile
-        // Will be implemented when navigation is available
-        break;
-    }
-  }
-}

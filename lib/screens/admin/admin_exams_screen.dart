@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../theme/app_theme.dart';
 import '../../services/admin_service.dart';
 import '../../widgets/loading_widget.dart';
+import '../../widgets/admin_bottom_navigation.dart';
 
 class AdminExamsScreen extends ConsumerStatefulWidget {
   const AdminExamsScreen({super.key});
@@ -140,6 +141,7 @@ class _AdminExamsScreenState extends ConsumerState<AdminExamsScreen> {
           ),
         ],
       ),
+      bottomNavigationBar: AdminBottomNavigation(currentIndex: 3),
     );
   }
 
