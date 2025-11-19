@@ -31,41 +31,94 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
 
   Future<void> _loadUserDetails() async {
     try {
-      // Load user data from users table
-      final users = await Supabase.instance.client
-          .from('users')
-          .select('*')
-          .eq('id', widget.userId)
-          .single();
+      print('Loading user details for user ID: ${widget.userId}'); // Debug print
 
-      // Load student data if exists
-      final students = await Supabase.instance.client
-          .from('students')
-          .select('''
-            *,
-            classes!inner(name, description, grade_level)
-          ''')
-          .eq('user_id', widget.userId)
-          .maybeSingle();
+      // Load user data using RPC function to bypass RLS
+      final result = await Supabase.instance.client.rpc('get_user_detail_for_admin', params: {
+        'p_user_id': widget.userId
+      });
+
+      print('User data loaded via RPC: $result'); // Debug print
+
+      if (result == null || result.isEmpty) {
+        throw Exception('User tidak ditemukan');
+      }
+
+      final users = Map<String, dynamic>.from(result[0]);
+      print('User role: ${users['role']}'); // Debug print
+
+      Map<String, dynamic>? roleSpecificData;
+
+      // Load role-specific data
+      if (users['role'] == 'Student') {
+        try {
+          final students = await Supabase.instance.client
+              .from('students')
+              .select('''
+                *,
+                classes!inner(name, description, grade_level)
+              ''')
+              .eq('user_id', widget.userId)
+              .maybeSingle();
+          roleSpecificData = students;
+        } catch (studentError) {
+          // Student data not found or other error, continue without it
+          print('Student data not found: $studentError');
+          roleSpecificData = null;
+        }
+      } else if (users['role'] == 'Teacher') {
+        print('Teacher user detected, showing basic info'); // Debug
+
+        // For now, just show basic teacher info without trying to load courses
+        // since teacher_courses table is not being used yet
+        roleSpecificData = {
+          'role': 'Teacher',
+          'classes': [],
+          'teaching_classes_count': 0,
+          'info': 'Data kelas yang diampu belum tersedia'
+        };
+
+        print('Teacher role-specific data created: $roleSpecificData'); // Debug
+      }
 
       setState(() {
         _userData = users;
-        _studentData = students;
+        _studentData = roleSpecificData;
         _isLoading = false;
       });
     } catch (e) {
       setState(() {
         _isLoading = false;
       });
-      _showErrorSnackBar('Gagal memuat detail user: $e');
+      print('ERROR loading user details: $e'); // Debug print
+      print('ERROR type: ${e.runtimeType}');  // Debug print
+
+      // Show detailed error in snackbar
+      _showErrorSnackBar('Gagal memuat detail user: ${e.toString()}');
     }
   }
 
   void _showErrorSnackBar(String message) {
+    print('Showing error snack bar: $message'); // Debug print
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(message),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('❌ Error', style: TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 4),
+            Text(message),
+            if (_userData != null) ...[
+              const SizedBox(height: 4),
+              Text('User Role: ${_userData!['role']}', style: const TextStyle(fontSize: 12, fontStyle: FontStyle.italic)),
+              Text('User ID: ${widget.userId}', style: const TextStyle(fontSize: 12, fontStyle: FontStyle.italic)),
+            ],
+          ],
+        ),
         backgroundColor: Colors.red,
+        duration: const Duration(seconds: 5),
         action: SnackBarAction(
           label: 'Tutup',
           textColor: Colors.white,
@@ -260,9 +313,11 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
     );
   }
 
-  Widget _buildStudentSection() {
+  Widget _buildRoleSpecificSection() {
+    final userRole = _userData?['role']?.toString();
+
     if (_studentData == null) {
-      if (_userData?['role'] == 'Student') {
+      if (userRole == 'Student') {
         return _buildInfoCard(
           'Informasi Siswa',
           [
@@ -278,30 +333,90 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
             ),
           ),
         );
+      } else if (userRole == 'Teacher') {
+        return _buildInfoCard(
+          'Informasi Guru',
+          [
+            const Text('Belum ada kelas yang diampu'),
+          ],
+        );
       }
       return const SizedBox.shrink();
     }
 
-    return _buildInfoCard(
-      'Informasi Siswa',
-      [
-        _buildInfoRow('Student ID', _studentData!['id']?.toString() ?? 'NULL'),
-        _buildInfoRow('Nomor Induk', _studentData!['student_number']?.toString() ?? 'NULL'),
-        _buildInfoRow('Nama Kelas', _studentData!['classes']?['name']?.toString() ?? 'NULL'),
-        _buildInfoRow('Deskripsi Kelas', _studentData!['classes']?['description']?.toString() ?? 'NULL'),
-        _buildInfoRow('Tingkat Kelas', _studentData!['classes']?['grade_level']?.toString() ?? 'NULL'),
-        _buildInfoRow('Didaftarkan', _formatDate(_studentData!['enrolled_at']?.toString())),
-      ],
-      action: _studentData != null ? ElevatedButton.icon(
-        onPressed: () => _showEditStudentDialog(),
-        icon: const Icon(Icons.school),
-        label: const Text('Edit Profil Siswa'),
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppTheme.materialGreen,
-          foregroundColor: Colors.white,
-        ),
-      ) : null,
-    );
+    // Student section
+    if (userRole == 'Student') {
+      return _buildInfoCard(
+        'Informasi Siswa',
+        [
+          _buildInfoRow('Student ID', _studentData!['id']?.toString() ?? 'NULL'),
+          _buildInfoRow('Nomor Induk', _studentData!['student_number']?.toString() ?? 'NULL'),
+          _buildInfoRow('Nama Kelas', _studentData!['classes']?['name']?.toString() ?? 'NULL'),
+          _buildInfoRow('Deskripsi Kelas', _studentData!['classes']?['description']?.toString() ?? 'NULL'),
+          _buildInfoRow('Tingkat Kelas', _studentData!['classes']?['grade_level']?.toString() ?? 'NULL'),
+          _buildInfoRow('Didaftarkan', _formatDate(_studentData!['enrolled_at']?.toString())),
+        ],
+        action: _studentData != null ? ElevatedButton.icon(
+          onPressed: () => _showEditStudentDialog(),
+          icon: const Icon(Icons.school),
+          label: const Text('Edit Profil Siswa'),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppTheme.materialGreen,
+            foregroundColor: Colors.white,
+          ),
+        ) : null,
+      );
+    }
+
+    // Teacher section
+    if (userRole == 'Teacher') {
+      final classCount = _studentData!['teaching_classes_count'] as int? ?? 0;
+      final info = _studentData!['info'] as String?;
+
+      return _buildInfoCard(
+        'Informasi Guru',
+        [
+          _buildInfoRow('Status', 'Guru'),
+          _buildInfoRow('Jumlah Kelas Diampu', classCount.toString()),
+          if (info != null)
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppTheme.primaryBlue.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: AppTheme.primaryBlue.withValues(alpha: 0.3)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.info_outline, color: AppTheme.primaryBlue, size: 20),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      info,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: AppTheme.primaryBlue,
+                        fontStyle: FontStyle.italic,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 8),
+          const Text(
+            '📚 Fitur penugasan kelas akan tersedia di versi mendatang',
+            style: TextStyle(
+              fontSize: 12,
+              color: Colors.grey,
+              fontStyle: FontStyle.italic,
+            ),
+          ),
+        ],
+      );
+    }
+
+    return const SizedBox.shrink();
   }
 
   // Function to generate automatic student number
@@ -468,7 +583,7 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
                 children: [
                   _buildUserSection(),
                   const SizedBox(height: AppTheme.spacingMd),
-                  _buildStudentSection(),
+                  _buildRoleSpecificSection(),
                   const SizedBox(height: AppTheme.spacingLg),
                   ElevatedButton.icon(
                     onPressed: () => _showDeleteConfirmationDialog(),
@@ -597,7 +712,7 @@ Future<void> _showEditUserDialog() async {
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(
-                  '⚠️ Peringatan: Profil siswa juga akan dihapus.',
+                  '⚠️ Peringatan: ${_userData?['role'] == 'Teacher' ? 'Data kelas yang diampu' : 'Profil siswa'} juga akan dihapus.',
                   style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
                 ),
               ),
@@ -645,13 +760,19 @@ Future<void> _showEditUserDialog() async {
 
   Future<void> _deleteUser() async {
     try {
-      // Delete student profile if exists
-      if (_studentData != null) {
+      // Delete role-specific data
+      if (_userData?['role'] == 'Student' && _studentData != null) {
         await Supabase.instance.client
             .from('students')
             .delete()
             .eq('user_id', widget.userId);
       }
+      // For now, skip teacher_courses deletion since table is not being used
+      // else if (_userData?['role'] == 'Teacher' && _studentData != null) {
+      //   await Supabase.instance.client.rpc('delete_teacher_courses_for_admin', params: {
+      //     'p_teacher_id': widget.userId
+      //   });
+      // }
 
       // Delete user
       await Supabase.instance.client

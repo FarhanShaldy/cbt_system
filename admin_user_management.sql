@@ -211,6 +211,83 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
+-- Function to get user by ID for admin (bypassing RLS)
+CREATE OR REPLACE FUNCTION get_user_detail_for_admin(
+    p_user_id UUID
+)
+RETURNS TABLE (
+    id UUID,
+    email TEXT,
+    full_name TEXT,
+    role TEXT,
+    phone TEXT,
+    created_at TIMESTAMP WITH TIME ZONE,
+    updated_at TIMESTAMP WITH TIME ZONE
+) AS $$
+BEGIN
+    RETURN QUERY
+    SELECT
+        u.id,
+        u.email,
+        u.full_name,
+        u.role,
+        u.phone,
+        u.created_at,
+        u.updated_at
+    FROM users u
+    WHERE u.id = p_user_id;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- Drop existing function first to change return type
+DROP FUNCTION IF EXISTS get_teacher_courses_for_admin(UUID);
+
+-- Function to get teacher courses for admin (bypassing RLS)
+CREATE OR REPLACE FUNCTION get_teacher_courses_for_admin(
+    p_teacher_id UUID
+)
+RETURNS TABLE (
+    id UUID,
+    teacher_id UUID,
+    class_id UUID,
+    subject_id UUID,
+    assigned_at TIMESTAMP WITH TIME ZONE,
+    class_name TEXT,
+    class_description TEXT,
+    grade_level TEXT
+) AS $$
+BEGIN
+    RETURN QUERY
+    SELECT
+        tc.id,
+        tc.teacher_id,
+        tc.class_id,
+        tc.subject_id,
+        tc.assigned_at,
+        c.name as class_name,
+        c.description as class_description,
+        c.grade_level
+    FROM teacher_courses tc
+    LEFT JOIN classes c ON tc.class_id = c.id
+    WHERE tc.teacher_id = p_teacher_id
+    ORDER BY c.name;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- Function to delete all teacher courses for admin (bypassing RLS)
+CREATE OR REPLACE FUNCTION delete_teacher_courses_for_admin(
+    p_teacher_id UUID
+)
+RETURNS BOOLEAN AS $$
+BEGIN
+    -- Delete all courses for this teacher
+    DELETE FROM teacher_courses
+    WHERE teacher_id = p_teacher_id;
+
+    RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
 -- Function to get user statistics
 CREATE OR REPLACE FUNCTION get_user_statistics()
 RETURNS TABLE (
@@ -235,6 +312,15 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 -- Grant execute permissions
 GRANT EXECUTE ON FUNCTION get_all_users_for_admin TO authenticated;
 GRANT EXECUTE ON FUNCTION get_all_users_for_admin TO service_role;
+
+GRANT EXECUTE ON FUNCTION get_user_detail_for_admin TO authenticated;
+GRANT EXECUTE ON FUNCTION get_user_detail_for_admin TO service_role;
+
+GRANT EXECUTE ON FUNCTION get_teacher_courses_for_admin TO authenticated;
+GRANT EXECUTE ON FUNCTION get_teacher_courses_for_admin TO service_role;
+
+GRANT EXECUTE ON FUNCTION delete_teacher_courses_for_admin TO authenticated;
+GRANT EXECUTE ON FUNCTION delete_teacher_courses_for_admin TO service_role;
 
 GRANT EXECUTE ON FUNCTION create_user_for_admin TO authenticated;
 GRANT EXECUTE ON FUNCTION create_user_for_admin TO service_role;
