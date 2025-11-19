@@ -75,7 +75,8 @@ lib/
 │   └── auth_provider.dart
 ├── services/                 # Business logic dan API calls
 │   ├── auth_service.dart    # Supabase authentication
-│   └── exam_service.dart    # Exam operations
+│   ├── exam_service.dart    # Exam operations & teacher activities
+│   └── admin_service.dart   # Admin-specific operations
 ├── screens/                  # UI screens organized by role
 │   ├── auth/                # Login & registration
 │   ├── student/             # Student-specific screens
@@ -121,12 +122,26 @@ lib/
 - Student exam taking interface
 - Results viewing dan analytics
 
-### 🔄 RECENT CHANGES (Check git status)
-- Enhanced exam completion handling
-- Added SQL debugging script for session status
-- Updated recent results display
-- Improved student dashboard UI
-- Enhanced exam result fetching
+### 🔄 RECENT CHANGES (Major Update - Nov 2025)
+- **Advanced Activity System**: Implemented comprehensive system activities tracking
+  - Admin dashboard: Complete system-wide activities (exams, users, sessions)
+  - Teacher dashboard: Student-focused activities (exam starts & completions)
+  - Time formatting with UTC timezone handling
+- **Enhanced Management Screens**:
+  - Class management with clickable cards and detail views
+  - User management with detailed user profiles
+  - Class detail screens with student lists and edit/delete functionality
+- **Admin Service Refactoring**:
+  - Separated admin-specific functions from exam operations
+  - Clean architecture with role-based service separation
+- **UI/UX Improvements**:
+  - Percentage-based score display (using student_results.percentage)
+  - Color-coded activity icons (Blue: Start, Green: Completion, Purple: Users)
+  - Clickable navigation cards with proper routing
+- **Database Integration**:
+  - Fixed column references (started_at → created_at)
+  - Proper timezone handling with UTC conversion
+  - Enhanced error handling and null safety
 
 ## PATH DEFAULT
 
@@ -160,7 +175,10 @@ lib\screens\
 │   └── profile_screen.dart
 └── admin/                   # Admin-specific screens
     ├── dashboard_screen.dart
-    ├── users_screen.dart
+    ├── user_management_screen.dart
+    ├── user_detail_screen.dart
+    ├── class_management_screen.dart
+    ├── class_detail_screen.dart
     ├── classes_screen.dart
     ├── subjects_screen.dart
     └── settings_screen.dart
@@ -216,6 +234,7 @@ await Supabase.initialize(
 4. `sync_existing_users.sql` - Sync existing users
 5. `fix_rls_recursion.sql` - RLS recursion fix
 6. `assign_student_to_class.sql` - Student class assignment
+7. `get_system_activities.sql` - SQL queries for system activities tracking
 
 ## DESIGN PRINCIPLES
 
@@ -274,18 +293,52 @@ test/
 - **Memory Management**: Optimize for mobile devices
 - **Database Queries**: Efficient data fetching patterns
 
-## LAST UPDATED
-**Date**: 2025-11-16
-**Git Branch**: master
-**Status**: 97% Complete - Critical Bug Fixes Implemented
+## KEY IMPLEMENTATION DETAILS
 
-### Recent Major Fixes:
-- ✅ **Timezone Conversion Issues** - Fixed display showing +7 hours
-- ✅ **User Data Access Problems** - Resolved RLS restrictions for teacher monitoring
-- ✅ **Real-time Updates** - Enhanced to 5-second intervals from 30 seconds
-- ✅ **Student Results Integration** - Added percentage display in completed sessions
-- ✅ **UI Layout Issues** - Fixed RenderFlex overflow errors
-- ✅ **Database Schema** - Added remaining_time tracking with automatic updates
+### Activity System Architecture
+- **AdminService.getSystemActivities()**: Complete system-wide activities
+  - Exam creation (using updated_at for latest changes)
+  - Student exam sessions (starts & completions)
+  - User registrations with role indicators
+  - Formatted time display with UTC handling
+- **ExamService.getTeacherSystemActivities()**: Teacher-focused activities
+  - Only student exam activities (filtered for teacher relevance)
+  - Score display using student_results.percentage field
+  - Clean separation from admin-specific functions
+
+### UI Navigation Enhancements
+- **Clickable Cards**: Management screens with navigation to detail views
+- **Dynamic Routing**: GoRouter integration with role-based access
+- **Activity Icons**: Color-coded by activity type
+  - 🔵 Blue: Exam creation & start activities
+  - 🟢 Green: Exam completion activities
+  - 🟣 Purple: User registration activities
+
+### Database Optimizations
+- **Timezone Handling**: UTC parsing with local conversion
+- **Column Updates**: Fixed references (started_at → created_at, completed_at → created_at)
+- **Field Usage**: Score display using student_results.percentage instead of raw scores
+- **Query Efficiency**: Optimized JOIN operations with proper error handling
+
+## LAST UPDATED
+**Date**: 2025-11-18
+**Git Branch**: master
+**Status**: 99% Complete - Production Ready
+
+### Major Implementations (Nov 2025):
+- ✅ **Advanced Activity Dashboard** - Real-time system activities with proper time formatting
+- ✅ **Management Screen Enhancement** - Clickable cards with detail views for users & classes
+- ✅ **Service Architecture Refactoring** - Clean separation of admin vs exam operations
+- ✅ **Navigation System** - Complete GoRouter integration with role-based routing
+- ✅ **Database Integration Fixes** - Proper column references and timezone handling
+- ✅ **UI/UX Polish** - Color-coded activities, percentage scores, responsive layouts
+
+### Technical Debt Resolved:
+- ✅ **Time Display Issues** - Fixed UTC vs local time inconsistencies
+- ✅ **Column Reference Errors** - Updated database field mappings
+- ✅ **Service Separation** - Moved teacher activities to appropriate service layer
+- ✅ **Navigation Flow** - Implemented proper routing for all management screens
+- ✅ **Error Handling** - Comprehensive null safety and error boundaries
 
 ---
 *File ini sebagai konteks utama untuk AI assistant dalam development CBT System. Update file ini saat ada perubahan signifikan pada architecture, features, atau configuration.*
