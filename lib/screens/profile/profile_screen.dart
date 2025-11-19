@@ -222,7 +222,10 @@ class ProfileScreen extends ConsumerWidget {
         ),
       ),
       bottomNavigationBar: BottomNavigationBar(
+        type: BottomNavigationBarType.fixed,
         currentIndex: _getCurrentTabIndex(authProvider.role), // Profile tab index varies by role
+        selectedItemColor: AppTheme.primaryBlue,
+        unselectedItemColor: Colors.grey,
         onTap: (index) {
           switch (index) {
             case 0: // Dashboard for all roles
@@ -249,10 +252,19 @@ class ProfileScreen extends ConsumerWidget {
               } else if (authProvider.isTeacher) {
                 context.go('/teacher/results'); // Hasil for teachers
               } else if (authProvider.isAdmin) {
+                context.go('/admin/classes'); // Classes for admins
+              }
+              break;
+            case 3: // Role-specific fourth tab
+              if (authProvider.isStudent) {
+                // Not used for students (only 3 tabs)
+              } else if (authProvider.isTeacher) {
+                // Not used for teachers (only 3 tabs)
+              } else if (authProvider.isAdmin) {
                 context.go('/admin/exams'); // Exams for admins
               }
               break;
-            case 3: // Profile tab (always last)
+            case 4: // Profile tab (always last)
               // Already on this page
               break;
           }
@@ -326,8 +338,12 @@ class ProfileScreen extends ConsumerWidget {
           label: 'User',
         ),
         BottomNavigationBarItem(
+          icon: Icon(Icons.class_outlined),
+          label: 'Kelas',
+        ),
+        BottomNavigationBarItem(
           icon: Icon(Icons.quiz_outlined),
-          label: 'Exams',
+          label: 'Ujian',
         ),
         BottomNavigationBarItem(
           icon: Icon(Icons.person_outline),
@@ -377,8 +393,17 @@ class ProfileScreen extends ConsumerWidget {
   }
 
   int _getCurrentTabIndex(UserRole role) {
-    // Profile is always the last tab (index 3 for 4-tab navigation)
-    return 3;
+    // Profile is always the last tab
+    switch (role) {
+      case UserRole.admin:
+        return 4; // 5 tabs: 0,1,2,3,4
+      case UserRole.teacher:
+        return 3; // 4 tabs: 0,1,2,3
+      case UserRole.student:
+        return 3; // 4 tabs: 0,1,2,3
+      default:
+        return 3;
+    }
   }
 
   Future<bool> _showLogoutConfirmation(BuildContext context) async {
