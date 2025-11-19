@@ -249,25 +249,11 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
         ),
       ],
       action: ElevatedButton.icon(
-        onPressed: () {
-          showDialog(
-            context: context,
-            builder: (context) => AlertDialog(
-              title: const Text('Informasi User'),
-              content: const Text('Fitur edit user belum diimplementasikan.'),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('Tutup'),
-                ),
-              ],
-            ),
-          );
-        },
-        icon: const Icon(Icons.info_outline),
-        label: const Text('Info User'),
+        onPressed: () => _showEditUserDialog(),
+        icon: const Icon(Icons.edit),
+        label: const Text('Edit User'),
         style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.grey,
+          backgroundColor: AppTheme.primaryBlue,
           foregroundColor: Colors.white,
         ),
       ),
@@ -306,17 +292,15 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
         _buildInfoRow('Tingkat Kelas', _studentData!['classes']?['grade_level']?.toString() ?? 'NULL'),
         _buildInfoRow('Didaftarkan', _formatDate(_studentData!['enrolled_at']?.toString())),
       ],
-      action: ElevatedButton.icon(
-        onPressed: () {
-          // Navigate to edit student profile (if needed)
-        },
+      action: _studentData != null ? ElevatedButton.icon(
+        onPressed: () => _showEditStudentDialog(),
         icon: const Icon(Icons.school),
         label: const Text('Edit Profil Siswa'),
         style: ElevatedButton.styleFrom(
           backgroundColor: AppTheme.materialGreen,
           foregroundColor: Colors.white,
         ),
-      ),
+      ) : null,
     );
   }
 
@@ -504,7 +488,101 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
   }
 
   
-  
+Future<void> _showEditUserDialog() async {
+    if (_userData == null) return;
+
+    final result = await showDialog<Map<String, String>>(
+      context: context,
+      builder: (context) => _EditUserDialog(userData: _userData!),
+    );
+
+    if (result != null && mounted) {
+      // Process the update
+      try {
+        await Supabase.instance.client
+            .from('users')
+            .update({
+              'full_name': result['full_name'],
+              'phone': result['phone']?.isEmpty == true ? null : result['phone'],
+              'role': result['role'],
+              'updated_at': DateTime.now().toIso8601String(),
+            })
+            .eq('id', widget.userId);
+
+        if (mounted) {
+          _showSuccessSnackBar('Data user berhasil diperbarui');
+          _loadUserDetails(); // Reload data
+        }
+      } catch (e) {
+        if (mounted) {
+          _showErrorSnackBar('Gagal memperbarui data: $e');
+        }
+      }
+    }
+  }
+
+  Future<void> _showEditStudentDialog() async {
+    if (_studentData == null) return;
+
+    final result = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (context) => _EditStudentDialog(studentData: _studentData!),
+    );
+
+    if (result != null && mounted) {
+      // Process the update
+      try {
+        // Debug print
+        print('Updating student data: $result');
+
+        // Prepare update data
+        final updateData = {
+          'class_id': result['class_id'],
+          'enrolled_at': DateTime.now().toIso8601String(), // Update enrolled_at timestamp
+        };
+
+        print('Update data: $updateData');
+
+        final updateResult = await Supabase.instance.client
+            .from('students')
+            .update(updateData)
+            .eq('user_id', widget.userId)
+            .select(); // Add select to see what was updated
+
+        print('Update result: $updateResult');
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Data siswa berhasil diperbarui'),
+              backgroundColor: AppTheme.materialGreen,
+              duration: Duration(seconds: 2),
+            ),
+          );
+          _loadUserDetails(); // Reload data
+        }
+      } catch (e) {
+        print('Error updating student: $e'); // Debug print
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Gagal memperbarui data siswa: ${e.toString()}'),
+              backgroundColor: Colors.red,
+              duration: Duration(seconds: 3),
+              action: SnackBarAction(
+                label: 'Tutup',
+                textColor: Colors.white,
+                onPressed: () {
+                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                },
+              ),
+            ),
+          );
+        }
+      }
+    }
+  }
+
   Future<void> _showDeleteConfirmationDialog() async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -583,5 +661,303 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
     } catch (e) {
       throw Exception('Gagal menghapus user: $e');
     }
+  }
+
+  Future<List<Map<String, dynamic>>> _getClasses() async {
+    try {
+      final classes = await Supabase.instance.client
+          .from('classes')
+          .select('id, name, grade_level')
+          .order('grade_level', ascending: true)
+          .order('name', ascending: true);
+      return List<Map<String, dynamic>>.from(classes);
+    } catch (e) {
+      return [];
+    }
+  }
+}
+
+// Separate StatefulWidget for Edit User Dialog to avoid lifecycle issues
+class _EditUserDialog extends StatefulWidget {
+  final Map<String, dynamic> userData;
+
+  const _EditUserDialog({required this.userData});
+
+  @override
+  State<_EditUserDialog> createState() => _EditUserDialogState();
+}
+
+class _EditUserDialogState extends State<_EditUserDialog> {
+  late final TextEditingController _nameController;
+  late final TextEditingController _emailController;
+  late final TextEditingController _phoneController;
+  late final TextEditingController _roleController;
+  final List<String> _roles = ['Student', 'Teacher', 'Admin'];
+  bool _isLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController(text: widget.userData['full_name']?.toString() ?? '');
+    _emailController = TextEditingController(text: widget.userData['email']?.toString() ?? '');
+    _phoneController = TextEditingController(text: widget.userData['phone']?.toString() ?? '');
+    _roleController = TextEditingController(text: widget.userData['role']?.toString() ?? '');
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _emailController.dispose();
+    _phoneController.dispose();
+    _roleController.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (_nameController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Nama lengkap tidak boleh kosong'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    Navigator.of(context).pop({
+      'full_name': _nameController.text.trim(),
+      'phone': _phoneController.text.trim(),
+      'role': _roleController.text,
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Edit User'),
+      content: SizedBox(
+        width: 400,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: _nameController,
+              decoration: const InputDecoration(
+                labelText: 'Nama Lengkap',
+                border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.person),
+              ),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _emailController,
+              decoration: const InputDecoration(
+                labelText: 'Email (tidak dapat diubah)',
+                border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.email),
+                helperText: 'Email tidak dapat diubah setelah pendaftaran',
+              ),
+              keyboardType: TextInputType.emailAddress,
+              readOnly: true,
+              style: const TextStyle(color: Colors.grey),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _phoneController,
+              decoration: const InputDecoration(
+                labelText: 'No. Telepon',
+                border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.phone),
+              ),
+              keyboardType: TextInputType.phone,
+            ),
+            const SizedBox(height: 16),
+            DropdownButtonFormField<String>(
+              value: _roleController.text,
+              decoration: const InputDecoration(
+                labelText: 'Role',
+                border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.admin_panel_settings),
+              ),
+              items: _roles.map((String role) {
+                return DropdownMenuItem<String>(
+                  value: role,
+                  child: Text(role),
+                );
+              }).toList(),
+              onChanged: (String? newValue) {
+                _roleController.text = newValue ?? '';
+              },
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _isLoading ? null : () => Navigator.of(context).pop(),
+          child: const Text('Batal'),
+        ),
+        ElevatedButton(
+          onPressed: _isLoading ? null : _submit,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppTheme.primaryBlue,
+            foregroundColor: Colors.white,
+          ),
+          child: _isLoading
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : const Text('Simpan'),
+        ),
+      ],
+    );
+  }
+}
+
+// Separate StatefulWidget for Edit Student Dialog to avoid lifecycle issues
+class _EditStudentDialog extends StatefulWidget {
+  final Map<String, dynamic> studentData;
+
+  const _EditStudentDialog({required this.studentData});
+
+  @override
+  State<_EditStudentDialog> createState() => _EditStudentDialogState();
+}
+
+class _EditStudentDialogState extends State<_EditStudentDialog> {
+  late final TextEditingController _studentNumberController;
+  String? _selectedClassId;
+  List<Map<String, dynamic>> _classes = [];
+  bool _isLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _studentNumberController = TextEditingController(
+      text: widget.studentData['student_number']?.toString() ?? '',
+    );
+    _selectedClassId = widget.studentData['class_id']?.toString();
+    _loadClasses();
+  }
+
+  @override
+  void dispose() {
+    _studentNumberController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadClasses() async {
+    try {
+      final classes = await Supabase.instance.client
+          .from('classes')
+          .select('id, name, grade_level')
+          .order('grade_level', ascending: true)
+          .order('name', ascending: true);
+
+      print('Loaded classes: $classes'); // Debug
+
+      if (mounted) {
+        setState(() {
+          _classes = List<Map<String, dynamic>>.from(classes);
+        });
+      }
+    } catch (e) {
+      print('Error loading classes: $e'); // Debug
+    }
+  }
+
+  void _submit() {
+    if (_selectedClassId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Kelas harus dipilih'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    Navigator.of(context).pop({
+      'class_id': _selectedClassId,
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Edit Profil Siswa'),
+      content: SizedBox(
+        width: 400,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: _studentNumberController,
+              decoration: const InputDecoration(
+                labelText: 'Nomor Induk Siswa',
+                border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.numbers),
+                helperText: 'Nomor induk tidak dapat diubah',
+              ),
+              keyboardType: TextInputType.number,
+              readOnly: true,
+              style: const TextStyle(color: Colors.grey),
+            ),
+            const SizedBox(height: 16),
+            DropdownButtonFormField<String>(
+              value: _selectedClassId,
+              decoration: const InputDecoration(
+                labelText: 'Kelas',
+                border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.class_outlined),
+              ),
+              items: _classes.map((Map<String, dynamic> classData) {
+                final className = '${classData['name']}';
+                final classId = classData['id'].toString();
+                print('Available class: $className (ID: $classId)'); // Debug
+                return DropdownMenuItem<String>(
+                  value: classId,
+                  child: Text(className),
+                );
+              }).toList(),
+              onChanged: (String? newValue) {
+                setState(() {
+                  _selectedClassId = newValue;
+                  print('Selected class ID: $_selectedClassId'); // Debug
+                });
+              },
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _isLoading ? null : () => Navigator.of(context).pop(),
+          child: const Text('Batal'),
+        ),
+        ElevatedButton(
+          onPressed: _isLoading ? null : _submit,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppTheme.materialGreen,
+            foregroundColor: Colors.white,
+          ),
+          child: _isLoading
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : const Text('Simpan'),
+        ),
+      ],
+    );
   }
 }
