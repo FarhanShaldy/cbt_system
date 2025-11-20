@@ -36,17 +36,30 @@ final routerProvider = Provider<GoRouter>((ref) {
     debugLogDiagnostics: true,
     redirect: (context, state) {
       final isAuthenticated = authProvider.isAuthenticated;
+      final isLoading = authProvider.isLoading;
+      final role = authProvider.role;
       final isGoingToAuth = state.uri.path.startsWith('/auth');
       final isGoingToSplash = state.uri.path == '/splash';
 
+      // Debug log untuk tracking
+      debugPrint('GoRouter: Path=${state.uri.path}, Authenticated=$isAuthenticated, Loading=$isLoading, Role=$role');
+
+      // If still loading, don't redirect - wait for auth state to settle
+      if (isLoading) {
+        debugPrint('GoRouter: Still loading auth state, waiting...');
+        return null; // Stay on current path while loading
+      }
+
       // If not authenticated and not going to auth or splash, redirect to login
       if (!isAuthenticated && !isGoingToAuth && !isGoingToSplash) {
+        debugPrint('GoRouter: Not authenticated, redirecting to login');
         return '/auth/login';
       }
 
       // If authenticated and going to auth or splash, redirect based on role
       if (isAuthenticated && (isGoingToAuth || isGoingToSplash)) {
-        switch (authProvider.role) {
+        debugPrint('GoRouter: Authenticated, redirecting based on role: $role');
+        switch (role) {
           case UserRole.student:
             return '/student/dashboard';
           case UserRole.teacher:
@@ -54,6 +67,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           case UserRole.admin:
             return '/admin/dashboard';
           default:
+            debugPrint('GoRouter: No valid role, redirecting to login');
             return '/auth/login';
         }
       }

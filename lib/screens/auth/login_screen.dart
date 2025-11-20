@@ -22,6 +22,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   static const Map<String, String> _demoAccounts = {
     'Siswa': 'siswa1@gmail.com',
     'Guru': 'guru1@gmail.com',
+    'Admin': 'admin@cbt.com',
   };
 
   void _fillDemoAccount(String email) {
@@ -61,14 +62,28 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   void _showErrorSnackBar() {
     final errorMessage = ref.read(authProviderProvider).errorMessage;
+    debugPrint('LoginScreen: Error message: $errorMessage');
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(errorMessage ?? 'Login gagal'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Login Gagal!'),
+            const SizedBox(height: 4),
+            Text(
+              errorMessage ?? 'Terjadi kesalahan',
+              style: const TextStyle(fontSize: 12),
+            ),
+          ],
+        ),
         backgroundColor: AppTheme.materialRed,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppTheme.radiusMd),
         ),
+        duration: const Duration(seconds: 5),
       ),
     );
   }

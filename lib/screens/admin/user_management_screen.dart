@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:go_router/go_router.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/admin_bottom_navigation.dart';
+import '../../services/admin_service.dart';
 
 class UserManagementScreen extends ConsumerStatefulWidget {
   const UserManagementScreen({super.key});
@@ -33,24 +34,14 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
 
   Future<void> _loadUsers() async {
     try {
-      // Use RPC function to get all users bypassing RLS
-      final users = await _getAllUsers();
+      // Use AdminService to get all users with service role key
+      final users = await AdminService.getAllUsers();
       setState(() {
         _allUsers = users;
         _filteredUsers = users;
       });
     } catch (e) {
       _showErrorSnackBar('Gagal memuat data users: $e');
-    }
-  }
-
-  Future<List<Map<String, dynamic>>> _getAllUsers() async {
-    try {
-      // Use RPC function to get all users
-      final result = await Supabase.instance.client.rpc('get_all_users_for_admin');
-      return List<Map<String, dynamic>>.from(result);
-    } catch (e) {
-      throw Exception('Gagal mengambil data users: $e');
     }
   }
 
@@ -90,8 +81,21 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
   void _showSuccessSnackBar(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(message),
+        content: SingleChildScrollView(
+          child: Text(
+            message,
+            style: const TextStyle(color: Colors.white, fontSize: 14),
+          ),
+        ),
         backgroundColor: AppTheme.materialGreen,
+        duration: const Duration(seconds: 5),
+        action: SnackBarAction(
+          label: 'Tutup',
+          textColor: Colors.white,
+          onPressed: () {
+            ScaffoldMessenger.of(context).hideCurrentSnackBar();
+          },
+        ),
       ),
     );
   }
@@ -194,12 +198,28 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
 
   Future<void> _createUser(String email, String fullName, String phone, String role) async {
     try {
-      await Supabase.instance.client.rpc('create_user_for_admin', params: {
-        'p_email': email,
-        'p_full_name': fullName,
-        'p_phone': phone.isEmpty ? null : phone,
-        'p_role': role,
-      });
+      // Generate random password untuk user baru
+      final password = AdminService.generateRandomPassword();
+
+      // Create user menggunakan AdminService (service role key)
+      final result = await AdminService.createUser(
+        email: email,
+        password: password,
+        fullName: fullName,
+        role: role,
+        phone: phone.isEmpty ? null : phone,
+      );
+
+      if (result['success'] != true) {
+        throw Exception(result['error'] ?? 'Failed to create user');
+      }
+
+      // Show password ke admin
+      if (context.mounted) {
+        _showSuccessSnackBar(
+          'User berhasil ditambahkan!\nEmail: $email\nPassword: $password\n\nSimpan password ini dengan aman!'
+        );
+      }
     } catch (e) {
       throw Exception('Gagal membuat user: $e');
     }
@@ -287,15 +307,16 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
 
   Future<void> _updateUser(String userId, String fullName, String phone, String role) async {
     try {
-      final success = await Supabase.instance.client.rpc('update_user_for_admin', params: {
-        'p_user_id': userId,
-        'p_full_name': fullName,
-        'p_phone': phone.isEmpty ? null : phone,
-        'p_role': role,
-      });
+      // Update user menggunakan AdminService (service role key)
+      final result = await AdminService.updateUser(
+        userId: userId,
+        fullName: fullName,
+        role: role,
+        phone: phone.isEmpty ? null : phone,
+      );
 
-      if (success != true) {
-        throw Exception('Update user gagal');
+      if (result['success'] != true) {
+        throw Exception(result['error'] ?? 'Failed to update user');
       }
     } catch (e) {
       throw Exception('Gagal mengupdate user: $e');
@@ -338,12 +359,11 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
 
   Future<void> _performDeleteUser(String userId) async {
     try {
-      final success = await Supabase.instance.client.rpc('delete_user_for_admin', params: {
-        'p_user_id': userId,
-      });
+      // Delete user menggunakan AdminService (service role key)
+      final result = await AdminService.deleteUser(userId);
 
-      if (success != true) {
-        throw Exception('Delete user gagal');
+      if (result['success'] != true) {
+        throw Exception(result['error'] ?? 'Failed to delete user');
       }
     } catch (e) {
       throw Exception('Gagal menghapus user: $e');

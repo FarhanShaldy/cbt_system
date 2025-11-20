@@ -1,7 +1,15 @@
+import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class AdminService {
+  // Regular client untuk read operations (dengan RLS)
   static final SupabaseClient _supabase = Supabase.instance.client;
+
+  // Admin client dengan service role key untuk admin operations
+  static final SupabaseClient _adminClient = SupabaseClient(
+    'https://ajwibhjevezggszfmbyj.supabase.co', // Your Project URL
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFqd2liaGpldmV6Z2dzemZtYnlqIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2MTczODE0MCwiZXhwIjoyMDc3MzE0MTQwfQ.PdLbmuJE0U7mzvn9PXPs4Gk-8WQ_XF5_rY3PLbBVgp0' // Service Role Key
+  );
 
   // Get system statistics
   static Future<Map<String, int>> getSystemStatistics() async {
@@ -416,6 +424,304 @@ class AdminService {
     } catch (e) {
       print('Error fetching classes: $e');
       return [];
+    }
+  }
+
+  // =====================================================
+  // USER MANAGEMENT FUNCTIONS (Service Role Key)
+  // =====================================================
+
+  // Create new user via admin API (tidak affect admin session)
+  static Future<Map<String, dynamic>> createUser({
+    required String email,
+    required String password,
+    required String fullName,
+    required String role,
+    String? phone,
+  }) async {
+    try {
+      debugPrint('Admin: Creating user - $email with role $role');
+
+      // Step 1: Create auth user via admin API
+      final userResponse = await _adminClient.auth.admin.createUser(
+        AdminUserAttributes(
+          email: email,
+          password: password,
+          emailConfirm: true, // Auto-confirm email
+          userMetadata: {
+            'full_name': fullName,
+            'role': role,
+          },
+        ),
+      );
+
+      final newUser = userResponse.user;
+      if (newUser == null) {
+        throw Exception('Failed to create auth user');
+      }
+
+      debugPrint('Admin: Auth user created - ID: ${newUser.id}');
+
+      // Step 2: Create user profile in users table
+      final profileResponse = await _adminClient.from('users').insert({
+        'id': newUser.id,
+        'email': email,
+        'full_name': fullName,
+        'role': role,
+        'phone': phone,
+        'created_at': DateTime.now().toIso8601String(),
+        'updated_at': DateTime.now().toIso8601String(),
+      }).select();
+
+      debugPrint('Admin: User profile created');
+
+      return {
+        'success': true,
+        'user': {
+          'id': newUser.id,
+          'email': email,
+          'full_name': fullName,
+          'role': role,
+          'phone': phone,
+        },
+        'message': 'User $email created successfully',
+      };
+
+    } catch (e) {
+      debugPrint('Admin: Error creating user - $e');
+
+      // Handle specific error messages
+      String errorMessage = 'Failed to create user';
+      if (e.toString().contains('duplicate')) {
+        errorMessage = 'Email $email already exists';
+      } else if (e.toString().contains('weak password')) {
+        errorMessage = 'Password is too weak (minimum 6 characters)';
+      } else if (e.toString().contains('invalid email')) {
+        errorMessage = 'Invalid email format';
+      }
+
+      return {
+        'success': false,
+        'error': errorMessage,
+        'message': e.toString(),
+      };
+    }
+  }
+
+  // Get all users (admin bypass RLS)
+  static Future<List<Map<String, dynamic>>> getAllUsers() async {
+    try {
+      debugPrint('Admin: Fetching all users');
+
+      final response = await _adminClient
+          .from('users')
+          .select('''
+            id,
+            email,
+            full_name,
+            role,
+            phone,
+            created_at,
+            updated_at
+          ''')
+          .order('created_at', ascending: false);
+
+      debugPrint('Admin: Retrieved ${response.length} users');
+      return List<Map<String, dynamic>>.from(response);
+
+    } catch (e) {
+      debugPrint('Admin: Error fetching users - $e');
+      return [];
+    }
+  }
+
+  // Update user role and profile
+  static Future<Map<String, dynamic>> updateUser({
+    required String userId,
+    required String fullName,
+    required String role,
+    String? phone,
+  }) async {
+    try {
+      debugPrint('Admin: Updating user - ID: $userId, Role: $role');
+
+      // Update users table
+      final response = await _adminClient
+          .from('users')
+          .update({
+            'full_name': fullName,
+            'role': role,
+            'phone': phone,
+            'updated_at': DateTime.now().toIso8601String(),
+          })
+          .eq('id', userId)
+          .select();
+
+      if (response.isEmpty) {
+        throw Exception('User not found');
+      }
+
+      // Also update auth metadata
+      await _adminClient.auth.admin.updateUserById(
+        userId,
+        attributes: AdminUserAttributes(
+          userMetadata: {
+            'full_name': fullName,
+            'role': role,
+          },
+        ),
+      );
+
+      debugPrint('Admin: User updated successfully');
+
+      return {
+        'success': true,
+        'user': response.first,
+        'message': 'User updated successfully',
+      };
+
+    } catch (e) {
+      debugPrint('Admin: Error updating user - $e');
+      return {
+        'success': false,
+        'error': 'Failed to update user: $e',
+      };
+    }
+  }
+
+  // Delete user (both auth and users table)
+  static Future<Map<String, dynamic>> deleteUser(String userId) async {
+    try {
+      debugPrint('Admin: Deleting user - ID: $userId');
+
+      // Delete from users table first
+      await _adminClient.from('users').delete().eq('id', userId);
+
+      // Delete from auth
+      await _adminClient.auth.admin.deleteUser(userId);
+
+      debugPrint('Admin: User deleted successfully');
+
+      return {
+        'success': true,
+        'message': 'User deleted successfully',
+      };
+
+    } catch (e) {
+      debugPrint('Admin: Error deleting user - $e');
+      return {
+        'success': false,
+        'error': 'Failed to delete user: $e',
+      };
+    }
+  }
+
+  // Reset user password
+  static Future<Map<String, dynamic>> resetUserPassword(String userId, String newPassword) async {
+    try {
+      debugPrint('Admin: Resetting password for user - ID: $userId');
+
+      await _adminClient.auth.admin.updateUserById(
+        userId,
+        attributes: AdminUserAttributes(
+          password: newPassword,
+        ),
+      );
+
+      debugPrint('Admin: Password reset successful');
+
+      return {
+        'success': true,
+        'message': 'Password reset successful',
+      };
+
+    } catch (e) {
+      debugPrint('Admin: Error resetting password - $e');
+      return {
+        'success': false,
+        'error': 'Failed to reset password: $e',
+      };
+    }
+  }
+
+  // Verify admin permissions (check if current user is admin)
+  static Future<bool> isCurrentUserAdmin() async {
+    try {
+      final currentUser = Supabase.instance.client.auth.currentUser;
+      if (currentUser == null) return false;
+
+      final response = await Supabase.instance.client
+          .from('users')
+          .select('role')
+          .eq('id', currentUser.id)
+          .single();
+
+      return response['role'] == 'Admin';
+    } catch (e) {
+      debugPrint('Admin: Error checking admin permissions - $e');
+      return false;
+    }
+  }
+
+  // Generate random password untuk new users
+  static String generateRandomPassword({int length = 8}) {
+    const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#\$%^&*';
+    final random = DateTime.now().millisecondsSinceEpoch;
+    String password = '';
+
+    for (int i = 0; i < length; i++) {
+      password += chars[(random + i) % chars.length];
+    }
+
+    return password;
+  }
+
+  // Create user dengan auto-generated password
+  static Future<Map<String, dynamic>> createUserWithAutoPassword({
+    required String email,
+    required String fullName,
+    required String role,
+    String? phone,
+  }) async {
+    final password = generateRandomPassword();
+
+    final result = await createUser(
+      email: email,
+      password: password,
+      fullName: fullName,
+      role: role,
+      phone: phone,
+    );
+
+    if (result['success'] == true) {
+      result['generated_password'] = password;
+    }
+
+    return result;
+  }
+
+  // Get system statistics using admin client
+  static Future<Map<String, dynamic>> getAdminSystemStats() async {
+    try {
+      debugPrint('Admin: Fetching system statistics');
+
+      final usersCount = await _adminClient.from('users').select('id');
+      final examsCount = await _adminClient.from('exams').select('id');
+      final sessionsCount = await _adminClient.from('student_exam_sessions').select('id');
+
+      final stats = {
+        'total_users': usersCount.length,
+        'total_exams': examsCount.length,
+        'total_sessions': sessionsCount.length,
+        'updated_at': DateTime.now().toIso8601String(),
+      };
+
+      debugPrint('Admin: System stats retrieved - $stats');
+      return stats;
+
+    } catch (e) {
+      debugPrint('Admin: Error fetching system stats - $e');
+      return {};
     }
   }
 }

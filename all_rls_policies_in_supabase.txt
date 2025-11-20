@@ -1,0 +1,174 @@
+============================================================================
+audit_log
+
+Name					Command	Applied to	Actions
+
+Admins can manage audit log			ALL		public
+============================================================================
+
+classes
+
+Name							Command	Applied to	Actions
+
+Authenticated users can view classes				SELECT		public
+=====================================================================================
+
+exam_types
+
+Name						Command	Applied to	Actions
+
+Authenticated users can view exam types			SELECT		public
+====================================================================================
+
+exams
+
+Name					Command	Applied to	Actions
+
+Admins can manage all exams			ALL		public
+
+Students can view their class exams		SELECT		public
+
+Teachers can create exams for their classes	INSERT		public
+
+Teachers can manage their exams			ALL		public
+
+Teachers can update exams for their classes	UPDATE		public
+
+Teachers can view their class exams		SELECT		public
+
+Users can view exams				SELECT		public
+=========================================================================================
+
+
+options
+
+Name					Command	Applied to	Actions
+
+Admins can manage all options			ALL		public
+
+Students can view options in their exams	SELECT		public
+
+Teachers can manage options			ALL		public
+
+
+Teachers can manage options in their exams	ALL		public
+
+Users can view options				SELECT		public
+===========================================================================================
+
+questions
+
+Name					Command	Applied to	Actions
+
+Admins can manage all questions			ALL		public
+
+Students can view questions in their exams	SELECT		public
+
+Teachers can manage questions			ALL		public
+
+Teachers can manage questions in their exams	ALL		public
+
+Users can view questions			SELECT		public
+================================================================================================
+
+settings
+
+Name					Command	Applied to	Actions
+
+Admins can manage settings			ALL		public
+
+Authenticated users can view settings		SELECT		public
+======================================================================================
+
+student_answers
+
+Name					Command	Applied to	Actions
+
+Admins can manage all answers			ALL		public
+
+Manage answers					ALL		public
+
+Students can manage own answers			ALL		public
+
+Teachers can view exam answers			SELECT		public
+===============================================================================
+
+student_exam_sessions
+
+Name				Command	Applied to	Actions
+
+Admins can manage all sessions		ALL		public
+
+Manage exam sessions			ALL		public
+
+Students can manage own sessions	ALL		public
+
+Teachers can view exam sessions		SELECT		public
+======================================================================
+
+student_results
+
+Name				Command	Applied to	Actions
+
+Admins can manage all results		ALL		public
+
+Manage results				ALL		public
+
+Students can view class results		SELECT		public
+
+Students can view own results		SELECT		public
+
+Teachers can view exam results		SELECT		public
+==================================================================
+
+students
+
+Name				Command	Applied to	Actions
+
+Admins can manage all students		ALL		public
+
+Students can view their own class	SELECT		public
+
+Teachers can view their students	SELECT		public
+====================================================================
+
+subjects
+
+Name					Command	Applied to	Actions
+
+Authenticated users can view subjects		SELECT		public
+==========================================================================
+
+teacher_courses
+
+Name				Command	Applied to	Actions
+
+Admins can manage all courses		ALL		public
+
+Teachers can manage their courses	ALL		public
+
+Teachers can view their courses		SELECT		public
+=======================================================================
+
+users
+
+Name						Command	Applied to	Actions
+
+Admins can create users via auto auth function		INSERT		public
+
+Admins can delete all users				DELETE		public
+
+Admins can delete users					DELETE		public
+
+Admins can manage all users				ALL		public
+
+Admins can update all users				UPDATE		public
+
+Admins can view all users				SELECT		public
+
+Teachers can access student info via function		SELECT		public
+
+Users can update own profile				UPDATE		public
+
+Users can view own profile				SELECT		public
+=================================================================================

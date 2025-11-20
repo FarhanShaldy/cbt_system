@@ -3,6 +3,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 class AuthService {
   static final SupabaseClient _supabase = Supabase.instance.client;
+  static final SupabaseClient _adminClient = SupabaseClient(
+    'https://ajwibhjevezggszfmbyj.supabase.co', // Your Project URL
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFqd2liaGpldmV6Z2dzemZtYnlqIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2MTczODE0MCwiZXhwIjoyMDc3MzE0MTQwfQ.PdLbmuJE0U7mzvn9PXPs4Gk-8WQ_XF5_rY3PLbBVgp0' // Service Role Key
+  );
   static User? get currentUser => _supabase.auth.currentUser;
 
   // Initialize Supabase
@@ -70,12 +74,25 @@ class AuthService {
     required String password,
   }) async {
     try {
+      debugPrint('AuthService: Attempting sign in for $email');
+
       final response = await _supabase.auth.signInWithPassword(
         email: email,
         password: password,
       );
+
+      debugPrint('AuthService: Sign in response: ${response.user?.email}');
+      debugPrint('AuthService: Session: ${response.session?.accessToken?.substring(0, 10)}...');
+
+      if (response.user != null) {
+        debugPrint('AuthService: User found: ${response.user!.id}');
+      } else {
+        debugPrint('AuthService: No user in response');
+      }
+
       return response;
     } catch (e) {
+      debugPrint('AuthService: Sign in error: $e');
       throw _handleAuthError(e);
     }
   }
@@ -103,6 +120,7 @@ class AuthService {
     try {
       if (currentUser == null) return null;
 
+      // Use regular client with fixed RLS policies
       final response = await _supabase
           .from('users')
           .select('role')
@@ -121,6 +139,7 @@ class AuthService {
     try {
       if (currentUser == null) return null;
 
+      // Use regular client with fixed RLS policies
       // Get user role first to determine if we need class information
       final userResponse = await _supabase
           .from('users')
@@ -197,7 +216,11 @@ class AuthService {
 
   // Handle authentication errors
   static String _handleAuthError(dynamic error) {
+    debugPrint('Auth Error Details: $error'); // Debug log
+
     if (error is AuthException) {
+      debugPrint('Auth Error Message: ${error.message}'); // Debug log
+
       switch (error.message) {
         case 'Invalid login credentials':
           return 'Email atau password salah';
@@ -207,11 +230,15 @@ class AuthService {
           return 'Password minimal 6 karakter';
         case 'Unable to validate email address: invalid format':
           return 'Format email tidak valid';
+        case 'Invalid login credentials: Email not confirmed':
+          return 'Email belum diverifikasi. Silakan cek inbox.';
+        case 'User not found':
+          return 'User tidak ditemukan';
         default:
           return error.message;
       }
     }
-    return 'Terjadi kesalahan. Silakan coba lagi.';
+    return 'Terjadi kesalahan: ${error.toString()}';
   }
 
   // Check if current user has specific role
@@ -240,6 +267,7 @@ class AuthService {
     try {
       if (currentUser == null) throw Exception('No authenticated user');
 
+      // Use regular client with fixed RLS policies
       final response = await _supabase
           .from('teacher_courses')
           .select('classes(*)')
@@ -257,6 +285,7 @@ class AuthService {
     try {
       if (currentUser == null) return null;
 
+      // Use regular client with fixed RLS policies
       final response = await _supabase
           .from('students')
           .select('classes(*)')

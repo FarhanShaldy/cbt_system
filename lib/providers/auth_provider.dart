@@ -60,38 +60,103 @@ class AuthProvider extends ChangeNotifier {
   // Load user role and profile
   Future<void> _loadUserRoleAndProfile() async {
     try {
-      _userProfile = await AuthService.getUserProfile();
+      debugPrint('Loading user role and profile...');
 
-      final roleString = await AuthService.getUserRole();
-      _role = _parseUserRole(roleString);
+      // PRIORITY: Use auth metadata first to avoid RLS recursion
+      final user = Supabase.instance.client.auth.currentUser;
+      if (user != null) {
+        final userMetadata = user.userMetadata ?? {};
+        final roleFromMeta = userMetadata['role'] as String?;
+        debugPrint('Using auth metadata as primary: role="$roleFromMeta"');
+
+        // ALWAYS use auth metadata for now to avoid RLS issues
+        _role = _parseUserRole(roleFromMeta);
+        _userProfile = {
+          'id': user.id,
+          'email': user.email,
+          'full_name': userMetadata['full_name'] ?? user.email?.split('@')[0] ?? 'Unknown',
+          'role': roleFromMeta ?? 'Student', // Default to Student if null
+          'created_at': DateTime.now().toIso8601String(),
+        };
+        debugPrint('Auth metadata successful - final role=$_role');
+        return; // SUCCESS - skip DB completely
+      }
+
+      // FALLBACK: Try database if auth metadata is empty
+      debugPrint('Auth metadata empty, trying database...');
+      try {
+        _userProfile = await AuthService.getUserProfile();
+        final roleString = await AuthService.getUserRole();
+        debugPrint('Profile from DB - roleString="$roleString"');
+
+        if (roleString != null) {
+          _role = _parseUserRole(roleString);
+          debugPrint('Profile loaded successfully from users table - final role=$_role');
+          return; // SUCCESS
+        }
+      } catch (e) {
+        debugPrint('Profile loading failed, trying fallback: $e');
+
+        // Fallback: Use auth metadata if RLS fails
+        if (e.toString().contains('infinite recursion detected in policy')) {
+          debugPrint('RLS recursion detected - using auth metadata fallback');
+
+          final user = Supabase.instance.client.auth.currentUser;
+          if (user != null) {
+            final userMetadata = user.userMetadata ?? {};
+            final roleFromMeta = userMetadata['role'] as String?;
+            debugPrint('Fallback - userMetadata role="$roleFromMeta"');
+            _role = _parseUserRole(roleFromMeta);
+            _userProfile = {
+              'id': user.id,
+              'email': user.email,
+              'full_name': userMetadata['full_name'] ?? user.email?.split('@')[0] ?? 'Unknown',
+              'role': userMetadata['role'] ?? 'Student',
+              'created_at': DateTime.now().toIso8601String(), // Using current time as fallback
+            };
+            debugPrint('Fallback successful using auth metadata - final role=$_role');
+          }
+        } else {
+          rethrow; // Re-throw non-RLS errors
+        }
+      }
     } catch (e) {
-      debugPrint('Error loading user role and profile: $e');
+      debugPrint('All profile loading attempts failed: $e');
+      _role = UserRole.none;
+      _userProfile = null;
 
-      // Check if this is an RLS policy recursion error
       if (e.toString().contains('infinite recursion detected in policy')) {
-        debugPrint('RLS policy recursion detected - user profile may not exist in users table');
         _errorMessage = 'Profil pengguna tidak ditemukan. Silakan hubungi administrator.';
       } else {
         _errorMessage = 'Gagal memuat data pengguna: $e';
       }
-
-      _role = UserRole.none;
-      _userProfile = null;
     }
   }
 
   // Parse user role string to enum
   UserRole _parseUserRole(String? roleString) {
-    switch (roleString) {
-      case 'Student':
-        return UserRole.student;
-      case 'Teacher':
-        return UserRole.teacher;
-      case 'Admin':
-        return UserRole.admin;
+    debugPrint('_parseUserRole: input="$roleString"');
+    UserRole result;
+
+    // Handle case-insensitive and variations
+    final normalizedRole = roleString?.toLowerCase().trim();
+
+    switch (normalizedRole) {
+      case 'student':
+        result = UserRole.student;
+        break;
+      case 'teacher':
+        result = UserRole.teacher;
+        break;
+      case 'admin':
+        result = UserRole.admin;
+        break;
       default:
-        return UserRole.none;
+        result = UserRole.none;
+        break;
     }
+    debugPrint('_parseUserRole: normalized="$normalizedRole", result=$result');
+    return result;
   }
 
   // Sign up
@@ -129,15 +194,19 @@ class AuthProvider extends ChangeNotifier {
     required String email,
     required String password,
   }) async {
+    debugPrint('AuthProvider: Starting sign in for $email');
     _status = AuthStatus.loading;
     _errorMessage = null;
     notifyListeners();
 
     try {
+      debugPrint('AuthProvider: Calling AuthService.signIn()');
       await AuthService.signIn(email: email, password: password);
+      debugPrint('AuthProvider: SignIn successful');
       _errorMessage = null;
       return true;
     } catch (e) {
+      debugPrint('AuthProvider: SignIn failed: $e');
       _errorMessage = e.toString();
       _status = AuthStatus.unauthenticated;
       notifyListeners();

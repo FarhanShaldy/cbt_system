@@ -7,20 +7,35 @@ import '../theme/app_theme.dart';
 class ExamService {
   static final SupabaseClient _supabase = Supabase.instance.client;
 
+  // Admin client untuk bypass RLS recursion
+  static final SupabaseClient _adminClient = SupabaseClient(
+    'https://ajwibhjevezggszfmbyj.supabase.co', // Your Project URL
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFqd2liaGpldmV6Z2dzemZtYnlqIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2MTczODE0MCwiZXhwIjoyMDc3MzE0MTQwfQ.PdLbmuJE0U7mzvn9PXPs4Gk-8WQ_XF5_rY3PLbBVgp0' // Service Role Key
+  );
+
   // Get available exams for student
   static Future<List<Map<String, dynamic>>> getAvailableExams() async {
     try {
+      debugPrint('ExamService: Getting available exams...');
+
       final userRole = await AuthService.getUserRole();
+      debugPrint('ExamService: User role = $userRole');
+
       if (userRole != 'Student') {
         throw Exception('Only students can access exams');
       }
 
       final studentClass = await AuthService.getStudentClass();
+      debugPrint('ExamService: Student class = $studentClass');
+
       if (studentClass == null) {
         // Return empty list if student is not assigned to any class
         debugPrint('Student not assigned to any class - returning empty exam list');
         return [];
       }
+
+      final classId = studentClass['id'];
+      debugPrint('ExamService: Querying exams for class_id = $classId');
 
       final response = await _supabase
           .from('exams')
@@ -29,9 +44,11 @@ class ExamService {
             subjects(name),
             exam_types(name, duration_minutes)
           ''')
-          .eq('class_id', studentClass['id'])
-          .or('status.eq.Active,start_time.lt.${DateTime.now().toIso8601String()},end_time.gt.${DateTime.now().toIso8601String()}')
+          .eq('class_id', classId)
           .order('start_time', ascending: true);
+
+      debugPrint('ExamService: Found ${response.length} exams');
+      debugPrint('ExamService: Response: $response');
 
       return List<Map<String, dynamic>>.from(response);
     } catch (e) {
@@ -125,16 +142,21 @@ class ExamService {
       final userId = AuthService.currentUser?.id;
       if (userId == null) throw Exception('User not authenticated');
 
+      debugPrint('ExamService: Submitting answer - User: $userId, Exam: $examId, Question: $questionId, Option: $optionId');
+
+      // Use upsert with onConflict to handle existing answers
       await _supabase.from('student_answers').upsert({
         'student_id': userId,
         'exam_id': examId,
         'question_id': questionId,
         'selected_option_id': optionId,
         'answer_time': DateTime.now().toIso8601String(),
-      });
+      }, onConflict: 'student_id,exam_id,question_id');
+
+      debugPrint('ExamService: Answer submitted successfully');
     } catch (e) {
       debugPrint('Error submitting answer: $e');
-      throw Exception('Gagal menyimpan jawaban');
+      throw Exception('Gagal menyimpan jawaban: ${e.toString()}');
     }
   }
 

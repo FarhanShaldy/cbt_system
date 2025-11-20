@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../providers/auth_provider.dart';
+import '../../services/auth_service.dart';
 import '../../services/exam_service.dart';
 import '../../theme/app_theme.dart';
 
@@ -17,6 +18,7 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
   List<Map<String, dynamic>> _recentResults = [];
   bool _isLoading = true;
   String? _errorMessage;
+  Map<String, dynamic>? _studentClass; // Add class info state
 
   @override
   void initState() {
@@ -33,10 +35,19 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
     try {
       final availableExams = await ExamService.getAvailableExams();
       final recentResults = await ExamService.getStudentResults();
+      final classInfo = await AuthService.getStudentClass(); // Load class info here
+
+      debugPrint('StudentDashboard: Jumlah ujian tersedia: ${availableExams.length}');
+      if (availableExams.isNotEmpty) {
+        for (var exam in availableExams) {
+          debugPrint('StudentDashboard: Ujian - ${exam['title']}, Kelas: ${exam['class_id']}, Status: ${exam['status']}');
+        }
+      }
 
       setState(() {
         _availableExams = availableExams; // Take all available exams
         _recentResults = recentResults; // Take all recent results
+        _studentClass = classInfo; // Store class info
         _isLoading = false;
       });
     } catch (e) {
@@ -168,15 +179,30 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
 
   Widget _buildQuickStats() {
     final now = DateTime.now();
+
     final activeExams = _availableExams.where((exam) {
-      final startTime = DateTime.parse(exam['start_time']);
-      final endTime = DateTime.parse(exam['end_time']);
-      return now.isAfter(startTime) && now.isBefore(endTime);
+      try {
+        final startTime = DateTime.parse(exam['start_time']);
+        final endTime = DateTime.parse(exam['end_time']);
+        final isActive = exam['status']?.toLowerCase() == 'active';
+
+        // Check if current time is within exam window AND exam status is active
+        return isActive && now.isAfter(startTime) && now.isBefore(endTime);
+      } catch (e) {
+        return false;
+      }
     }).length;
 
     final upcomingExams = _availableExams.where((exam) {
-      final startTime = DateTime.parse(exam['start_time']);
-      return now.isBefore(startTime);
+      try {
+        final startTime = DateTime.parse(exam['start_time']);
+        final isActive = exam['status']?.toLowerCase() == 'active';
+
+        // Check if exam is active and hasn't started yet
+        return isActive && now.isBefore(startTime);
+      } catch (e) {
+        return false;
+      }
     }).length;
 
     return Column(
@@ -831,13 +857,35 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
   }
 
   String _getUserClass() {
-    final authProvider = ref.read(authProviderProvider);
-    final userProfile = authProvider.userProfile;
-
-    if (userProfile != null && userProfile['class_name'] != null) {
-      return userProfile['class_name'] as String;
+    // Use class info loaded from AuthService
+    if (_studentClass != null) {
+      debugPrint('StudentDashboard: Using loaded class info: $_studentClass');
+      return _studentClass!['name'] ?? 'Kelas tidak diketahui';
     }
 
-    return 'Belum ditentukan';
+    debugPrint('StudentDashboard: Class info still loading or null');
+    return 'Loading...';
+  }
+
+  // Load student class info separately
+  Future<void> _loadStudentClassInfo() async {
+    try {
+      debugPrint('StudentDashboard: Loading student class info from AuthService...');
+      final classInfo = await AuthService.getStudentClass();
+
+      if (mounted) {
+        setState(() {
+          _studentClass = classInfo;
+        });
+        debugPrint('StudentDashboard: Class info loaded: $classInfo');
+      }
+    } catch (e) {
+      debugPrint('StudentDashboard: Error loading class info: $e');
+      if (mounted) {
+        setState(() {
+          _studentClass = null;
+        });
+      }
+    }
   }
 }
