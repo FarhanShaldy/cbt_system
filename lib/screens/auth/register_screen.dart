@@ -56,7 +56,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           backgroundColor: AppTheme.materialGreen,
         ),
       );
-      //context.go('/auth/login');
+      context.go('/auth/login');
     } else if (mounted) {
       _showErrorSnackBar();
     }

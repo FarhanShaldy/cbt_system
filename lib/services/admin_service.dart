@@ -431,7 +431,7 @@ class AdminService {
   // USER MANAGEMENT FUNCTIONS (Service Role Key)
   // =====================================================
 
-  // Create new user via RPC function (tidak affect admin session)
+  // Create new user via Admin API (reverting to working method)
   static Future<Map<String, dynamic>> createUser({
     required String email,
     required String password,
@@ -440,37 +440,56 @@ class AdminService {
     String? phone,
   }) async {
     try {
-      debugPrint('Admin: Creating user via RPC - $email with role $role');
+      debugPrint('Admin: Creating user via Admin API - $email with role $role');
 
-      // Use RPC function create_demo_user to create auth user
-      final response = await _supabase.rpc('create_demo_user', params: {
-        'user_email': email,
-        'user_password': password,
-        'full_name': fullName,
-        'user_role': role,
-      });
+      // Step 1: Create auth user via admin API (working method)
+      final userResponse = await _adminClient.auth.admin.createUser(
+        AdminUserAttributes(
+          email: email,
+          password: password,
+          emailConfirm: true, // Auto-confirm email
+          userMetadata: {
+            'full_name': fullName,
+            'role': role,
+          },
+        ),
+      );
 
-      if (response == null) {
-        throw Exception('RPC function returned null');
+      final newUser = userResponse.user;
+      if (newUser == null) {
+        throw Exception('Failed to create auth user');
       }
 
-      final userId = response.toString();
-      debugPrint('Admin: User created via RPC - ID: $userId');
+      debugPrint('Admin: Auth user created - ID: ${newUser.id}');
 
-      // Update additional user data if phone is provided
-      if (phone != null && phone.isNotEmpty) {
+      // Step 2: Create user profile in users table (only if not exists)
+      try {
+        await _adminClient.from('users').insert({
+          'id': newUser.id,
+          'email': email,
+          'full_name': fullName,
+          'role': role,
+          'phone': phone,
+          'created_at': DateTime.now().toIso8601String(),
+          'updated_at': DateTime.now().toIso8601String(),
+        });
+        debugPrint('Admin: User profile created');
+      } catch (e) {
+        // Profile might already exist due to trigger, update it instead
+        debugPrint('Admin: Profile already exists, updating...');
         await _adminClient.from('users').update({
+          'full_name': fullName,
+          'role': role,
           'phone': phone,
           'updated_at': DateTime.now().toIso8601String(),
-        }).eq('id', userId);
-
-        debugPrint('Admin: User phone number updated');
+        }).eq('id', newUser.id);
+        debugPrint('Admin: User profile updated');
       }
 
       return {
         'success': true,
         'user': {
-          'id': userId,
+          'id': newUser.id,
           'email': email,
           'full_name': fullName,
           'role': role,
@@ -480,7 +499,7 @@ class AdminService {
       };
 
     } catch (e) {
-      debugPrint('Admin: Error creating user via RPC - $e');
+      debugPrint('Admin: Error creating user via Admin API - $e');
 
       // Handle specific error messages
       String errorMessage = 'Failed to create user';
@@ -490,8 +509,6 @@ class AdminService {
         errorMessage = 'Password is too weak (minimum 6 characters)';
       } else if (e.toString().contains('invalid email')) {
         errorMessage = 'Invalid email format';
-      } else if (e.toString().contains('function create_demo_user')) {
-        errorMessage = 'RPC function not found - make sure create_demo_accounts.sql was executed';
       }
 
       return {

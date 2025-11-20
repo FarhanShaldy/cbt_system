@@ -104,103 +104,153 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
     final emailController = TextEditingController();
     final fullNameController = TextEditingController();
     final phoneController = TextEditingController();
+    final passwordController = TextEditingController();
+    final confirmPasswordController = TextEditingController();
     String selectedRole = 'Student';
+    bool _obscurePassword = true;
+    bool _obscureConfirmPassword = true;
 
     await showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Tambah User Baru'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: emailController,
-                decoration: const InputDecoration(
-                  labelText: 'Email',
-                  border: OutlineInputBorder(),
+      builder: (context) => StatefulBuilder(
+        builder: (context, setState) => AlertDialog(
+          title: const Text('Tambah User Baru'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: fullNameController,
+                  decoration: const InputDecoration(
+                    labelText: 'Nama Lengkap',
+                    border: OutlineInputBorder(),
+                  ),
                 ),
-                keyboardType: TextInputType.emailAddress,
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: fullNameController,
-                decoration: const InputDecoration(
-                  labelText: 'Nama Lengkap',
-                  border: OutlineInputBorder(),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: emailController,
+                  decoration: const InputDecoration(
+                    labelText: 'Email',
+                    border: OutlineInputBorder(),
+                  ),
+                  keyboardType: TextInputType.emailAddress,
                 ),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: phoneController,
-                decoration: const InputDecoration(
-                  labelText: 'No. Telepon (Opsional)',
-                  border: OutlineInputBorder(),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: passwordController,
+                  obscureText: _obscurePassword,
+                  decoration: InputDecoration(
+                    labelText: 'Password',
+                    border: const OutlineInputBorder(),
+                    suffixIcon: IconButton(
+                      icon: Icon(_obscurePassword ? Icons.visibility : Icons.visibility_off),
+                      onPressed: () {
+                        setState(() {
+                          _obscurePassword = !_obscurePassword;
+                        });
+                      },
+                    ),
+                  ),
                 ),
-                keyboardType: TextInputType.phone,
-              ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
-                initialValue: selectedRole,
-                decoration: const InputDecoration(
-                  labelText: 'Role',
-                  border: OutlineInputBorder(),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: confirmPasswordController,
+                  obscureText: _obscureConfirmPassword,
+                  decoration: InputDecoration(
+                    labelText: 'Konfirmasi Password',
+                    border: const OutlineInputBorder(),
+                    suffixIcon: IconButton(
+                      icon: Icon(_obscureConfirmPassword ? Icons.visibility : Icons.visibility_off),
+                      onPressed: () {
+                        setState(() {
+                          _obscureConfirmPassword = !_obscureConfirmPassword;
+                        });
+                      },
+                    ),
+                  ),
                 ),
-                items: const [
-                  DropdownMenuItem(value: 'Student', child: Text('Student')),
-                  DropdownMenuItem(value: 'Teacher', child: Text('Teacher')),
-                  DropdownMenuItem(value: 'Admin', child: Text('Admin')),
-                ],
-                onChanged: (value) {
-                  selectedRole = value!;
-                },
-              ),
-            ],
+                const SizedBox(height: 16),
+                TextField(
+                  controller: phoneController,
+                  decoration: const InputDecoration(
+                    labelText: 'No. Telepon (Opsional)',
+                    border: OutlineInputBorder(),
+                  ),
+                  keyboardType: TextInputType.phone,
+                ),
+                const SizedBox(height: 16),
+                DropdownButtonFormField<String>(
+                  initialValue: selectedRole,
+                  decoration: const InputDecoration(
+                    labelText: 'Role',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: const [
+                    DropdownMenuItem(value: 'Student', child: Text('Student')),
+                    DropdownMenuItem(value: 'Teacher', child: Text('Teacher')),
+                    DropdownMenuItem(value: 'Admin', child: Text('Admin')),
+                  ],
+                  onChanged: (value) {
+                    selectedRole = value!;
+                  },
+                ),
+              ],
+            ),
           ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Batal'),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              if (emailController.text.trim().isEmpty ||
-                  fullNameController.text.trim().isEmpty) {
-                _showErrorSnackBar('Email dan nama lengkap wajib diisi');
-                return;
-              }
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Batal'),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                // Validation
+                if (emailController.text.trim().isEmpty ||
+                    fullNameController.text.trim().isEmpty ||
+                    passwordController.text.trim().isEmpty) {
+                  _showErrorSnackBar('Email, nama lengkap, dan password wajib diisi');
+                  return;
+                }
 
-              try {
-                await _createUser(
-                  emailController.text.trim(),
-                  fullNameController.text.trim(),
-                  phoneController.text.trim(),
-                  selectedRole,
-                );
-                if (context.mounted) {
-                  Navigator.of(context).pop();
-                  _showSuccessSnackBar('User berhasil ditambahkan');
+                if (passwordController.text.trim().length < 6) {
+                  _showErrorSnackBar('Password minimal 6 karakter');
+                  return;
                 }
-                _loadUsers();
-              } catch (e) {
-                if (context.mounted) {
-                  _showErrorSnackBar('Gagal menambahkan user: $e');
+
+                if (passwordController.text.trim() != confirmPasswordController.text.trim()) {
+                  _showErrorSnackBar('Password dan konfirmasi password tidak sama');
+                  return;
                 }
-              }
-            },
-            child: const Text('Tambah'),
-          ),
-        ],
+
+                try {
+                  await _createUser(
+                    emailController.text.trim(),
+                    fullNameController.text.trim(),
+                    phoneController.text.trim(),
+                    selectedRole,
+                    passwordController.text.trim(),
+                  );
+                  if (context.mounted) {
+                    Navigator.of(context).pop();
+                    _showSuccessSnackBar('User berhasil ditambahkan');
+                  }
+                  _loadUsers();
+                } catch (e) {
+                  if (context.mounted) {
+                    _showErrorSnackBar('Gagal menambahkan user: $e');
+                  }
+                }
+              },
+              child: const Text('Tambah'),
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  Future<void> _createUser(String email, String fullName, String phone, String role) async {
+  Future<void> _createUser(String email, String fullName, String phone, String role, String password) async {
     try {
-      // Generate random password untuk user baru
-      final password = AdminService.generateRandomPassword();
-
       // Create user menggunakan AdminService (service role key)
       final result = await AdminService.createUser(
         email: email,
@@ -214,10 +264,10 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
         throw Exception(result['error'] ?? 'Failed to create user');
       }
 
-      // Show password ke admin
+      // Show success message
       if (context.mounted) {
         _showSuccessSnackBar(
-          'User berhasil ditambahkan!\nEmail: $email\nPassword: $password\n\nSimpan password ini dengan aman!'
+          'User berhasil ditambahkan!\nEmail: $email\n\nUser dapat login dengan password yang telah ditentukan.'
         );
       }
     } catch (e) {

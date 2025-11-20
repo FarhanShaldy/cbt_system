@@ -22,7 +22,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   static const Map<String, String> _demoAccounts = {
     'Siswa': 'siswa1@gmail.com',
     'Guru': 'guru1@gmail.com',
-    'Admin': 'admin@cbt.com',
+    'Admin': 'admin1@gmail.com',
   };
 
   void _fillDemoAccount(String email) {
