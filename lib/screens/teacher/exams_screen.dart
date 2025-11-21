@@ -15,13 +15,35 @@ class TeacherExamsScreen extends ConsumerStatefulWidget {
 class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
   static final SupabaseClient _supabase = Supabase.instance.client;
   List<Map<String, dynamic>> _exams = [];
+  List<Map<String, dynamic>> _filteredExams = [];
   bool _isLoading = true;
   String? _error;
+
+  // Search and filter variables
+  final TextEditingController _searchController = TextEditingController();
+  String _selectedSubject = 'Semua';
+  String _selectedClass = 'Semua';
+  String _selectedStatus = 'Semua';
+  String _selectedExamType = 'Semua';
+
+  // Filter options
+  List<Map<String, dynamic>> _subjects = [];
+  List<Map<String, dynamic>> _classes = [];
+  List<Map<String, dynamic>> _statuses = [];
+  List<Map<String, dynamic>> _examTypes = [];
 
   @override
   void initState() {
     super.initState();
     _loadExams();
+    _loadFilterOptions();
+    _searchController.addListener(_applyFilters);
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadExams() async {
@@ -56,7 +78,17 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
 
       setState(() {
         _exams = List<Map<String, dynamic>>.from(response);
+        _filteredExams = List<Map<String, dynamic>>.from(response);
         _isLoading = false;
+
+        // Debug print untuk melihat structure exam data dan semua status values
+        if (_exams.isNotEmpty) {
+          debugPrint('First exam data structure: ${_exams.first}');
+
+          // Print semua status values yang ada
+          final allStatuses = _exams.map((exam) => exam['status']?.toString() ?? 'NULL').toSet().toList();
+          debugPrint('All status values in database: $allStatuses');
+        }
       });
 
       // Load question counts for each exam
@@ -80,6 +112,11 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
 
         setState(() {
           _exams[i]['question_count'] = response.length;
+          // Also update filtered exams if this exam is in the list
+          final filteredIndex = _filteredExams.indexWhere((exam) => exam['id'] == examId);
+          if (filteredIndex != -1) {
+            _filteredExams[filteredIndex]['question_count'] = response.length;
+          }
         });
       }
     } catch (e) {
@@ -100,6 +137,320 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
   DateTime _convertUtcToWib(DateTime utcDateTime) {
     // WIB is UTC+7
     return utcDateTime.add(const Duration(hours: 7));
+  }
+
+  // Load filter options from database
+  Future<void> _loadFilterOptions() async {
+    try {
+      // Load subjects
+      final subjectsResponse = await _supabase
+          .from('subjects')
+          .select('id, name')
+          .order('name');
+
+      // Load classes
+      final classesResponse = await _supabase
+          .from('classes')
+          .select('id, name')
+          .order('name');
+
+      // Load exam types
+      final examTypesResponse = await _supabase
+          .from('exam_types')
+          .select('id, name')
+          .order('name');
+
+      setState(() {
+        // Sort subjects alphabetically by name
+        _subjects = List<Map<String, dynamic>>.from(subjectsResponse)
+          ..sort((a, b) => (a['name'] as String).compareTo(b['name'] as String));
+
+        // Sort classes alphabetically by name
+        _classes = List<Map<String, dynamic>>.from(classesResponse)
+          ..sort((a, b) => (a['name'] as String).compareTo(b['name'] as String));
+
+        // Sort exam types alphabetically by name
+        _examTypes = List<Map<String, dynamic>>.from(examTypesResponse)
+          ..sort((a, b) => (a['name'] as String).compareTo(b['name'] as String));
+
+        // Sort statuses alphabetically by name (keep "Semua" at top)
+        _statuses = [
+          {'id': 'Semua', 'name': 'Semua'},        // value: 'Semua', display: 'Semua'
+          {'id': 'Active', 'name': 'Aktif'},       // value: 'Active', display: 'Aktif'
+          {'id': 'Draft', 'name': 'Draft'},        // value: 'Draft', display: 'Draft'
+          {'id': 'Scheduled', 'name': 'Terjadwal'}, // value: 'Scheduled', display: 'Terjadwal'
+        ];
+
+        // Sort statuses (excluding "Semua") alphabetically by display name
+        List<Map<String, dynamic>> sortedStatuses = _statuses.skip(1).toList()
+          ..sort((a, b) => (a['name'] as String).compareTo(b['name'] as String));
+        _statuses = [_statuses.first] + sortedStatuses;
+
+        // Data successfully loaded and sorted alphabetically
+        debugPrint('Filter options loaded and sorted successfully');
+      });
+    } catch (e) {
+      debugPrint('Error loading filter options: $e');
+    }
+  }
+
+  // Apply search and filters
+  void _applyFilters() {
+    debugPrint('Applying filters - Subject: $_selectedSubject, Class: $_selectedClass, Status: $_selectedStatus, Exam Type: $_selectedExamType');
+    debugPrint('Total exams before filter: ${_exams.length}');
+
+    setState(() {
+      _filteredExams = _exams.where((exam) {
+        // Debug print untuk setiap exam
+        final examTitle = exam['title']?.toString() ?? '';
+        final examSubject = exam['subjects']?['name']?.toString() ?? '';
+        final examClass = exam['classes']?['name']?.toString() ?? '';
+        final examStatus = exam['status']?.toString() ?? '';
+        final examType = exam['exam_types']?['name']?.toString() ?? '';
+
+        debugPrint('Checking exam: $examTitle - Subject: $examSubject, Class: $examClass, Status: $examStatus, Exam Type: $examType');
+
+        // Search filter
+        final searchTerm = _searchController.text.toLowerCase();
+        final titleMatch = examTitle.toLowerCase().contains(searchTerm);
+        final subjectMatch = examSubject.toLowerCase().contains(searchTerm);
+        final classMatch = examClass.toLowerCase().contains(searchTerm);
+        final examTypeMatch = examType.toLowerCase().contains(searchTerm);
+
+        if (!titleMatch && !subjectMatch && !classMatch && !examTypeMatch) {
+          debugPrint('Failed search filter');
+          return false;
+        }
+
+        // Subject filter - filter by name, not ID
+        if (_selectedSubject != 'Semua') {
+          if (examSubject != _selectedSubject) {
+            debugPrint('Failed subject filter - Expected: $_selectedSubject, Got: $examSubject');
+            return false;
+          }
+        }
+
+        // Class filter - filter by name, not ID
+        if (_selectedClass != 'Semua') {
+          if (examClass != _selectedClass) {
+            debugPrint('Failed class filter - Expected: $_selectedClass, Got: $examClass');
+            return false;
+          }
+        }
+
+        // Status filter - use database value for comparison
+        if (_selectedStatus != 'Semua') {
+          // Find the database value (id) that matches the selected display name
+          final selectedStatusMap = _statuses.firstWhere(
+            (status) => status['name'] == _selectedStatus,
+            orElse: () => {'id': _selectedStatus},
+          );
+          final dbStatusValue = selectedStatusMap['id']?.toString() ?? _selectedStatus;
+
+          if (examStatus != dbStatusValue) {
+            debugPrint('Failed status filter - Expected DB value: $dbStatusValue, Got: $examStatus');
+            return false;
+          }
+        }
+
+        // Exam type filter
+        if (_selectedExamType != 'Semua') {
+          if (examType != _selectedExamType) {
+            debugPrint('Failed exam type filter - Expected: $_selectedExamType, Got: $examType');
+            return false;
+          }
+        }
+
+        debugPrint('Exam passed all filters: $examTitle');
+        return true;
+      }).toList();
+    });
+
+    debugPrint('Total exams after filter: ${_filteredExams.length}');
+  }
+
+  // Show subject filter dialog
+  void _showSubjectFilterDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Pilih Mata Pelajaran'),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              // "Semua" option
+              RadioListTile<String>(
+                title: const Text('Semua'),
+                value: 'Semua',
+                groupValue: _selectedSubject,
+                onChanged: (value) {
+                  setState(() {
+                    _selectedSubject = value!;
+                  });
+                  Navigator.pop(context);
+                  _applyFilters();
+                },
+              ),
+              // Subject options (already sorted alphabetically)
+              ..._subjects.map((subject) => RadioListTile<String>(
+                title: Text(subject['name'] ?? ''),
+                value: subject['name']?.toString() ?? '',
+                groupValue: _selectedSubject,
+                onChanged: (value) {
+                  setState(() {
+                    _selectedSubject = value!;
+                  });
+                  Navigator.pop(context);
+                  _applyFilters();
+                },
+              )),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Batal'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Show class filter dialog
+  void _showClassFilterDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Pilih Kelas'),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              // "Semua" option
+              RadioListTile<String>(
+                title: const Text('Semua'),
+                value: 'Semua',
+                groupValue: _selectedClass,
+                onChanged: (value) {
+                  setState(() {
+                    _selectedClass = value!;
+                  });
+                  Navigator.pop(context);
+                  _applyFilters();
+                },
+              ),
+              // Class options (already sorted alphabetically)
+              ..._classes.map((classItem) => RadioListTile<String>(
+                title: Text('${classItem['name']}'),
+                value: classItem['name']?.toString() ?? '',
+                groupValue: _selectedClass,
+                onChanged: (value) {
+                  setState(() {
+                    _selectedClass = value!;
+                  });
+                  Navigator.pop(context);
+                  _applyFilters();
+                },
+              )),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Batal'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Show status filter dialog
+  void _showStatusFilterDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Pilih Status'),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: ListView(
+            shrinkWrap: true,
+            children: _statuses.map((status) => RadioListTile<String>(
+              title: Text(status['name'] ?? ''),
+              value: status['name']?.toString() ?? '', // Use display name for value
+              groupValue: _selectedStatus,
+              onChanged: (value) {
+                setState(() {
+                  _selectedStatus = value!;
+                });
+                Navigator.pop(context);
+                _applyFilters();
+              },
+            )).toList(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Batal'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Show exam type filter dialog
+  void _showExamTypeFilterDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Pilih Jenis Ujian'),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              // "Semua" option
+              RadioListTile<String>(
+                title: const Text('Semua'),
+                value: 'Semua',
+                groupValue: _selectedExamType,
+                onChanged: (value) {
+                  setState(() {
+                    _selectedExamType = value!;
+                  });
+                  Navigator.pop(context);
+                  _applyFilters();
+                },
+              ),
+              // Exam type options (already sorted alphabetically)
+              ..._examTypes.map((examType) => RadioListTile<String>(
+                title: Text(examType['name'] ?? ''),
+                value: examType['name']?.toString() ?? '',
+                groupValue: _selectedExamType,
+                onChanged: (value) {
+                  setState(() {
+                    _selectedExamType = value!;
+                  });
+                  Navigator.pop(context);
+                  _applyFilters();
+                },
+              )),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Batal'),
+          ),
+        ],
+      ),
+    );
   }
 
   String _getExamStatus(String status) {
@@ -195,57 +546,81 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
       );
     }
 
-    if (_exams.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.quiz_outlined,
-              size: 64,
-              color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'Belum Ada Ujian',
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                color: AppTheme.navyDarkGray,
-                fontWeight: FontWeight.w600,
+    if (_filteredExams.isEmpty) {
+      return Column(
+        children: [
+          // Search and filter section
+          _buildSearchAndFilterSection(),
+          const SizedBox(height: 16),
+          // Empty state
+          Expanded(
+            child: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    _exams.isEmpty ? Icons.quiz_outlined : Icons.search_off,
+                    size: 64,
+                    color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    _exams.isEmpty ? 'Belum Ada Ujian' : 'Tidak Ada Ujian Ditemukan',
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                      color: AppTheme.navyDarkGray,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    _exams.isEmpty
+                        ? 'Buat ujian pertama Anda untuk memulai'
+                        : 'Coba ubah filter atau kata kunci pencarian',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                    ),
+                  ),
+                  if (_exams.isEmpty) ...[
+                    const SizedBox(height: 24),
+                    ElevatedButton.icon(
+                      onPressed: () => context.go('/teacher/exams/create'),
+                      icon: const Icon(Icons.add),
+                      label: const Text('Buat Ujian Baru'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.primaryBlue,
+                        foregroundColor: AppTheme.pureWhite,
+                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
-            const SizedBox(height: 8),
-            Text(
-              'Buat ujian pertama Anda untuk memulai',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
-              ),
-            ),
-            const SizedBox(height: 24),
-            ElevatedButton.icon(
-              onPressed: () => context.go('/teacher/exams/create'),
-              icon: const Icon(Icons.add),
-              label: const Text('Buat Ujian Baru'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.primaryBlue,
-                foregroundColor: AppTheme.pureWhite,
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       );
     }
 
-    return RefreshIndicator(
-      onRefresh: _loadExams,
-      child: ListView.builder(
-        padding: const EdgeInsets.all(AppTheme.spacingMd),
-        itemCount: _exams.length,
-        itemBuilder: (context, index) {
-          final exam = _exams[index];
-          return _buildExamCard(exam, index);
-        },
-      ),
+    return Column(
+      children: [
+        // Search and filter section
+        _buildSearchAndFilterSection(),
+        const SizedBox(height: 16),
+        // Exams list
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: _loadExams,
+            child: ListView.builder(
+              padding: const EdgeInsets.all(AppTheme.spacingMd),
+              itemCount: _filteredExams.length,
+              itemBuilder: (context, index) {
+                final exam = _filteredExams[index];
+                return _buildExamCard(exam, index);
+              },
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -475,5 +850,113 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
         context.go('/teacher/profile');
         break;
     }
+  }
+
+  Widget _buildSearchAndFilterSection() {
+    return Container(
+      margin: const EdgeInsets.all(AppTheme.spacingMd),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppTheme.pureWhite,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.grey.withValues(alpha: 0.1),
+            spreadRadius: 1,
+            blurRadius: 5,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Search box
+          TextField(
+            controller: _searchController,
+            decoration: InputDecoration(
+              hintText: 'Cari ujian berdasarkan nama, mata pelajaran, kelas, atau jenis ujian...',
+              prefixIcon: const Icon(Icons.search, color: AppTheme.primaryBlue),
+              suffixIcon: _searchController.text.isNotEmpty
+                  ? IconButton(
+                      icon: const Icon(Icons.clear),
+                      onPressed: () {
+                        _searchController.clear();
+                      },
+                    )
+                  : null,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: Colors.grey.shade300),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: AppTheme.primaryBlue),
+              ),
+              filled: true,
+              fillColor: Colors.grey.shade50,
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // Filter chips
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                // Subject filter
+                Container(
+                  padding: const EdgeInsets.only(right: 12),
+                  child: FilterChip(
+                    label: Text('Mata Pelajaran: $_selectedSubject'),
+                    selected: true,
+                    onSelected: (_) => _showSubjectFilterDialog(),
+                    backgroundColor: Colors.grey.shade100,
+                    selectedColor: AppTheme.primaryBlue.withValues(alpha: 0.2),
+                    checkmarkColor: AppTheme.primaryBlue,
+                  ),
+                ),
+
+                // Class filter
+                Container(
+                  padding: const EdgeInsets.only(right: 12),
+                  child: FilterChip(
+                    label: Text('Kelas: $_selectedClass'),
+                    selected: true,
+                    onSelected: (_) => _showClassFilterDialog(),
+                    backgroundColor: Colors.grey.shade100,
+                    selectedColor: AppTheme.primaryBlue.withValues(alpha: 0.2),
+                    checkmarkColor: AppTheme.primaryBlue,
+                  ),
+                ),
+
+                // Exam type filter
+                Container(
+                  padding: const EdgeInsets.only(right: 12),
+                  child: FilterChip(
+                    label: Text('Jenis Ujian: $_selectedExamType'),
+                    selected: true,
+                    onSelected: (_) => _showExamTypeFilterDialog(),
+                    backgroundColor: Colors.grey.shade100,
+                    selectedColor: AppTheme.primaryBlue.withValues(alpha: 0.2),
+                    checkmarkColor: AppTheme.primaryBlue,
+                  ),
+                ),
+
+                // Status filter
+                FilterChip(
+                  label: Text('Status: $_selectedStatus'),
+                  selected: true,
+                  onSelected: (_) => _showStatusFilterDialog(),
+                  backgroundColor: Colors.grey.shade100,
+                  selectedColor: AppTheme.primaryBlue.withValues(alpha: 0.2),
+                  checkmarkColor: AppTheme.primaryBlue,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

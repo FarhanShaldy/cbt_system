@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../theme/app_theme.dart';
 import '../../services/admin_service.dart';
 import '../../widgets/loading_widget.dart';
 import '../../widgets/admin_bottom_navigation.dart';
+import 'exam_detail_screen.dart';
 
 class AdminExamsScreen extends ConsumerStatefulWidget {
   const AdminExamsScreen({super.key});
@@ -33,6 +35,7 @@ class _AdminExamsScreenState extends ConsumerState<AdminExamsScreen> {
 
   @override
   void dispose() {
+    _searchController.removeListener(_filterExams);
     _searchController.dispose();
     super.dispose();
   }
@@ -60,9 +63,11 @@ class _AdminExamsScreenState extends ConsumerState<AdminExamsScreen> {
         _isLoading = false;
       });
     } catch (e) {
-      setState(() {
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -77,8 +82,9 @@ class _AdminExamsScreenState extends ConsumerState<AdminExamsScreen> {
   void _filterExams() {
     String query = _searchController.text.toLowerCase();
 
-    setState(() {
-      _filteredExams = _allExams.where((exam) {
+    if (mounted) {
+        setState(() {
+          _filteredExams = _allExams.where((exam) {
         // Search filter
         bool matchesSearch = query.isEmpty ||
             exam['title'].toString().toLowerCase().contains(query) ||
@@ -100,6 +106,7 @@ class _AdminExamsScreenState extends ConsumerState<AdminExamsScreen> {
         return matchesSearch && matchesSubject && matchesClass && matchesStatus;
       }).toList();
     });
+      }
   }
 
   Future<void> _refreshData() async {
@@ -285,10 +292,7 @@ class _AdminExamsScreenState extends ConsumerState<AdminExamsScreen> {
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () {
-          // TODO: Navigate to exam detail
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Exam detail for ${exam['title']}')),
-          );
+          context.go('/admin/exams/${exam['id']}');
         },
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -470,12 +474,14 @@ class _AdminExamsScreenState extends ConsumerState<AdminExamsScreen> {
           const SizedBox(height: 24),
           ElevatedButton.icon(
             onPressed: () {
-              setState(() {
-                _selectedSubject = 'Semua';
-                _selectedClass = 'Semua';
-                _selectedStatus = 'Semua';
-                _searchController.clear();
-              });
+              if (mounted) {
+                setState(() {
+                  _selectedSubject = 'Semua';
+                  _selectedClass = 'Semua';
+                  _selectedStatus = 'Semua';
+                  _searchController.clear();
+                });
+              }
               _filterExams();
             },
             icon: const Icon(Icons.refresh),
@@ -506,9 +512,11 @@ class _AdminExamsScreenState extends ConsumerState<AdminExamsScreen> {
                     ? const Icon(Icons.check, color: AppTheme.primaryBlue)
                     : null,
                 onTap: () {
-                  setState(() {
-                    _selectedSubject = 'Semua';
-                  });
+                  if (mounted) {
+                    setState(() {
+                      _selectedSubject = 'Semua';
+                    });
+                  }
                   Navigator.pop(context);
                   _filterExams();
                 },
@@ -519,9 +527,11 @@ class _AdminExamsScreenState extends ConsumerState<AdminExamsScreen> {
                     ? const Icon(Icons.check, color: AppTheme.primaryBlue)
                     : null,
                 onTap: () {
-                  setState(() {
-                    _selectedSubject = subject['name'] ?? 'Semua';
-                  });
+                  if (mounted) {
+                    setState(() {
+                      _selectedSubject = subject['name'] ?? 'Semua';
+                    });
+                  }
                   Navigator.pop(context);
                   _filterExams();
                 },
@@ -549,9 +559,11 @@ class _AdminExamsScreenState extends ConsumerState<AdminExamsScreen> {
                     ? const Icon(Icons.check, color: AppTheme.primaryBlue)
                     : null,
                 onTap: () {
-                  setState(() {
-                    _selectedClass = 'Semua';
-                  });
+                  if (mounted) {
+                    setState(() {
+                      _selectedClass = 'Semua';
+                    });
+                  }
                   Navigator.pop(context);
                   _filterExams();
                 },
@@ -562,9 +574,11 @@ class _AdminExamsScreenState extends ConsumerState<AdminExamsScreen> {
                     ? const Icon(Icons.check, color: AppTheme.primaryBlue)
                     : null,
                 onTap: () {
-                  setState(() {
-                    _selectedClass = cls['name'] ?? 'Semua';
-                  });
+                  if (mounted) {
+                    setState(() {
+                      _selectedClass = cls['name'] ?? 'Semua';
+                    });
+                  }
                   Navigator.pop(context);
                   _filterExams();
                 },
@@ -593,9 +607,11 @@ class _AdminExamsScreenState extends ConsumerState<AdminExamsScreen> {
                   ? const Icon(Icons.check, color: AppTheme.primaryBlue)
                   : null,
               onTap: () {
-                setState(() {
-                  _selectedStatus = status;
-                });
+                if (mounted) {
+                  setState(() {
+                    _selectedStatus = status;
+                  });
+                }
                 Navigator.pop(context);
                 _filterExams();
               },

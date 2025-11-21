@@ -45,7 +45,19 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
       }
 
       setState(() {
-        _availableExams = availableExams; // Take all available exams
+        // Filter exams to only show Scheduled and Active status
+        _availableExams = availableExams.where((exam) {
+          final status = exam['status']?.toString().toLowerCase();
+          return status == 'scheduled' || status == 'active';
+        }).toList();
+
+        debugPrint('StudentDashboard: Jumlah ujian setelah filter (Scheduled+Active): ${_availableExams.length}');
+        if (_availableExams.isNotEmpty) {
+          for (var exam in _availableExams) {
+            debugPrint('StudentDashboard: Filtered - ${exam['title']}, Status: ${exam['status']}');
+          }
+        }
+
         _recentResults = recentResults; // Take all recent results
         _studentClass = classInfo; // Store class info
         _isLoading = false;
@@ -195,11 +207,8 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
 
     final upcomingExams = _availableExams.where((exam) {
       try {
-        final startTime = DateTime.parse(exam['start_time']);
-        final isActive = exam['status']?.toLowerCase() == 'active';
-
-        // Check if exam is active and hasn't started yet
-        return isActive && now.isBefore(startTime);
+        // Check if exam has 'Scheduled' status
+        return exam['status']?.toLowerCase() == 'scheduled';
       } catch (e) {
         return false;
       }

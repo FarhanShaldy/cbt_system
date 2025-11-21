@@ -65,7 +65,7 @@ CREATE TABLE IF NOT EXISTS exams (
   start_time TIMESTAMP WITH TIME ZONE NOT NULL,
   end_time TIMESTAMP WITH TIME ZONE NOT NULL,
   created_by UUID REFERENCES users(id),
-  status TEXT DEFAULT 'Active' CHECK (status IN ('Active', 'Inactive', 'Draft')),
+  status TEXT DEFAULT 'Draft' CHECK (status IN ('Draft', 'Scheduled', 'Active', 'Inactive')),
   randomize_questions BOOLEAN DEFAULT false,
   show_results_immediately BOOLEAN DEFAULT true,
   max_attempts INTEGER DEFAULT 1,
@@ -133,6 +133,7 @@ CREATE TABLE IF NOT EXISTS student_exam_sessions (
   browser_info TEXT,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  time_remaining numeric,
   UNIQUE(student_id, exam_id, session_number)
 );
 
@@ -448,14 +449,12 @@ CREATE POLICY "Admins can manage all users" ON users
 
 -- Exams table policies
 -- Students can only see exams for their class
-CREATE POLICY "Students can view their class exams" ON exams
-  FOR SELECT USING (
-    EXISTS (
-      SELECT 1 FROM students s
-      WHERE s.user_id = auth.uid()
-      AND s.class_id = exams.class_id
-    )
-  );
+ALTER POLICY "Students can view exams for their class" ON "public"."exams"
+TO public
+USING (  (EXISTS ( SELECT 1
+   FROM students
+  WHERE ((students.user_id = auth.uid()) AND (students.class_id = exams.class_id))))
+  AND exams.status IN ('Active', 'Scheduled','Inactive'));
 
 -- Teachers can view/manage exams for their classes
 CREATE POLICY "Teachers can view their class exams" ON exams
@@ -818,11 +817,33 @@ END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
 -- =====================================================
+-- 10. EXAMS STATUS ENHANCEMENT
+-- =====================================================
+
+-- Exam status lifecycle:
+-- Draft -> Scheduled -> Active -> Inactive
+--
+-- Draft: Only teachers and admins can see
+-- Scheduled: Teachers, admins, and students can see
+-- Active: Teachers, admins, and students can see (within time window)
+-- Inactive: No one can see (archived exams)
+
+-- Update existing exams to appropriate status based on time
+-- This migration helps with backward compatibility
+UPDATE exams
+SET status = CASE
+  WHEN status = 'Active' AND NOW() < start_time THEN 'Scheduled'
+  WHEN status = 'Active' AND NOW() >= end_time THEN 'Inactive'
+  ELSE status
+END
+WHERE status IN ('Active', 'Draft');
+
+-- =====================================================
 -- SCRIPT COMPLETION
 -- =====================================================
 
 -- Log script execution
 INSERT INTO audit_log (action, table_name, new_values) VALUES
-('Database Setup', 'ALL', '{"status": "CBT System database setup completed successfully"}');
+('Database Setup', 'ALL', '{"status": "CBT System database setup completed successfully", "enhancement": "Exams status enhancement with 4 status values implemented"}');
 
 SELECT 'CBT System Database Setup Completed Successfully!' AS status;

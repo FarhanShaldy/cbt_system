@@ -109,35 +109,20 @@ class _TeacherExamDetailScreenState extends ConsumerState<TeacherExamDetailScree
     }
   }
 
-  String _formatDateTime(String? dateTimeStr) {
+  String _formatDateTime(String? dateTimeStr, {bool convertToWib = true}) {
     if (dateTimeStr == null) return 'N/A';
-
-    // Debug: Log timezone information
-    print('⏰ [EXAM_DETAIL_TIME_DEBUG] Original: $dateTimeStr');
-
-    // The database stores WIB time with UTC timezone indicator
-    // We need to parse it as local time to avoid auto-conversion
     final dateTime = DateTime.parse(dateTimeStr);
-    print('⏰ [EXAM_DETAIL_TIME_DEBUG] Parsed DateTime: $dateTime (isUtc: ${dateTime.isUtc})');
 
-    // Since the data is actually WIB time stored with UTC timezone,
-    // we should use the parsed time directly without conversion
-    final displayTime = dateTime.isUtc ? DateTime(
-      dateTime.year,
-      dateTime.month,
-      dateTime.day,
-      dateTime.hour,
-      dateTime.minute,
-      dateTime.second,
-      dateTime.millisecond,
-    ) : dateTime;
+    // Convert UTC to WIB for display only if convertToWib is true
+    final displayTime = convertToWib ? _convertUtcToWib(dateTime) : dateTime;
 
-    print('⏰ [EXAM_DETAIL_TIME_DEBUG] Display time: $displayTime (isUtc: ${displayTime.isUtc})');
+    return '${displayTime.day.toString().padLeft(2, '0')}/${displayTime.month.toString().padLeft(2, '0')}/${displayTime.year} ${displayTime.hour.toString().padLeft(2, '0')}:${displayTime.minute.toString().padLeft(2, '0')} WIB';
+  }
 
-    final formattedTime = '${displayTime.day.toString().padLeft(2, '0')}/${displayTime.month.toString().padLeft(2, '0')}/${displayTime.year} ${displayTime.hour.toString().padLeft(2, '0')}:${displayTime.minute.toString().padLeft(2, '0')} WIB';
-    print('⏰ [EXAM_DETAIL_TIME_DEBUG] Formatted: $formattedTime');
-
-    return formattedTime;
+  // Convert UTC DateTime to WIB DateTime for display
+  DateTime _convertUtcToWib(DateTime utcDateTime) {
+    // WIB is UTC+7
+    return utcDateTime.add(const Duration(hours: 7));
   }
 
   String _getExamStatus(String status) {
@@ -667,9 +652,9 @@ class _TeacherExamDetailScreenState extends ConsumerState<TeacherExamDetailScree
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Mulai: ${_formatDateTime(session['start_time'])}'),
+            Text('Mulai: ${_formatDateTime(session['start_time'], convertToWib: false)}'),
             if (session['end_time'] != null)
-              Text('Selesai: ${_formatDateTime(session['end_time'])}'),
+              Text('Selesai: ${_formatDateTime(session['end_time'], convertToWib: false)}'),
           ],
         ),
         trailing: Column(

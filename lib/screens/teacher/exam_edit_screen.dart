@@ -30,6 +30,7 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
   String? _selectedSubjectId;
   String? _selectedClassId;
   String? _selectedExamTypeId;
+  String _selectedStatus = 'Draft';
   DateTime? _startTime;
   DateTime? _endTime;
   bool _randomizeQuestions = false;
@@ -141,6 +142,7 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
         _selectedSubjectId = examResponse['subject_id'];
         _selectedClassId = examResponse['class_id'];
         _selectedExamTypeId = examResponse['exam_type_id'];
+        _selectedStatus = examResponse['status'] ?? 'Draft';
         _startTime = DateTime.parse(examResponse['start_time']);
         _endTime = DateTime.parse(examResponse['end_time']);
         _randomizeQuestions = examResponse['randomize_questions'] ?? false;
@@ -181,6 +183,7 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
         'exam_type_id': _selectedExamTypeId,
         'start_time': _startTime!.toIso8601String(),
         'end_time': _endTime!.toIso8601String(),
+        'status': _selectedStatus,
         'randomize_questions': _randomizeQuestions,
         'show_results_immediately': _showResultsImmediately,
         'updated_at': DateTime.now().toIso8601String(),
@@ -798,6 +801,37 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
                   return null;
                 },
               ),
+              const SizedBox(height: AppTheme.spacingMd),
+              DropdownButtonFormField<String>(
+                value: _selectedStatus,
+                decoration: const InputDecoration(
+                  labelText: 'Status Ujian',
+                  border: OutlineInputBorder(),
+                ),
+                items: const [
+                  DropdownMenuItem<String>(
+                    value: 'Draft',
+                    child: Text('Draft'),
+                  ),
+                  DropdownMenuItem<String>(
+                    value: 'Scheduled',
+                    child: Text('Terjadwal'),
+                  ),
+                  DropdownMenuItem<String>(
+                    value: 'Active',
+                    child: Text('Aktif'),
+                  ),
+                  DropdownMenuItem<String>(
+                    value: 'Inactive',
+                    child: Text('Tidak Aktif'),
+                  ),
+                ],
+                onChanged: (value) {
+                  setState(() {
+                    _selectedStatus = value!;
+                  });
+                },
+              ),
             ]),
             const SizedBox(height: AppTheme.spacingLg),
             _buildSection('Jadwal Ujian', [
@@ -926,6 +960,50 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
                 label: const Text('Tambah Soal Baru'),
               ),
             ]),
+
+            const SizedBox(height: AppTheme.spacingLg),
+
+            // Status Information
+            _buildSection('Status Ujian', [
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(AppTheme.spacingMd),
+                decoration: BoxDecoration(
+                  color: _getStatusBackgroundColor(),
+                  borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                  border: Border.all(color: _getStatusBorderColor()),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          _getStatusIcon(),
+                          color: _getStatusColor(),
+                          size: 24,
+                        ),
+                        const SizedBox(width: AppTheme.spacingSm),
+                        Text(
+                          'Status Saat Ini: ${_getStatusLabel()}',
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            color: _getStatusColor(),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppTheme.spacingSm),
+                    Text(
+                      _getStatusDescription(),
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: AppTheme.navyDarkGray.withValues(alpha: 0.8),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ]),
           ],
         ),
       ),
@@ -953,5 +1031,96 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
         ),
       ),
     );
+  }
+
+  // Status helper methods
+  String _getStatusLabel() {
+    switch (_selectedStatus) {
+      case 'Draft':
+        return 'Draft';
+      case 'Scheduled':
+        return 'Terjadwal';
+      case 'Active':
+        return 'Aktif';
+      case 'Inactive':
+        return 'Tidak Aktif';
+      default:
+        return _selectedStatus;
+    }
+  }
+
+  String _getStatusDescription() {
+    switch (_selectedStatus) {
+      case 'Draft':
+        return 'Ujian dalam status draft dan hanya dapat dilihat oleh guru dan admin. Siswa tidak dapat melihat ujian ini.';
+      case 'Scheduled':
+        return 'Ujian dijadwalkan dan akan tersedia untuk siswa sesuai dengan waktu mulai yang ditentukan.';
+      case 'Active':
+        return 'Ujian sedang berlangsung dan dapat diakses oleh siswa dalam jadwal yang telah ditentukan.';
+      case 'Inactive':
+        return 'Ujian tidak aktif dan tidak dapat diakses oleh siapa pun.';
+      default:
+        return 'Status ujian tidak diketahui.';
+    }
+  }
+
+  Color _getStatusColor() {
+    switch (_selectedStatus) {
+      case 'Draft':
+        return Colors.grey;
+      case 'Scheduled':
+        return AppTheme.accentYellowOrange;
+      case 'Active':
+        return AppTheme.materialGreen;
+      case 'Inactive':
+        return AppTheme.materialRed;
+      default:
+        return Colors.grey;
+    }
+  }
+
+  Color _getStatusBackgroundColor() {
+    switch (_selectedStatus) {
+      case 'Draft':
+        return Colors.grey.withValues(alpha: 0.1);
+      case 'Scheduled':
+        return AppTheme.accentYellowOrange.withValues(alpha: 0.1);
+      case 'Active':
+        return AppTheme.materialGreen.withValues(alpha: 0.1);
+      case 'Inactive':
+        return AppTheme.materialRed.withValues(alpha: 0.1);
+      default:
+        return Colors.grey.withValues(alpha: 0.1);
+    }
+  }
+
+  Color _getStatusBorderColor() {
+    switch (_selectedStatus) {
+      case 'Draft':
+        return Colors.grey.withValues(alpha: 0.3);
+      case 'Scheduled':
+        return AppTheme.accentYellowOrange.withValues(alpha: 0.3);
+      case 'Active':
+        return AppTheme.materialGreen.withValues(alpha: 0.3);
+      case 'Inactive':
+        return AppTheme.materialRed.withValues(alpha: 0.3);
+      default:
+        return Colors.grey.withValues(alpha: 0.3);
+    }
+  }
+
+  IconData _getStatusIcon() {
+    switch (_selectedStatus) {
+      case 'Draft':
+        return Icons.drafts;
+      case 'Scheduled':
+        return Icons.schedule;
+      case 'Active':
+        return Icons.play_circle;
+      case 'Inactive':
+        return Icons.pause_circle;
+      default:
+        return Icons.help_outline;
+    }
   }
 }
