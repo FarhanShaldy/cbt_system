@@ -21,6 +21,7 @@ import 'screens/teacher/results_screen.dart';
 import 'screens/admin/admin_dashboard_screen.dart';
 import 'screens/admin/admin_exams_screen.dart';
 import 'screens/admin/admin_exam_edit_screen.dart';
+import 'screens/admin/admin_question_bank.dart';
 import 'screens/admin/exam_detail_screen.dart';
 import 'screens/admin/user_management_screen.dart';
 import 'screens/admin/user_detail_screen.dart';
@@ -267,6 +268,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: 'dashboard',
             name: 'admin_dashboard',
             builder: (context, state) => const AdminDashboardScreen(),
+          ),
+          GoRoute(
+            path: 'questions',
+            name: 'admin_questions',
+            builder: (context, state) => const AdminQuestionBankScreen(),
           ),
           GoRoute(
             path: 'users',

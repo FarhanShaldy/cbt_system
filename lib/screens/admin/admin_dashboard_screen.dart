@@ -146,7 +146,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               crossAxisCount: 2,
               mainAxisSpacing: AppTheme.spacingMd,
               crossAxisSpacing: AppTheme.spacingMd,
-              childAspectRatio: 1.2,
+              childAspectRatio: 1.0,
               children: [
                 _buildManagementCard(
                   context,
@@ -168,6 +168,13 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                   Icons.quiz,
                   AppTheme.accentYellowOrange,
                   () => context.go('/admin/exams'),
+                ),
+                _buildManagementCard(
+                  context,
+                  'Bank Soal',
+                  Icons.psychology,
+                  Colors.black,
+                  () => context.go('/admin/questions'),
                 ),
                 // _buildManagementCard(
                 //   context,
