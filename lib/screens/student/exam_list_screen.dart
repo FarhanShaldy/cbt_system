@@ -14,7 +14,13 @@ class ExamListScreen extends ConsumerStatefulWidget {
 
 class _ExamListScreenState extends ConsumerState<ExamListScreen> {
   final ScrollController _scrollController = ScrollController();
+  final TextEditingController _searchController = TextEditingController();
   List<Map<String, dynamic>> _exams = [];
+  List<Map<String, dynamic>> _allExams = []; // Store all exams
+  List<Map<String, dynamic>> _subjects = [];
+  List<Map<String, dynamic>> _examTypes = [];
+  String _selectedSubject = 'Semua'; // Subject filter
+  String _selectedExamType = 'Semua'; // Exam type filter
   bool _isLoading = true;
   String? _errorMessage;
 
@@ -22,10 +28,13 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
   void initState() {
     super.initState();
     _loadExams();
+    _searchController.addListener(_filterExams);
   }
 
   @override
   void dispose() {
+    _searchController.removeListener(_filterExams);
+    _searchController.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -37,9 +46,23 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
     });
 
     try {
+      // Load exams
       final exams = await ExamService.getAvailableExams();
+      debugPrint('✅ [EXAMS] Loaded ${exams.length} exams');
+
+      // Load subjects
+      final subjects = await ExamService.getSubjects();
+      debugPrint('✅ [EXAMS] Loaded ${subjects.length} subjects');
+
+      // Load exam types
+      final examTypes = await ExamService.getExamTypes();
+      debugPrint('✅ [EXAMS] Loaded ${examTypes.length} exam types');
+
       setState(() {
-        _exams = exams;
+        _allExams = exams;
+        _exams = exams; // Initially show all exams
+        _subjects = subjects;
+        _examTypes = examTypes;
         _isLoading = false;
       });
     } catch (e) {
@@ -52,6 +75,45 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
 
   Future<void> _refreshExams() async {
     await _loadExams();
+  }
+
+  // Combined filter function for search and filters
+  void _filterExams() {
+    String query = _searchController.text.toLowerCase();
+
+    debugPrint('🔍 [EXAM SEARCH] Filtering with query: "$query"');
+    debugPrint('🔍 [EXAM SEARCH] Subject filter: "$_selectedSubject"');
+    debugPrint('🔍 [EXAM SEARCH] Exam type filter: "$_selectedExamType"');
+    debugPrint('🔍 [EXAM SEARCH] Total exams before filter: ${_allExams.length}');
+
+    if (mounted) {
+      setState(() {
+        _exams = _allExams.where((exam) {
+          // Search filter
+          bool matchesSearch = query.isEmpty ||
+              exam['title']?.toString().toLowerCase().contains(query) == true ||
+              exam['subjects']?['name']?.toString().toLowerCase().contains(query) == true ||
+              exam['exam_types']?['name']?.toString().toLowerCase().contains(query) == true;
+
+          // Subject filter
+          bool matchesSubject = _selectedSubject == 'Semua' ||
+              exam['subjects']?['name'] == _selectedSubject;
+
+          // Exam type filter
+          bool matchesExamType = _selectedExamType == 'Semua' ||
+              exam['exam_types']?['name'] == _selectedExamType;
+
+          final matches = matchesSearch && matchesSubject && matchesExamType;
+
+          if (!matches && query.isNotEmpty) {
+            debugPrint('❌ [EXAM SEARCH] Filtered out: ${exam['title']} (search: $matchesSearch, subject: $matchesSubject, type: $matchesExamType)');
+          }
+
+          return matches;
+        }).toList();
+      });
+      debugPrint('📊 [EXAM SEARCH] Filtered exams: ${_exams.length} items');
+    }
   }
 
   // Check if student has completed this exam
@@ -104,11 +166,18 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
       return _buildErrorState();
     }
 
-    if (_exams.isEmpty) {
-      return _buildEmptyState();
-    }
-
-    return _buildExamList();
+    return Column(
+      children: [
+        // Search and Filter Section
+        _buildSearchAndFilterSection(),
+        // Exam List
+        Expanded(
+          child: _exams.isEmpty
+              ? _buildEmptyState()
+              : _buildExamList(),
+        ),
+      ],
+    );
   }
 
   Widget _buildErrorState() {
@@ -149,9 +218,125 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
   }
 
   Widget _buildEmptyState() {
+    // Check if this is filtered empty state
+    final isFiltered = _searchController.text.isNotEmpty ||
+        _selectedSubject != 'Semua' ||
+        _selectedExamType != 'Semua';
+
     final authProvider = ref.read(authProviderProvider);
     final hasClass = authProvider.userProfile?['class_name'] != null;
 
+    // If no class assignment, show original empty state
+    if (!hasClass) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(AppTheme.spacingLg),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.class_outlined,
+                size: 64,
+                color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+              ),
+              const SizedBox(height: AppTheme.spacingMd),
+              Text(
+                'Belum Ada Kelas',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.grey.shade600,
+                ),
+              ),
+              const SizedBox(height: AppTheme.spacingSm),
+              Text(
+                'Anda belum ditugaskan ke kelas mana pun.\nSilakan hubungi administrator untuk penugasan kelas.',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Colors.grey.shade500,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: AppTheme.spacingLg),
+              ElevatedButton.icon(
+                onPressed: () => context.go('/student/profile'),
+                icon: const Icon(Icons.contact_support),
+                label: const Text('Hubungi Administrator'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    // If filtered empty state
+    if (isFiltered) {
+      String emptyMessage = 'Tidak Ada Hasil';
+      String subMessage = 'Tidak ada ujian yang cocok dengan filter';
+
+      if (_searchController.text.isNotEmpty) {
+        emptyMessage = 'Tidak Ada Ujian Untuk "${_searchController.text}"';
+        subMessage = 'Coba ubah kata kunci pencarian atau ubah filter';
+      } else if (_selectedSubject != 'Semua') {
+        emptyMessage = 'Tidak Ada Ujian Mata Pelajaran: $_selectedSubject';
+        subMessage = 'Tidak ada ujian yang tersedia untuk mata pelajaran ini';
+      } else if (_selectedExamType != 'Semua') {
+        emptyMessage = 'Tidak Ada Ujian Jenis: $_selectedExamType';
+        subMessage = 'Tidak ada ujian yang tersedia untuk jenis ujian ini';
+      }
+
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(AppTheme.spacingLg),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.search_off,
+                size: 64,
+                color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+              ),
+              const SizedBox(height: AppTheme.spacingMd),
+              Text(
+                emptyMessage,
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.grey.shade600,
+                ),
+              ),
+              const SizedBox(height: AppTheme.spacingSm),
+              Text(
+                subMessage,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Colors.grey.shade500,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: AppTheme.spacingLg),
+              ElevatedButton.icon(
+                onPressed: () {
+                  setState(() {
+                    _searchController.clear();
+                    _selectedSubject = 'Semua';
+                    _selectedExamType = 'Semua';
+                    _exams = _allExams;
+                  });
+                },
+                icon: const Icon(Icons.refresh),
+                label: const Text('Reset Filter'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.accentYellowOrange,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    // Original empty state (no exams available)
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(AppTheme.spacingLg),
@@ -159,42 +344,119 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
-              hasClass ? Icons.quiz_outlined : Icons.class_outlined,
+              Icons.quiz_outlined,
               size: 64,
               color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
             ),
             const SizedBox(height: AppTheme.spacingMd),
             Text(
-              hasClass ? 'Tidak Ada Ujian' : 'Belum Ada Kelas',
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+              'Tidak Ada Ujian',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                color: Colors.grey.shade600,
               ),
             ),
             const SizedBox(height: AppTheme.spacingSm),
             Text(
-              hasClass
-                ? 'Belum ada ujian yang tersedia saat ini.\nSilakan periksa kembali nanti.'
-                : 'Anda belum ditugaskan ke kelas mana pun.\nSilakan hubungi administrator untuk penugasan kelas.',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: AppTheme.navyDarkGray.withValues(alpha: 0.6),
+              'Belum ada ujian yang tersedia saat ini.\nSilakan periksa kembali nanti.',
+              style: TextStyle(
+                fontSize: 14,
+                color: Colors.grey.shade500,
               ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: AppTheme.spacingLg),
-            if (hasClass)
-              ElevatedButton.icon(
-                onPressed: _refreshExams,
-                icon: const Icon(Icons.refresh),
-                label: const Text('Refresh'),
-              )
-            else
-              ElevatedButton.icon(
-                onPressed: () => context.go('/student/profile'),
-                icon: const Icon(Icons.contact_support),
-                label: const Text('Hubungi Administrator'),
-              ),
+            ElevatedButton.icon(
+              onPressed: _refreshExams,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Refresh'),
+            ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildSearchAndFilterSection() {
+    return Container(
+      padding: const EdgeInsets.all(AppTheme.spacingMd),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.grey.withValues(alpha: 0.1),
+            spreadRadius: 1,
+            blurRadius: 5,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Search box
+          TextField(
+            controller: _searchController,
+            decoration: InputDecoration(
+              hintText: 'Cari ujian berdasarkan nama, mata pelajaran, atau jenis ujian...',
+              prefixIcon: const Icon(Icons.search, color: AppTheme.primaryBlue),
+              suffixIcon: _searchController.text.isNotEmpty
+                  ? IconButton(
+                      icon: const Icon(Icons.clear),
+                      onPressed: () {
+                        _searchController.clear();
+                      },
+                    )
+                  : null,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: Colors.grey.shade300),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: AppTheme.primaryBlue),
+              ),
+              filled: true,
+              fillColor: Colors.grey.shade50,
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // Filter chips
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                // Subject filter
+                Container(
+                  padding: const EdgeInsets.only(right: 12),
+                  child: FilterChip(
+                    label: Text('Mata Pelajaran: $_selectedSubject'),
+                    selected: true,
+                    onSelected: (_) => _showSubjectFilterDialog(),
+                    backgroundColor: Colors.grey.shade100,
+                    selectedColor: AppTheme.primaryBlue.withValues(alpha: 0.2),
+                    checkmarkColor: AppTheme.primaryBlue,
+                  ),
+                ),
+
+                // Exam type filter
+                Container(
+                  padding: const EdgeInsets.only(right: 12),
+                  child: FilterChip(
+                    label: Text('Jenis Ujian: $_selectedExamType'),
+                    selected: true,
+                    onSelected: (_) => _showExamTypeFilterDialog(),
+                    backgroundColor: Colors.grey.shade100,
+                    selectedColor: AppTheme.primaryBlue.withValues(alpha: 0.2),
+                    checkmarkColor: AppTheme.primaryBlue,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -478,6 +740,102 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
   DateTime _convertUtcToWib(DateTime utcDateTime) {
     // WIB is UTC+7
     return utcDateTime.add(const Duration(hours: 7));
+  }
+
+  // Subject filter dialog
+  void _showSubjectFilterDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Pilih Mata Pelajaran'),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              ListTile(
+                title: const Text('Semua'),
+                trailing: _selectedSubject == 'Semua'
+                    ? const Icon(Icons.check, color: AppTheme.primaryBlue)
+                    : null,
+                onTap: () {
+                  if (mounted) {
+                    setState(() {
+                      _selectedSubject = 'Semua';
+                    });
+                  }
+                  Navigator.pop(context);
+                  _filterExams();
+                },
+              ),
+              ..._subjects.map((subject) => ListTile(
+                title: Text(subject['name'] ?? 'No Name'),
+                trailing: _selectedSubject == subject['name']
+                    ? const Icon(Icons.check, color: AppTheme.primaryBlue)
+                    : null,
+                onTap: () {
+                  if (mounted) {
+                    setState(() {
+                      _selectedSubject = subject['name'] ?? 'Semua';
+                    });
+                  }
+                  Navigator.pop(context);
+                  _filterExams();
+                },
+              )),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // Exam type filter dialog
+  void _showExamTypeFilterDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Pilih Jenis Ujian'),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              ListTile(
+                title: const Text('Semua'),
+                trailing: _selectedExamType == 'Semua'
+                    ? const Icon(Icons.check, color: AppTheme.primaryBlue)
+                    : null,
+                onTap: () {
+                  if (mounted) {
+                    setState(() {
+                      _selectedExamType = 'Semua';
+                    });
+                  }
+                  Navigator.pop(context);
+                  _filterExams();
+                },
+              ),
+              ..._examTypes.map((examType) => ListTile(
+                title: Text(examType['name'] ?? 'Unknown'),
+                trailing: _selectedExamType == examType['name']
+                    ? const Icon(Icons.check, color: AppTheme.primaryBlue)
+                    : null,
+                onTap: () {
+                  if (mounted) {
+                    setState(() {
+                      _selectedExamType = examType['name'] ?? 'Semua';
+                    });
+                  }
+                  Navigator.pop(context);
+                  _filterExams();
+                },
+              )),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   void _startExam(String examId) {

@@ -410,10 +410,8 @@ class _AdminExamsScreenState extends ConsumerState<AdminExamsScreen> {
                 children: [
                   TextButton.icon(
                     onPressed: () {
-                      // TODO: Edit exam
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Edit ${exam['title']}')),
-                      );
+                      // Navigate to admin exam edit screen
+                      context.go('/admin/exams/${exam['id']}/edit');
                     },
                     icon: const Icon(Icons.edit, size: 16),
                     label: const Text('Edit'),

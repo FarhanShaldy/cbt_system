@@ -20,6 +20,7 @@ import 'screens/teacher/question_bank_screen.dart';
 import 'screens/teacher/results_screen.dart';
 import 'screens/admin/admin_dashboard_screen.dart';
 import 'screens/admin/admin_exams_screen.dart';
+import 'screens/admin/admin_exam_edit_screen.dart';
 import 'screens/admin/exam_detail_screen.dart';
 import 'screens/admin/user_management_screen.dart';
 import 'screens/admin/user_detail_screen.dart';
@@ -291,6 +292,14 @@ final routerProvider = Provider<GoRouter>((ref) {
                 builder: (context, state) {
                   final examId = state.pathParameters['examId']!;
                   return AdminExamDetailScreen(examId: examId);
+                },
+              ),
+              GoRoute(
+                path: ':examId/edit',
+                name: 'admin_exam_edit',
+                builder: (context, state) {
+                  final examId = state.pathParameters['examId']!;
+                  return AdminExamEditScreen(examId: examId);
                 },
               ),
             ],

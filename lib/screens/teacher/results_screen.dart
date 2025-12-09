@@ -5,41 +5,75 @@ import '../../theme/app_theme.dart';
 class ResultsScreen extends StatelessWidget {
   const ResultsScreen({super.key});
 
+  Future<void> _refreshResults() async {
+    // Future implementation untuk load results data
+    await Future.delayed(const Duration(seconds: 1));
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Hasil Ujian'),
+        actions: [
+          IconButton(
+            onPressed: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Data sudah diperbarui'),
+                  backgroundColor: AppTheme.primaryBlue,
+                ),
+              );
+            },
+            icon: const Icon(Icons.refresh),
+            tooltip: 'Refresh',
+          ),
+        ],
       ),
-      body: const Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.assessment_outlined,
-              size: 64,
-              color: AppTheme.navyDarkGray,
-            ),
-            SizedBox(height: 16),
-            Text(
-              'Hasil Ujian Guru',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.w600,
-                color: AppTheme.navyDarkGray,
+      body: RefreshIndicator(
+        onRefresh: _refreshResults,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: constraints.maxHeight,
+                ),
+                child: const Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.assessment_outlined,
+                        size: 64,
+                        color: AppTheme.navyDarkGray,
+                      ),
+                      SizedBox(height: 16),
+                      Text(
+                        'Hasil Ujian Guru',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.navyDarkGray,
+                        ),
+                      ),
+                      SizedBox(height: 8),
+                      Text(
+                        'Akan segera tersedia\nTarik ke bawah untuk refresh',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 16,
+                          color: AppTheme.navyDarkGray,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
-            ),
-            SizedBox(height: 8),
-            Text(
-              'Akan segera tersedia',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 16,
-                color: AppTheme.navyDarkGray,
-              ),
-            ),
-          ],
+            );
+          },
         ),
       ),
       bottomNavigationBar: _buildBottomNavigationBar(context),

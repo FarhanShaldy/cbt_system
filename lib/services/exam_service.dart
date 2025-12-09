@@ -269,6 +269,7 @@ class ExamService {
             exams!inner(
               title,
               subjects!inner(name),
+              exam_types!inner(name),
               exam_type_id
             )
           ''')
@@ -284,6 +285,7 @@ class ExamService {
         if (result['exams'] != null) {
           flattenedResult['exam_title'] = result['exams']['title'];
           flattenedResult['subject_name'] = result['exams']['subjects']['name'];
+          flattenedResult['exam_type_name'] = result['exams']['exam_types']['name'];
         }
 
         flattenedResults.add(flattenedResult);
@@ -307,6 +309,21 @@ class ExamService {
       return List<Map<String, dynamic>>.from(response);
     } catch (e) {
       debugPrint('Error getting exam types: $e');
+      return [];
+    }
+  }
+
+  // Get all subjects
+  static Future<List<Map<String, dynamic>>> getSubjects() async {
+    try {
+      final response = await _supabase
+          .from('subjects')
+          .select('id, name')
+          .order('name');
+
+      return List<Map<String, dynamic>>.from(response);
+    } catch (e) {
+      debugPrint('Error getting subjects: $e');
       return [];
     }
   }
