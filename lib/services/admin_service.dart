@@ -189,9 +189,9 @@ class AdminService {
     try {
       List<Map<String, dynamic>> allActivities = [];
 
-      // 1. Get recent exams created by teachers
+      // 1. Get recent exams created by teachers - Use admin client to bypass RLS
       try {
-        final exams = await _supabase
+        final exams = await _adminClient
             .from('exams')
             .select('''
               id,

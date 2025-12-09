@@ -27,7 +27,10 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
-            onPressed: () => ref.read(adminProvider.notifier).refreshStatistics(),
+            onPressed: () {
+              ref.read(adminProvider.notifier).refreshStatistics();
+              ref.refresh(recentActivitiesProvider);
+            },
             tooltip: 'Refresh Data',
           ),
           IconButton(

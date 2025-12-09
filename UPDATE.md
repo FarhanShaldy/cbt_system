@@ -1,53 +1,111 @@
 # CBT SYSTEM - PROJECT UPDATE LOG
 
 ## 📅 SESSION DATE
-**Date**: 2025-11-18
-**Session Type**: Major Feature Implementation - Activity System & Management Enhancement
+**Date**: 2025-11-21
+**Session Type**: UI/UX Enhancement & Admin Exam Detail Implementation
 
 ---
 
 ## 🎯 SESSION OBJECTIVES
-- Implement comprehensive activity tracking system for admin & teacher dashboards
-- Create management screen enhancement with clickable navigation
-- Refactor service architecture for proper role separation
-- Implement proper timezone handling and time formatting
-- Add class management and detail views with CRUD operations
+- Implement comprehensive search and filter functionality for teacher exams screen
+- Create admin exam detail screen with enhanced statistics and monitoring capabilities
+- Add exam status management system with proper database constraints
+- Fix timezone handling and time display issues across exam interfaces
+- Enhance student exam session display with percentage and duration information
 
 ---
 
 ## ✅ ACCOMPLISHED TASKS
 
-### 1. **Advanced Activity System Implementation** 📊
-- ✅ **Admin Activity Dashboard (`AdminService.getSystemActivities()`)**
-  - Complete system-wide activities tracking
-  - Exam creation tracking (using updated_at for latest changes)
-  - Student exam sessions (starts & completions)
-  - User registration monitoring with role indicators
-  - Proper UTC timezone handling with time formatting
+### 1. **Teacher Exams Screen Enhancement** 🔍
+- ✅ **Search Functionality Implementation**
+  - Multi-field search covering exam title, subject name, class name, and exam type
+  - Real-time search filtering with debounced input handling
+  - Proper case-insensitive search across related tables
+  - Clean UI with search icon and clear functionality
 
-- ✅ **Teacher Activity Dashboard (`ExamService.getTeacherSystemActivities()`)**
-  - Student-focused activities only (exam starts & completions)
-  - Filtered for teacher relevance (no admin clutter)
-  - Score display using student_results.percentage field
-  - Clean separation from admin-specific functions
+- ✅ **Advanced Filter System**
+  - Subject-based filtering with alphabetical sorting
+  - Class-based filtering with alphabetical sorting
+  - Exam status filtering (Draft, Scheduled, Active, Inactive)
+  - Exam type filtering with alphabetical sorting
+  - Filter chips with interactive dropdown selection
+  - Consistent padding and visual design across all filters
 
-- ✅ **Time Formatting Enhancement**
-  - Created reusable `_formatTimeAgo()` helper function
-  - UTC parsing with proper local conversion
-  - Relative time display ("2 menit yang lalu", "1 jam yang lalu")
-  - Consistent across both admin and teacher dashboards
+- ✅ **Filter Order and UI Improvements**
+  - Reorganized filter order: Subject → Class → Exam Type → Status
+  - Consistent spacing and padding alignment
+  - Responsive design with proper overflow handling
+  - Visual feedback for active filters
 
-### 2. **Management Screen Enhancement** 🎛️
-- ✅ **Class Management System (`class_management_screen.dart`)**
-  - Clickable cards with navigation to detail views
-  - Edit/delete functionality for class management
-  - Proper GoRouter integration with role-based access
-  - Responsive card layout with student count display
+### 2. **Exam Status Management System** 📋
+- ✅ **Database Constraint Migration**
+  - Updated exams table status constraint to support 4 values: Draft, Scheduled, Active, Inactive
+  - Migration script execution: `migrate_exam_status_constraint.sql`
+  - Default status set to 'Draft' for new exams
+  - Proper validation and error handling for invalid status values
 
-- ✅ **Class Detail Screen (`class_detail_screen.dart`)**
-  - Complete class information display with edit capabilities
-  - Student list with user navigation integration
-  - CRUD operations (Create, Read, Update, Delete)
+- ✅ **Status Dropdown Implementation**
+  - Added status selection dropdown in exam creation screen
+  - Added status editing capability in exam edit screen
+  - Visual status information sections with color coding and descriptions
+  - Status-specific helper methods for consistent styling
+
+- ✅ **Student Dashboard Filtering**
+  - Updated student dashboard to only show Scheduled and Active exams
+  - Simplified exam availability logic using status instead of date comparison
+  - Improved performance by reducing complex date calculations
+
+### 3. **Admin Exam Detail Screen Creation** 📊
+- ✅ **Comprehensive Admin Interface**
+  - Created `admin/exam_detail_screen.dart` with enhanced admin features
+  - Complete exam information display with statistics dashboard
+  - Real-time exam session monitoring with student results
+  - Question bank management with inline editing capabilities
+
+- ✅ **Advanced Statistics Calculation**
+  - Completion rate calculation from student exam sessions
+  - Average percentage computation from student_results table
+  - Highest and lowest score tracking with proper error handling
+  - Real-time statistics updates with loading states
+
+- ✅ **Navigation Integration**
+  - Added admin exam detail route to `app_router.dart`
+  - Proper role-based access control and authentication
+  - Breadcrumb navigation and back button functionality
+  - Error handling for invalid exam IDs
+
+### 4. **Student Exam Session Enhancement** 👥
+- ✅ **Percentage Display Integration**
+  - Added student percentage and score display from student_results table
+  - FutureBuilder implementation for asynchronous data fetching
+  - Proper error handling for missing or invalid result data
+  - Visual formatting with percentage and point display
+
+- ✅ **Duration Tracking System**
+  - Implemented duration calculation using start_time and end_time from student_exam_sessions
+  - Added stopwatch icon for visual time indication
+  - Human-readable duration format (minutes or hours + minutes)
+  - Proper timezone handling for mixed UTC/WIB data sources
+
+- ✅ **Visual Improvements**
+  - Enhanced font sizes for better readability (12px → 14px)
+  - Consistent font weight (FontWeight.w600) across status, score, and duration
+  - Color-coded status indicators with proper contrast
+  - Icon integration for improved visual hierarchy
+
+### 5. **Timezone and Database Fixes** 🕐
+- ✅ **UTC to WIB Conversion**
+  - Fixed timezone display issues with +7 hour offset
+  - Added convertToWib parameter to _formatDateTime methods
+  - Different handling for UTC data (exams table) vs WIB data (student_exam_sessions table)
+  - Consistent time display across admin and teacher interfaces
+
+- ✅ **Database Column Corrections**
+  - Fixed access to student_results table using correct column names (score, percentage)
+  - Resolved field name mismatches (started_at vs start_time, submitted_at vs end_time)
+  - Proper case sensitivity handling for status comparisons (Completed vs completed)
+  - Debug logging implementation for troubleshooting data access issues
   - Comprehensive NULL handling and validation
   - Student-to-class relationship management
 
@@ -122,55 +180,115 @@
 - ✅ Database Schema (100%)
 - ✅ Security Features (100%)
 - ✅ Real-time Monitoring (100%)
-- ✅ Activity System (100%) - NEW
-- ✅ Management Screens (100%) - NEW
-- ✅ UI/UX Refinements (98%)
+- ✅ Activity System (100%)
+- ✅ Management Screens (100%)
+- ✅ Search & Filter System (100%) - NEW
+- ✅ Exam Status Management (100%) - NEW
+- ✅ Admin Exam Detail Interface (100%) - NEW
+- ✅ UI/UX Refinements (99%)
 - 🔄 Testing Suite (30%)
 - ⏳ Production Deployment (10%)
 
 ### Recent Major Implementations Completed
-1. **Advanced Activity Dashboard** - Real-time system activities with proper time formatting
-2. **Management Screen Enhancement** - Clickable cards with detail views for users & classes
-3. **Service Architecture Refactoring** - Clean separation of admin vs exam operations
-4. **Navigation System** - Complete GoRouter integration with role-based routing
-5. **Database Integration Fixes** - Proper column references and timezone handling
-6. **UI/UX Polish** - Color-coded activities, percentage scores, responsive layouts
+1. **Teacher Search & Filter Enhancement** - Comprehensive multi-field search with advanced filtering
+2. **Exam Status Management System** - Complete status workflow with database constraint updates
+3. **Admin Exam Detail Interface** - Enhanced statistics and real-time session monitoring
+4. **Timezone & Display Fixes** - Proper UTC/WIB conversion and time formatting
+5. **Student Session Enhancement** - Percentage display and duration tracking with visual improvements
+6. **Navigation Integration** - Role-based routing for admin exam details
 
 ---
 
+## 🔧 TECHNICAL IMPLEMENTATION
+
+### Core Files Modified
+- `lib/screens/teacher/exams_screen.dart` - Added comprehensive search and filter functionality
+- `lib/screens/teacher/exam_creation_screen.dart` - Added status dropdown and visual information
+- `lib/screens/teacher/exam_edit_screen.dart` - Added status editing capability
+- `lib/screens/student/student_dashboard_screen.dart` - Updated exam filtering logic
+- `lib/screens/admin/admin_exams_screen.dart` - Reference implementation for filter replication
+- `lib/screens/admin/exam_detail_screen.dart` - Complete new admin interface with statistics
+- `lib/app_router.dart` - Added admin exam detail route
+- `migrate_exam_status_constraint.sql` - Database constraint migration script
+
+### Database Schema Updates
+```sql
+-- Updated exams table constraint
+ALTER TABLE exams
+ADD CONSTRAINT exams_status_check
+CHECK (status IN ('Draft', 'Scheduled', 'Active', 'Inactive'));
+
+-- Updated default status
+ALTER TABLE exams ALTER COLUMN status SET DEFAULT 'Draft';
+```
+
+### Key Technical Patterns
+- **Search Implementation**: Multi-field JOIN queries with case-insensitive filtering
+- **Status Management**: Database constraint enforcement with UI validation
+- **Statistics Calculation**: Real-time aggregation from multiple related tables
+- **Duration Tracking**: Time difference calculation with proper timezone handling
+- **FutureBuilder Pattern**: Asynchronous data fetching for complex UI components
+
 ## 🔄 CURRENT MODIFIED FILES
 
-### `lib/services/admin_service.dart`
-- **Status**: Enhanced with comprehensive activity tracking
+### `lib/screens/teacher/exams_screen.dart`
+- **Status**: Enhanced with comprehensive search and filter system
 - **Key Changes**:
-  - Implemented `getSystemActivities()` for admin dashboard
-  - Added proper UTC timezone handling with `_formatTimeAgo()`
-  - Enhanced database queries with proper column references
-  - Removed teacher-specific functions for clean separation
+  - Added multi-field search covering title, subject, class, exam type
+  - Implemented advanced filter chips with dropdown selection
+  - Real-time filtering with proper debouncing
+  - Alphabetical sorting for all filter options
+  - Consistent UI design matching admin interface
 
-### `lib/services/exam_service.dart`
-- **Status**: Extended with teacher-focused activities
+### `lib/screens/teacher/exam_creation_screen.dart`
+- **Status**: Enhanced with exam status management
 - **Key Changes**:
-  - Added `getTeacherSystemActivities()` from admin service
-  - Student-only activity filtering (exam starts & completions)
-  - Score display using student_results.percentage field
-  - Enhanced `_formatTimeAgo()` with UTC conversion
+  - Added status dropdown with 4 options: Draft, Scheduled, Active, Inactive
+  - Implemented visual status information section with color coding
+  - Added status-specific helper methods for consistent styling
+  - Enhanced form validation and user guidance
 
-### `lib/screens/admin/admin_dashboard_screen.dart`
-- **Status**: Major UI enhancement
+### `lib/screens/teacher/exam_edit_screen.dart`
+- **Status**: Updated with status editing capability
 - **Key Changes**:
-  - Integrated new activity system with time formatting
-  - Color-coded activity icons (Blue: Start, Green: Completion)
-  - Enhanced subtitle display with detail + time combination
-  - Proper error handling for activity loading failures
+  - Added status dropdown matching creation screen functionality
+  - Integrated status loading and saving operations
+  - Maintained consistency with creation screen design
+  - Proper status validation and error handling
 
-### `lib/screens/admin/class_management_screen.dart`
-- **Status**: Complete enhancement with navigation
+### `lib/screens/student/student_dashboard_screen.dart`
+- **Status**: Updated with improved exam filtering
 - **Key Changes**:
-  - Implemented clickable cards with InkWell navigation
-  - Added route to class detail screen with dynamic IDs
-  - Removed redundant detail button (navigation through cards)
-  - Enhanced card layout with student count display
+  - Simplified upcoming exams logic to use status-based filtering
+  - Only show Scheduled and Active exams to students
+  - Removed complex date comparison logic
+  - Improved performance and user experience
+
+### `lib/screens/admin/exam_detail_screen.dart`
+- **Status**: NEW FILE - Complete admin interface implementation
+- **Key Changes**:
+  - Comprehensive exam information display with statistics
+  - Real-time student session monitoring with results
+  - Advanced statistics calculation (completion rate, average percentage, scores)
+  - Student session display with percentage, score, and duration
+  - Question bank management with inline editing capabilities
+  - Visual enhancements with icons and proper formatting
+
+### `lib/app_router.dart`
+- **Status**: Enhanced with admin exam detail routing
+- **Key Changes**:
+  - Added nested route for `/admin/exams/:examId`
+  - Proper role-based access control for admin only
+  - Error handling for invalid exam IDs
+  - Integration with existing admin navigation structure
+
+### `migrate_exam_status_constraint.sql`
+- **Status**: NEW FILE - Database migration script
+- **Key Changes**:
+  - Updated exams table status constraint for 4 status values
+  - Proper constraint dropping and recreation
+  - Test queries for validation
+  - Default status set to 'Draft'
 
 ### `lib/screens/admin/class_detail_screen.dart`
 - **Status**: NEW FILE - Complete CRUD implementation
@@ -191,16 +309,154 @@
 
 ---
 
+## 🐛 BUGS FIXED
+
+### 1. **Database Constraint Issues**
+- ✅ **PostgrestException for Scheduled Status**: Database constraint didn't include 'Scheduled' value
+  - **Fix**: Updated database constraint with `migrate_exam_status_constraint.sql`
+  - **Impact**: Teachers can now save exams with 'Scheduled' status without errors
+
+### 2. **Navigation and Routing Issues**
+- ✅ **GoRouter "No initial matches" Error**: Missing route definition for admin exam detail
+  - **Fix**: Added nested route `/admin/exams/:examId` in `app_router.dart`
+  - **Impact**: Admin can now access exam detail screens properly
+
+### 3. **Memory Leak Issues**
+- ✅ **setState() after dispose**: Search listener not properly removed
+  - **Fix**: Added `removeListener()` in dispose() and mounted checks
+  - **Impact**: Prevents memory leaks in admin screens
+
+### 4. **Database Column Access Issues**
+- ✅ **Wrong Column Names**: Using non-existent columns like 'users_1.username'
+  - **Fix**: Updated queries to use correct column names ('full_name')
+  - **Impact**: Student information displays correctly
+
+- ✅ **Score Column Access**: Trying to access 'score' in student_exam_sessions table
+  - **Fix**: Updated query to use student_results table for score data
+  - **Impact**: Statistics calculations work properly
+
+### 5. **Timezone Display Issues**
+- ✅ **+7 Hour Time Offset**: Student session data showing incorrect time
+  - **Fix**: Added convertToWib parameter to _formatDateTime methods
+  - **Impact**: Proper time display for mixed UTC/WIB data sources
+
+### 6. **Case Sensitivity Issues**
+- ✅ **Status Comparison**: 'completed' vs 'Completed' causing failed matches
+  - **Fix**: Updated status comparison to use correct case
+  - **Impact**: Completion rate calculations work correctly
+
+---
+
+## 💡 NEW FEATURES
+
+### 1. **Comprehensive Search System**
+- Multi-field search across exam-related data
+- Real-time filtering with debounced input
+- Case-insensitive search implementation
+- Advanced UI with search icon and clear functionality
+
+### 2. **Advanced Filter Framework**
+- Subject-based filtering with alphabetical sorting
+- Class-based filtering with student counts
+- Exam status filtering (Draft, Scheduled, Active, Inactive)
+- Exam type filtering with dynamic data loading
+- Interactive filter chips with dropdown selection
+
+### 3. **Admin Exam Statistics Dashboard**
+- Real-time completion rate tracking
+- Average percentage calculation from student results
+- Highest and lowest score monitoring
+- Visual statistics cards with color coding
+- Automatic statistics updates with loading states
+
+### 4. **Student Session Monitoring**
+- Live exam session tracking with status indicators
+- Percentage and score display from student_results
+- Duration calculation with stopwatch icons
+- Visual status indicators (Completed, In Progress, Not Started)
+- Real-time data fetching with FutureBuilder pattern
+
+### 5. **Enhanced Visual Interface**
+- Improved font sizes for better readability (12px → 14px)
+- Consistent font weight (FontWeight.w600) across elements
+- Color-coded status indicators with proper contrast
+- Icon integration for improved visual hierarchy
+- Responsive design with proper spacing
+
+---
+
 ## 💡 TECHNICAL ACHIEVEMENTS
 
-### Activity System Architecture
+### Search and Filter System Architecture
 ```dart
-// Admin comprehensive tracking
-static Future<List<Map<String, dynamic>>> getSystemActivities({int limit = 10}) async {
-  // Exam creation, sessions, results, user registrations
+// Multi-field search implementation
+void _onSearchChanged(String query) {
+  if (_debounceTimer?.isActive ?? false) _debounceTimer!.cancel();
+  _debounceTimer = Timer(const Duration(milliseconds: 500), () {
+    if (query.isEmpty) {
+      _loadExams(); // Show all when search is empty
+    } else {
+      _loadExams(); // Trigger search
+    }
+  });
+}
+
+// Advanced filtering with JOIN queries
+final examsQuery = _supabase
+    .from('exams')
+    .select('''
+      id, title, description, start_time, end_time, status, duration,
+      exam_types!inner(name),
+      subjects!inner(name),
+      classes!inner(name)
+    ''')
+    .or('title.ilike.%$search%,subjects.name.ilike.%$search%,classes.name.ilike.%$search%')
+    .in('status', _selectedStatus)
+    .in('subjects.id', _selectedSubjects)
+    .in('classes.id', _selectedClasses);
+```
+
+### Statistics Calculation Architecture
+```dart
+// Real-time statistics aggregation
+Future<void> _calculateStatistics() async {
+  // Completion rate
+  final completedSessions = sessions.where((s) => s['status'] == 'Completed').length;
+  final completionRate = totalSessions > 0 ? (completedSessions / totalSessions) * 100 : 0.0;
+
+  // Average percentage from student_results
+  final studentResultsResponse = await _supabase
+      .from('student_results')
+      .select('score, percentage')
+      .eq('exam_id', widget.examId);
+
+  final averagePercentage = studentResults.isEmpty ? 0.0 :
+      studentResults.map((r) => (r['percentage'] as num?)?.toDouble() ?? 0.0)
+                   .reduce((a, b) => a + b) / studentResults.length;
+}
+```
+
+### Duration Tracking System
+```dart
+// Time difference calculation with proper timezone handling
+String _calculateDuration(dynamic startTime, dynamic endTime) {
+  if (startTime == null || endTime == null) return 'Waktu tidak tersedia';
+
+  final start = DateTime.parse(startTime.toString());
+  final end = DateTime.parse(endTime.toString());
+  final duration = end.difference(start);
+
+  if (duration.inMinutes < 60) {
+    return '${duration.inMinutes} menit';
+  } else {
+    final hours = duration.inHours;
+    final minutes = duration.inMinutes % 60;
+    return '${hours}j ${minutes}m';
+  }
+}
   // UTC time formatting with relative display
   // Complete system-wide visibility
-}
+
 
 // Teacher-focused tracking
 static Future<List<Map<String, dynamic>>> getTeacherSystemActivities({int limit = 10}) async {
@@ -290,9 +546,9 @@ static String _formatTimeAgo(String dateTimeString) {
 
 ---
 
-**Last Updated**: 2025-11-18
-**Session Summary**: Major feature implementation including activity system, management enhancement, and service refactoring completed
-**Next Milestone**: Testing, validation, and production deployment preparation
+**Last Updated**: 2025-11-21
+**Session Summary**: Major UI/UX enhancement including search/filter system, exam status management, admin exam detail interface, timezone fixes, and student session enhancements
+**Next Milestone**: Comprehensive testing of new features and production deployment preparation
 
 ---
 

@@ -240,6 +240,11 @@ class _TeacherExamDetailScreenState extends ConsumerState<TeacherExamDetailScree
     return Scaffold(
       appBar: AppBar(
         title: const Text('Detail Ujian'),
+        leading: IconButton(
+          onPressed: () => context.go('/teacher/exams'),
+          icon: const Icon(Icons.arrow_back),
+          tooltip: 'Kembali',
+        ),
         actions: [
           IconButton(
             onPressed: () => context.go('/teacher/exams/${widget.examId}/edit'),

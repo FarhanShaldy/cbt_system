@@ -66,6 +66,11 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
     return Scaffold(
       appBar: AppBar(
         title: const Text('Detail Hasil'),
+        leading: IconButton(
+          onPressed: () => context.go('/student/results'),
+          icon: const Icon(Icons.arrow_back),
+          tooltip: 'Kembali',
+        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.share_outlined),

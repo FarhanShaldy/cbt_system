@@ -90,7 +90,7 @@ class _AdminExamDetailScreenState extends ConsumerState<AdminExamDetailScreen> {
 
       // Calculate exam statistics
       final totalSessions = sessionsResponse.length;
-      final completedSessions = sessionsResponse.where((s) => s['status'] == 'completed').length;
+      final completedSessions = sessionsResponse.where((s) => (s['status']?.toString().toLowerCase() ?? '') == 'completed').length;
 
       debugPrint('📊 [STATS_DEBUG] Total sessions: $totalSessions');
       debugPrint('📊 [STATS_DEBUG] Completed sessions: $completedSessions');
@@ -100,7 +100,7 @@ class _AdminExamDetailScreenState extends ConsumerState<AdminExamDetailScreen> {
       try {
         final studentResultsResponse = await _supabase
             .from('student_results')
-            .select('percentage, final_score')
+            .select('score, percentage')
             .eq('exam_id', widget.examId);
 
         studentResults = List<Map<String, dynamic>>.from(studentResultsResponse);
@@ -108,6 +108,7 @@ class _AdminExamDetailScreenState extends ConsumerState<AdminExamDetailScreen> {
 
         if (studentResults.isNotEmpty) {
           for (var result in studentResults) {
+            debugPrint('📊 [STATS_DEBUG] Student result data: $result');
             debugPrint('📊 [STATS_DEBUG] Student result - Percentage: ${result['percentage']}, Final Score: ${result['final_score']}');
           }
         }
@@ -619,48 +620,105 @@ class _AdminExamDetailScreenState extends ConsumerState<AdminExamDetailScreen> {
                 children: _examSessions.map((session) {
                   final studentName = session['users']?['full_name'] ?? 'Unknown';
                   final status = session['status'] ?? '';
-                  Color statusColor = status == 'completed'
+                  final studentId = session['student_id'] as String?;
+                  Color statusColor = status == 'Completed'
                       ? AppTheme.materialGreen
-                      : status == 'in_progress'
+                      : status == 'In Progress'
                           ? AppTheme.accentYellowOrange
                           : Colors.grey;
 
-                  return Card(
-                    margin: const EdgeInsets.only(bottom: AppTheme.spacingSm),
-                    child: ListTile(
-                      leading: CircleAvatar(
-                        backgroundColor: statusColor,
-                        child: Icon(
-                          status == 'completed' ? Icons.check :
-                          status == 'in_progress' ? Icons.play_arrow : Icons.hourglass_empty,
-                          color: AppTheme.pureWhite,
-                        ),
-                      ),
-                      title: Text(studentName),
-                      subtitle: const Text('Siswa'),
-                      trailing: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(
-                            _getExamStatus(status),
-                            style: TextStyle(
-                              color: statusColor,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 12,
+                  // Debug logging untuk memeriksa data
+                  debugPrint('🕒 [DURATION_DEBUG] Session data: ${session.keys.toList()}');
+                  debugPrint('🕒 [DURATION_DEBUG] start_time: ${session['start_time']}');
+                  debugPrint('🕒 [DURATION_DEBUG] end_time: ${session['end_time']}');
+                  debugPrint('🕒 [DURATION_DEBUG] status: ${session['status']}');
+
+                  return FutureBuilder<Map<String, dynamic>>(
+                    future: _getStudentResult(studentId),
+                    builder: (context, snapshot) {
+                      double? percentage = snapshot.data?['percentage'];
+                      int? score = snapshot.data?['score'];
+
+                      return Card(
+                        margin: const EdgeInsets.only(bottom: AppTheme.spacingSm),
+                        child: ListTile(
+                          leading: CircleAvatar(
+                            backgroundColor: statusColor,
+                            child: Icon(
+                              status == 'Completed' ? Icons.check :
+                              status == 'In Progress' ? Icons.play_arrow : Icons.hourglass_empty,
+                              color: AppTheme.pureWhite,
                             ),
                           ),
-                          if (session['end_time'] != null)
-                            Text(
-                              _formatDateTime(session['end_time'].toString(), convertToWib: false),
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                        ],
-                      ),
-                      onTap: () {
-                        // TODO: Navigate to student session details
-                      },
-                    ),
+                          title: Text(studentName),
+                          subtitle: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text('Siswa'),
+                              if (session['start_time'] != null)
+                                Text(
+                                  'Mulai: ${_formatDateTime(session['start_time'].toString(), convertToWib: false)}',
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                            ],
+                          ),
+                          trailing: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    _getExamStatus(status),
+                                    style: TextStyle(
+                                      color: statusColor,
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 14,
+                                    ),
+                                  ),
+                                  if (percentage != null && score != null) ...[
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      '(${percentage.toStringAsFixed(0)}%)',
+                                      style: const TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600,
+                                        color: Colors.green,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                              if (session['end_time'] != null) ...[
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.timer_outlined,
+                                      size: 16,
+                                      color: Colors.blue,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      _calculateDuration(session['start_time'], session['end_time']),
+                                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                        color: Colors.blue,
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ],
+                          ),
+                          onTap: () {
+                            // TODO: Navigate to student session details
+                          },
+                        ),
+                      );
+                    },
                   );
                 }).toList(),
               ),
@@ -705,5 +763,45 @@ class _AdminExamDetailScreenState extends ConsumerState<AdminExamDetailScreen> {
         ],
       ),
     );
+  }
+
+  // Method untuk mengambil hasil student berdasarkan student_id dan exam_id
+  Future<Map<String, dynamic>> _getStudentResult(String? studentId) async {
+    if (studentId == null) return {};
+
+    try {
+      final response = await _supabase
+          .from('student_results')
+          .select('score, percentage')
+          .eq('exam_id', widget.examId)
+          .eq('student_id', studentId)
+          .maybeSingle();
+
+      return response ?? {};
+    } catch (e) {
+      debugPrint('Error fetching student result: $e');
+      return {};
+    }
+  }
+
+  // Method untuk menghitung durasi pengerjaan
+  String _calculateDuration(dynamic startTime, dynamic endTime) {
+    if (startTime == null || endTime == null) return 'Waktu tidak tersedia';
+
+    try {
+      final start = DateTime.parse(startTime.toString());
+      final end = DateTime.parse(endTime.toString());
+      final duration = end.difference(start);
+
+      if (duration.inMinutes < 60) {
+        return '${duration.inMinutes} menit';
+      } else {
+        final hours = duration.inHours;
+        final minutes = duration.inMinutes % 60;
+        return '${hours}j ${minutes}m';
+      }
+    } catch (e) {
+      return 'Format waktu salah';
+    }
   }
 }

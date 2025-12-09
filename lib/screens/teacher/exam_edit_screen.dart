@@ -624,6 +624,11 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Edit Ujian'),
+        leading: IconButton(
+          onPressed: () => context.go('/teacher/exams'),
+          icon: const Icon(Icons.arrow_back),
+          tooltip: 'Kembali',
+        ),
         actions: [
           TextButton(
             onPressed: _isSaving ? null : _saveExam,
