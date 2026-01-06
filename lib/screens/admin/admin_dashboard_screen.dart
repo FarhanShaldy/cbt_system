@@ -189,13 +189,13 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                   AppTheme.accentYellowOrange,
                   () => context.go('/admin/exams'),
                 ),
-                _buildManagementCard(
-                  context,
-                  'Bank Soal',
-                  Icons.psychology,
-                  Colors.black,
-                  () => context.go('/admin/questions'),
-                ),
+                // _buildManagementCard(
+                //   context,
+                //   'Bank Soal',
+                //   Icons.psychology,
+                //   Colors.black,
+                //   () => context.go('/admin/questions'),
+                // ),
                 // _buildManagementCard(
                 //   context,
                 //   'Pengaturan',
