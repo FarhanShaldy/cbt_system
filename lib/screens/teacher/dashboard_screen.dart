@@ -75,6 +75,10 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
   Widget _buildBody() {
     final authProvider = ref.watch(authProviderProvider);
 
+    // Responsive design: Detect small screens
+    final Size screenSize = MediaQuery.of(context).size;
+    final bool isSmallScreen = screenSize.width < 400;
+
     if (_isLoading) {
       return const Center(
         child: CircularProgressIndicator(
@@ -92,16 +96,16 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
     }
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppTheme.spacingLg),
+      padding: EdgeInsets.all(isSmallScreen ? 12.0 : AppTheme.spacingLg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Welcome section
-          Card(
+          Card( 
             elevation: AppTheme.elevationSm,
             child: Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(AppTheme.spacingLg),
+              padding: EdgeInsets.all(isSmallScreen ? 16.0 : AppTheme.spacingLg),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(AppTheme.radiusMd),
                 gradient: LinearGradient(
@@ -120,6 +124,7 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
                     'Selamat Datang,',
                     style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                       color: AppTheme.pureWhite.withValues(alpha: 0.9),
+                      fontSize: isSmallScreen ? 14 : 16,
                     ),
                   ),
                   Text(
@@ -127,13 +132,15 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
                     style: Theme.of(context).textTheme.headlineLarge?.copyWith(
                       color: AppTheme.pureWhite,
                       fontWeight: FontWeight.bold,
+                      fontSize: isSmallScreen ? 20 : 24,
                     ),
                   ),
-                  const SizedBox(height: AppTheme.spacingSm),
+                  SizedBox(height: isSmallScreen ? 4 : AppTheme.spacingSm),
                   Text(
                     'Guru',
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: AppTheme.pureWhite.withValues(alpha: 0.8),
+                      fontSize: isSmallScreen ? 12 : 14,
                     ),
                   ),
                 ],
@@ -141,26 +148,26 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
             ),
           ),
 
-          const SizedBox(height: AppTheme.spacingLg),
+          SizedBox(height: isSmallScreen ? 12.0 : AppTheme.spacingLg),
 
           // Statistics overview
-          _buildStatisticsOverview(),
+          _buildStatisticsOverview(isSmallScreen),
 
-          const SizedBox(height: AppTheme.spacingLg),
+          SizedBox(height: isSmallScreen ? 12.0 : AppTheme.spacingLg),
 
           // Quick actions
-          _buildQuickActions(),
+          _buildQuickActions(isSmallScreen),
 
-          const SizedBox(height: AppTheme.spacingXl),
+          SizedBox(height: isSmallScreen ? 16.0 : AppTheme.spacingXl),
 
           // Recent activities
-          _buildRecentActivities(),
+          _buildRecentActivities(isSmallScreen),
         ],
       ),
     );
   }
 
-  Widget _buildStatisticsOverview() {
+  Widget _buildStatisticsOverview(bool isSmallScreen) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -169,34 +176,38 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
           style: Theme.of(context).textTheme.headlineMedium?.copyWith(
             color: AppTheme.navyDarkGray,
             fontWeight: FontWeight.w600,
+            fontSize: isSmallScreen ? 16 : 18,
           ),
         ),
-        const SizedBox(height: AppTheme.spacingMd),
+        SizedBox(height: isSmallScreen ? 8.0 : AppTheme.spacingMd),
         GridView.count(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           crossAxisCount: 2,
-          mainAxisSpacing: AppTheme.spacingMd,
-          crossAxisSpacing: AppTheme.spacingMd,
-          childAspectRatio: 1.6,
+          mainAxisSpacing: isSmallScreen ? 8.0 : AppTheme.spacingMd,
+          crossAxisSpacing: isSmallScreen ? 8.0 : AppTheme.spacingMd,
+          childAspectRatio: isSmallScreen ? 1.3 : 1.6,
           children: [
             _buildStatCard(
               'Total Ujian',
               '${_dashboardStats!['total_exams']}',
               Icons.quiz_outlined,
               AppTheme.primaryBlue,
+              isSmallScreen,
             ),
             _buildStatCard(
               'Siswa Aktif',
               '${_dashboardStats!['active_sessions']}',
               Icons.people_outline,
               AppTheme.materialGreen,
+              isSmallScreen,
             ),
             _buildStatCard(
               'Rata-rata Nilai',
               '${_dashboardStats!['overall_average_score']}',
               Icons.assessment_outlined,
               AppTheme.accentYellowOrange,
+              isSmallScreen,
             ),
             _buildStatCard(
               'Tingkat Kelulusan',
@@ -206,6 +217,7 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
                       double.tryParse(_dashboardStats!['completion_rate'].toString())! >= 70
                   ? AppTheme.materialGreen
                   : AppTheme.materialRed,
+              isSmallScreen,
             ),
           ],
         ),
@@ -213,35 +225,36 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
     );
   }
 
-  Widget _buildStatCard(String title, String value, IconData icon, Color color) {
+  Widget _buildStatCard(String title, String value, IconData icon, Color color, bool isSmallScreen) {
     return Card(
       elevation: AppTheme.elevationSm,
       child: Padding(
-        padding: const EdgeInsets.all(AppTheme.spacingSm),
+        padding: EdgeInsets.all(isSmallScreen ? 6.0 : AppTheme.spacingSm),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
               icon,
-              size: 28,
+              size: isSmallScreen ? 22 : 28,
               color: color,
             ),
-            const SizedBox(height: 4),
+            SizedBox(height: isSmallScreen ? 2 : 4),
             Text(
               value,
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                 color: color,
                 fontWeight: FontWeight.bold,
+                fontSize: isSmallScreen ? 18 : 20,
               ),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 2),
+            SizedBox(height: isSmallScreen ? 1 : 2),
             Text(
               title,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
-                fontSize: 11,
+                fontSize: isSmallScreen ? 9 : 11,
               ),
               textAlign: TextAlign.center,
               maxLines: 2,
@@ -253,7 +266,7 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
     );
   }
 
-  Widget _buildQuickActions() {
+  Widget _buildQuickActions(bool isSmallScreen) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -262,16 +275,17 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
           style: Theme.of(context).textTheme.headlineMedium?.copyWith(
             color: AppTheme.navyDarkGray,
             fontWeight: FontWeight.w600,
+            fontSize: isSmallScreen ? 16 : 18,
           ),
         ),
-        const SizedBox(height: AppTheme.spacingMd),
+        SizedBox(height: isSmallScreen ? 8.0 : AppTheme.spacingMd),
         GridView.count(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           crossAxisCount: 2,
-          mainAxisSpacing: AppTheme.spacingMd,
-          crossAxisSpacing: AppTheme.spacingMd,
-          childAspectRatio: 1.2,
+          mainAxisSpacing: isSmallScreen ? 8.0 : AppTheme.spacingMd,
+          crossAxisSpacing: isSmallScreen ? 8.0 : AppTheme.spacingMd,
+          childAspectRatio: isSmallScreen ? 1.0 : 1.2,
           children: [
             _buildQuickActionCard(
               context,
@@ -279,35 +293,39 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
               Icons.add_circle,
               AppTheme.primaryBlue,
               () => context.go('/teacher/exams/create'),
+              isSmallScreen,
             ),
-            _buildQuickActionCard(
-              context,
-              'Bank Soal',
-              Icons.quiz,
-              AppTheme.materialGreen,
-              () => context.go('/teacher/questions'),
-            ),
+            // _buildQuickActionCard(
+            //   context,
+            //   'Bank Soal',
+            //   Icons.quiz,
+            //   AppTheme.materialGreen,
+            //   () => context.go('/teacher/questions'),
+            //   isSmallScreen,
+            // ),
             _buildQuickActionCard(
               context,
               'Monitoring',
               Icons.monitor_heart,
               AppTheme.accentYellowOrange,
               () => context.go('/teacher/exams'),
+              isSmallScreen,
             ),
-            _buildQuickActionCard(
-              context,
-              'Hasil Ujian',
-              Icons.assessment,
-              AppTheme.navyDarkGray,
-              () => context.go('/teacher/results'),
-            ),
+              // _buildQuickActionCard(
+              //   context,
+              //   'Hasil Ujian',
+              //   Icons.assessment,
+              //   AppTheme.navyDarkGray,
+              //   () => context.go('/teacher/results'),
+              //   isSmallScreen,
+              // ),
           ],
         ),
       ],
     );
   }
 
-  Widget _buildRecentActivities() {
+  Widget _buildRecentActivities(bool isSmallScreen) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -316,40 +334,43 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
           style: Theme.of(context).textTheme.headlineMedium?.copyWith(
             color: AppTheme.navyDarkGray,
             fontWeight: FontWeight.w600,
+            fontSize: isSmallScreen ? 16 : 18,
           ),
         ),
-        const SizedBox(height: AppTheme.spacingMd),
+        SizedBox(height: isSmallScreen ? 8.0 : AppTheme.spacingMd),
         Card(
           elevation: AppTheme.elevationSm,
           child: _recentActivities.isEmpty
               ? Padding(
-                  padding: const EdgeInsets.all(AppTheme.spacingLg),
+                  padding: EdgeInsets.all(isSmallScreen ? 16.0 : AppTheme.spacingLg),
                   child: Column(
                     children: [
                       Icon(
                         Icons.history,
-                        size: 48,
+                        size: isSmallScreen ? 36 : 48,
                         color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
                       ),
-                      const SizedBox(height: AppTheme.spacingMd),
+                      SizedBox(height: isSmallScreen ? 12.0 : AppTheme.spacingMd),
                       Text(
                         'Belum Ada Aktivitas',
                         style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                           color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                          fontSize: isSmallScreen ? 14 : 16,
                         ),
                       ),
-                      const SizedBox(height: AppTheme.spacingSm),
+                      SizedBox(height: isSmallScreen ? 6.0 : AppTheme.spacingSm),
                       Text(
                         'Aktivitas siswa akan muncul di sini',
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+                          fontSize: isSmallScreen ? 12 : 14,
                         ),
                       ),
                     ],
                   ),
                 )
               : Padding(
-                  padding: const EdgeInsets.all(AppTheme.spacingLg),
+                  padding: EdgeInsets.all(isSmallScreen ? 12.0 : AppTheme.spacingLg),
                   child: Column(
                     children: _recentActivities.take(5).map((activity) {
                       return Column(
@@ -359,8 +380,9 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
                             '${activity['subtitle']} - ${activity['timeAgo']}',
                             _getActivityIcon(activity['type']),
                             _getActivityColor(activity['color']),
+                            isSmallScreen,
                           ),
-                          if (activity != _recentActivities.last) const Divider(),
+                          if (activity != _recentActivities.last) const Divider(height: 1),
                         ],
                       );
                     }).toList(),
@@ -369,9 +391,12 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
         ),
         if (_recentActivities.length > 5)
           Padding(
-            padding: const EdgeInsets.only(top: AppTheme.spacingMd),
+            padding: EdgeInsets.only(top: isSmallScreen ? 8.0 : AppTheme.spacingMd),
             child: TextButton(
               onPressed: () => context.go('/teacher/activities'),
+              style: TextButton.styleFrom(
+                textStyle: TextStyle(fontSize: isSmallScreen ? 12 : 14),
+              ),
               child: const Text('Lihat Semua Aktivitas'),
             ),
           ),
@@ -460,6 +485,7 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
     IconData icon,
     Color color,
     VoidCallback onTap,
+    bool isSmallScreen,
   ) {
     return Card(
       elevation: AppTheme.elevationSm,
@@ -467,23 +493,26 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppTheme.radiusMd),
         child: Padding(
-          padding: const EdgeInsets.all(AppTheme.spacingLg),
+          padding: EdgeInsets.all(isSmallScreen ? 12.0 : AppTheme.spacingLg),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(
                 icon,
-                size: 48,
+                size: isSmallScreen ? 36 : 48,
                 color: color,
               ),
-              const SizedBox(height: AppTheme.spacingSm),
+              SizedBox(height: isSmallScreen ? 6.0 : AppTheme.spacingSm),
               Text(
                 title,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: AppTheme.navyDarkGray,
                   fontWeight: FontWeight.w600,
+                  fontSize: isSmallScreen ? 12 : 14,
                 ),
                 textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ],
           ),
@@ -497,24 +526,36 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
     String subtitle,
     IconData icon,
     Color color,
+    bool isSmallScreen,
   ) {
     return ListTile(
+      contentPadding: EdgeInsets.symmetric(
+        horizontal: isSmallScreen ? 8.0 : 16.0,
+        vertical: isSmallScreen ? 4.0 : 8.0,
+      ),
       leading: Icon(
         icon,
         color: color,
+        size: isSmallScreen ? 18 : 24,
       ),
       title: Text(
         title,
-        style: const TextStyle(
+        style: TextStyle(
           fontWeight: FontWeight.w500,
           color: AppTheme.navyDarkGray,
+          fontSize: isSmallScreen ? 12 : 14,
         ),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
       ),
       subtitle: Text(
         subtitle,
         style: TextStyle(
           color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+          fontSize: isSmallScreen ? 10 : 12,
         ),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
       ),
     );
   }
@@ -534,10 +575,10 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
           icon: Icon(Icons.quiz_outlined),
           label: 'Ujian',
         ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.assessment_outlined),
-          label: 'Hasil',
-        ),
+        // BottomNavigationBarItem(
+        //   icon: Icon(Icons.assessment_outlined),
+        //   label: 'Hasil',
+        // ),
         BottomNavigationBarItem(
           icon: Icon(Icons.person_outline),
           label: 'Profile',
@@ -554,10 +595,7 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
       case 1: // Exams
         context.go('/teacher/exams');
         break;
-      case 2: // Results
-        context.go('/teacher/results');
-        break;
-      case 3: // Profile
+      case 2: // Profile (teacher hanya punya 3 tabs: 0,1,2)
         context.go('/teacher/profile');
         break;
     }

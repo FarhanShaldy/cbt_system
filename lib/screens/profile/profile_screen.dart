@@ -248,24 +248,26 @@ class ProfileScreen extends ConsumerWidget {
               break;
             case 2: // Role-specific third tab
               if (authProvider.isStudent) {
-                context.go('/student/results'); // Hasil
+                context.go('/student/results'); // Hasil for students
               } else if (authProvider.isTeacher) {
-                context.go('/teacher/results'); // Hasil for teachers
+                // Already on Profile screen - do nothing
               } else if (authProvider.isAdmin) {
                 context.go('/admin/classes'); // Classes for admins
               }
               break;
             case 3: // Role-specific fourth tab
               if (authProvider.isStudent) {
-                // Not used for students (only 3 tabs)
+                // Profile tab for students - already on Profile screen
               } else if (authProvider.isTeacher) {
                 // Not used for teachers (only 3 tabs)
               } else if (authProvider.isAdmin) {
                 context.go('/admin/exams'); // Exams for admins
               }
               break;
-            case 4: // Profile tab (always last)
-              // Already on this page
+            case 4: // Admin's fifth tab
+              if (authProvider.isAdmin) {
+                // Profile tab for admins - already on Profile screen
+              }
               break;
           }
         },
@@ -361,10 +363,6 @@ class ProfileScreen extends ConsumerWidget {
           label: 'Ujian',
         ),
         BottomNavigationBarItem(
-          icon: Icon(Icons.assessment_outlined),
-          label: 'Hasil',
-        ),
-        BottomNavigationBarItem(
           icon: Icon(Icons.person_outline),
           label: 'Profile',
         ),
@@ -398,11 +396,11 @@ class ProfileScreen extends ConsumerWidget {
       case UserRole.admin:
         return 4; // 5 tabs: 0,1,2,3,4
       case UserRole.teacher:
-        return 3; // 4 tabs: 0,1,2,3
+        return 2; // 3 tabs: 0,1,2 (Dashboard, Ujian, Profile)
       case UserRole.student:
         return 3; // 4 tabs: 0,1,2,3
       default:
-        return 3;
+        return 2;
     }
   }
 

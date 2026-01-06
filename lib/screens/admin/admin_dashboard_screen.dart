@@ -48,22 +48,42 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             // Welcome section
             Card(
               elevation: AppTheme.elevationSm,
-              child: Padding(
+              child: Container(
+                width: double.infinity,
                 padding: const EdgeInsets.all(AppTheme.spacingLg),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                  gradient: LinearGradient(
+                    colors: [
+                      AppTheme.primaryBlue,
+                      AppTheme.primaryBlue.withValues(alpha: 0.8),
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Selamat Datang, Administrator',
+                      'Selamat Datang,',
                       style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                        color: AppTheme.pureWhite.withValues(alpha: 0.9),
                       ),
                     ),
+                    const SizedBox(height: AppTheme.spacingSm),
                     Text(
                       authProvider.displayName,
                       style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                        color: AppTheme.primaryBlue,
+                        color: AppTheme.pureWhite,
                         fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: AppTheme.spacingSm),
+                    Text(
+                      'Administrator',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: AppTheme.pureWhite.withValues(alpha: 0.8),
                       ),
                     ),
                   ],

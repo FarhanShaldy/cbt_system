@@ -655,6 +655,10 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Responsive design: Detect small screens
+    final Size screenSize = MediaQuery.of(context).size;
+    final bool isSmallScreen = screenSize.width < 400;
+
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
@@ -675,22 +679,23 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
                 onPressed: () => _handleBackAction(context),
                 child: const Text('Batal'),
               ),
-            TextButton(
+            IconButton(
               onPressed: _createExam,
-              child: _isLoading
+              icon: _isLoading
                   ? const SizedBox(
                       width: 20,
                       height: 20,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Text('Buat Ujian'),
+                  : const Icon(Icons.check),
+              tooltip: 'Buat Ujian',
             ),
           ],
         ),
         body: Form(
           key: _formKey,
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppTheme.spacingLg),
+            padding: EdgeInsets.all(isSmallScreen ? 16.0 : AppTheme.spacingLg),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -733,7 +738,14 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
                     items: _subjects.map((subject) {
                       return DropdownMenuItem<String>(
                         value: subject['id'] as String,
-                        child: Text(subject['name']),
+                        child: SizedBox(
+                          width: 200, // Fixed width yang aman untuk 360px screen
+                          child: Text(
+                            subject['name'],
+                            overflow: TextOverflow.ellipsis,
+                            maxLines: 1,
+                          ),
+                        ),
                       );
                     }).toList(),
                     onChanged: (value) {
@@ -761,8 +773,13 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
                     items: _classes.map((cls) {
                       return DropdownMenuItem<String>(
                         value: cls['id'] as String,
-                        child: Text(
-                          '${cls['name']} (Kelas ${cls['grade_level']})',
+                        child: SizedBox(
+                          width: 200, // Fixed width yang aman untuk 360px screen
+                          child: Text(
+                            '${cls['name']} (Kelas ${cls['grade_level']})',
+                            overflow: TextOverflow.ellipsis,
+                            maxLines: 1,
+                          ),
                         ),
                       );
                     }).toList(),
@@ -788,8 +805,13 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
                     items: _examTypes.map((type) {
                       return DropdownMenuItem<String>(
                         value: type['id'] as String,
-                        child: Text(
-                          '${type['name']} (${type['duration_minutes']} menit)',
+                        child: SizedBox(
+                          width: 200, // Fixed width yang aman untuk 360px screen
+                          child: Text(
+                            '${type['name']} (${type['duration_minutes']} menit)',
+                            overflow: TextOverflow.ellipsis,
+                            maxLines: 1,
+                          ),
                         ),
                       );
                     }).toList(),
@@ -842,19 +864,47 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
                     items: const [
                       DropdownMenuItem<String>(
                         value: 'Draft',
-                        child: Text('Draft'),
+                        child: SizedBox(
+                          width: 200, // Fixed width yang aman untuk 360px screen
+                          child: Text(
+                            'Draft',
+                            overflow: TextOverflow.ellipsis,
+                            maxLines: 1,
+                          ),
+                        ),
                       ),
                       DropdownMenuItem<String>(
                         value: 'Scheduled',
-                        child: Text('Terjadwal'),
+                        child: SizedBox(
+                          width: 200, // Fixed width yang aman untuk 360px screen
+                          child: Text(
+                            'Terjadwal',
+                            overflow: TextOverflow.ellipsis,
+                            maxLines: 1,
+                          ),
+                        ),
                       ),
                       DropdownMenuItem<String>(
                         value: 'Active',
-                        child: Text('Aktif'),
+                        child: SizedBox(
+                          width: 200, // Fixed width yang aman untuk 360px screen
+                          child: Text(
+                            'Aktif',
+                            overflow: TextOverflow.ellipsis,
+                            maxLines: 1,
+                          ),
+                        ),
                       ),
                       DropdownMenuItem<String>(
                         value: 'Inactive',
-                        child: Text('Tidak Aktif'),
+                        child: SizedBox(
+                          width: 200, // Fixed width yang aman untuk 360px screen
+                          child: Text(
+                            'Tidak Aktif',
+                            overflow: TextOverflow.ellipsis,
+                            maxLines: 1,
+                          ),
+                        ),
                       ),
                     ],
                     onChanged: (value) {
@@ -1063,10 +1113,14 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
   }
 
   Widget _buildSection(String title, List<Widget> children) {
+    // Responsive padding untuk section card
+    final Size screenSize = MediaQuery.of(context).size;
+    final bool isSmallScreen = screenSize.width < 400;
+
     return Card(
       elevation: AppTheme.elevationSm,
       child: Padding(
-        padding: const EdgeInsets.all(AppTheme.spacingLg),
+        padding: EdgeInsets.all(isSmallScreen ? 12.0 : AppTheme.spacingLg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1075,9 +1129,10 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                 color: AppTheme.navyDarkGray,
                 fontWeight: FontWeight.w600,
+                fontSize: isSmallScreen ? 16 : 18,
               ),
             ),
-            const SizedBox(height: AppTheme.spacingMd),
+            SizedBox(height: isSmallScreen ? 8.0 : AppTheme.spacingMd),
             ...children,
           ],
         ),
@@ -1140,9 +1195,21 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
 
   String _formatDateTime(DateTime? dateTime) {
     if (dateTime == null) return 'Pilih waktu';
+
+    // Responsive format: Check screen size
+    final Size screenSize = MediaQuery.of(context).size;
+    final bool isSmallScreen = screenSize.width < 400;
+
     // Convert UTC to WIB for display
     DateTime wibTime = _convertUtcToWib(dateTime);
-    return '${wibTime.day.toString().padLeft(2, '0')}/${wibTime.month.toString().padLeft(2, '0')}/${wibTime.year} ${wibTime.hour.toString().padLeft(2, '0')}:${wibTime.minute.toString().padLeft(2, '0')} WIB';
+
+    if (isSmallScreen) {
+      // Compact format: "06/01 14:30" (9 chars)
+      return '${wibTime.day.toString().padLeft(2, '0')}/${wibTime.month.toString().padLeft(2, '0')} ${wibTime.hour.toString().padLeft(2, '0')}:${wibTime.minute.toString().padLeft(2, '0')}';
+    } else {
+      // Full format: "06/01/2026 14:30 WIB" (20 chars)
+      return '${wibTime.day.toString().padLeft(2, '0')}/${wibTime.month.toString().padLeft(2, '0')}/${wibTime.year} ${wibTime.hour.toString().padLeft(2, '0')}:${wibTime.minute.toString().padLeft(2, '0')} WIB';
+    }
   }
 
   // Convert UTC DateTime to WIB DateTime for display
@@ -1229,7 +1296,7 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
     if (!hasUnsavedChanges) {
       // No unsaved changes, navigate back immediately
       if (context.mounted) {
-        context.go('/teacher/dashboard');
+        context.go('/teacher/exams');
       }
       return;
     }
@@ -1259,7 +1326,7 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
     );
 
     if (shouldLeave == true && context.mounted) {
-      context.go('/teacher/dashboard');
+      context.go('/teacher/exams');
     }
   }
 

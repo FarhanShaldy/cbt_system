@@ -100,24 +100,28 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
       return _buildNotFoundState();
     }
 
+    // Responsive design: Detect small screens
+    final Size screenSize = MediaQuery.of(context).size;
+    final bool isSmallScreen = screenSize.width < 400;
+
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppTheme.spacingLg),
+      padding: EdgeInsets.all(isSmallScreen ? 12.0 : AppTheme.spacingLg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildScoreOverview(),
-          const SizedBox(height: AppTheme.spacingXl),
-          _buildExamDetails(),
-          const SizedBox(height: AppTheme.spacingXl),
-          _buildPerformanceAnalysis(),
-          const SizedBox(height: AppTheme.spacingXl),
-          _buildAnswerReview(),
+          _buildScoreOverview(isSmallScreen),
+          SizedBox(height: isSmallScreen ? 12.0 : AppTheme.spacingXl),
+          _buildExamDetails(isSmallScreen),
+          SizedBox(height: isSmallScreen ? 12.0 : AppTheme.spacingXl),
+          _buildPerformanceAnalysis(isSmallScreen),
+          SizedBox(height: isSmallScreen ? 12.0 : AppTheme.spacingXl),
+          _buildAnswerReview(isSmallScreen),
         ],
       ),
     );
   }
 
-  Widget _buildScoreOverview() {
+  Widget _buildScoreOverview(bool isSmallScreen) {
     final score = (_result!['score'] ?? 0).toDouble();
     final totalQuestions = (_result!['total_questions'] ?? 1).toDouble();
     final percentage = (_result!['percentage'] ?? 0).toDouble();
@@ -136,7 +140,7 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
       elevation: AppTheme.elevationMd,
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(AppTheme.spacingXl),
+        padding: EdgeInsets.all(isSmallScreen ? 16.0 : AppTheme.spacingXl),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(AppTheme.radiusMd),
           gradient: LinearGradient(
@@ -154,32 +158,14 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
               'Nilai Anda',
               style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                 color: AppTheme.navyDarkGray.withValues(alpha: 0.8),
+                fontSize: isSmallScreen ? 16 : 18,
               ),
             ),
-            // const SizedBox(height: AppTheme.spacingMd),
-            // Row(
-            //   mainAxisAlignment: MainAxisAlignment.center,
-            //   children: [
-            //     Text(
-            //       '${score.toStringAsFixed(1)}',
-            //       style: Theme.of(context).textTheme.displayLarge?.copyWith(
-            //         color: scoreColor,
-            //         fontWeight: FontWeight.bold,
-            //       ),
-            //     ),
-            //     Text(
-            //       '/${totalQuestions.toInt()}',
-            //       style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-            //         color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
-            //       ),
-            //     ),
-            //   ],
-            // ),
-            const SizedBox(height: AppTheme.spacingMd),
+            SizedBox(height: isSmallScreen ? 8.0 : AppTheme.spacingMd),
             Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppTheme.spacingLg,
-                vertical: AppTheme.spacingSm,
+              padding: EdgeInsets.symmetric(
+                horizontal: isSmallScreen ? 12.0 : AppTheme.spacingLg,
+                vertical: isSmallScreen ? 6.0 : AppTheme.spacingSm,
               ),
               decoration: BoxDecoration(
                 color: scoreColor,
@@ -190,6 +176,7 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                   color: AppTheme.pureWhite,
                   fontWeight: FontWeight.bold,
+                  fontSize: isSmallScreen ? 14 : 16,
                 ),
               ),
             ),
@@ -199,7 +186,7 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
     );
   }
 
-  Widget _buildExamDetails() {
+  Widget _buildExamDetails(bool isSmallScreen) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -208,36 +195,37 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
           style: Theme.of(context).textTheme.headlineMedium?.copyWith(
             color: AppTheme.navyDarkGray,
             fontWeight: FontWeight.w600,
+            fontSize: isSmallScreen ? 16 : 18,
           ),
         ),
-        const SizedBox(height: AppTheme.spacingMd),
+        SizedBox(height: isSmallScreen ? 8.0 : AppTheme.spacingMd),
         Card(
           elevation: AppTheme.elevationSm,
           child: Padding(
-            padding: const EdgeInsets.all(AppTheme.spacingLg),
+            padding: EdgeInsets.all(isSmallScreen ? 12.0 : AppTheme.spacingLg),
             child: Column(
               children: [
-                _buildDetailRow('Judul Ujian', _result!['exams']['title'] ?? 'Tidak Ada Judul'),
+                _buildDetailRow('Judul Ujian', _result!['exams']['title'] ?? 'Tidak Ada Judul', isSmallScreen),
                 const Divider(),
-                _buildDetailRow('Mata Pelajaran', _result!['exams']['subjects']['name'] ?? 'Tidak Ada Mata Pelajaran'),
+                _buildDetailRow('Mata Pelajaran', _result!['exams']['subjects']['name'] ?? 'Tidak Ada Mata Pelajaran', isSmallScreen),
                 const Divider(),
-                _buildDetailRow('Total Soal', '${_result!['total_questions'] ?? 0} soal'),
+                _buildDetailRow('Total Soal', '${_result!['total_questions'] ?? 0} soal', isSmallScreen),
                 const Divider(),
-                _buildDetailRow('Jawaban Benar', '${_result!['correct_answers'] ?? 0} soal'),
+                _buildDetailRow('Jawaban Benar', '${_result!['correct_answers'] ?? 0} soal', isSmallScreen),
                 const Divider(),
-                _buildDetailRow('Jawaban Salah', '${_result!['wrong_answers'] ?? 0} soal'),
+                _buildDetailRow('Jawaban Salah', '${_result!['wrong_answers'] ?? 0} soal', isSmallScreen),
                 const Divider(),
-                _buildDetailRow('Tidak Dijawab', '${_result!['unanswered_questions'] ?? 0} soal'),
+                _buildDetailRow('Tidak Dijawab', '${_result!['unanswered_questions'] ?? 0} soal', isSmallScreen),
                 const Divider(),
-                _buildDetailRow('Waktu Pengerjaan', '${_result!['time_taken_minutes'] ?? 0} menit'),
+                _buildDetailRow('Waktu Pengerjaan', '${_result!['time_taken_minutes'] ?? 0} menit', isSmallScreen),
                 const Divider(),
-                _buildDetailRow('Tanggal Selesai', _formatDate(_result!['completion_time'])),
+                _buildDetailRow('Tanggal Selesai', _formatDate(_result!['completion_time'], isSmallScreen), isSmallScreen),
                 const Divider(),
-                _buildDetailRow('Persentase', '${_result!['percentage']?.toStringAsFixed(1) ?? '0.0'}%'),
+                _buildDetailRow('Persentase', '${_result!['percentage']?.toStringAsFixed(1) ?? '0.0'}%', isSmallScreen),
                 const Divider(),
-                _buildDetailRow('Grade', '${_result!['grade'] ?? 'T'}'),
+                _buildDetailRow('Grade', '${_result!['grade'] ?? 'T'}', isSmallScreen),
                 const Divider(),
-                _buildDetailRow('Status Kelulusan', _result!['passed'] == true ? 'LULUS' : 'TIDAK LULUS'),
+                _buildDetailRow('Status Kelulusan', _result!['passed'] == true ? 'LULUS' : 'TIDAK LULUS', isSmallScreen),
               ],
             ),
           ),
@@ -246,23 +234,37 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
     );
   }
 
-  Widget _buildDetailRow(String label, String value) {
+  Widget _buildDetailRow(String label, String value, bool isSmallScreen) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppTheme.spacingSm),
+      padding: EdgeInsets.symmetric(vertical: isSmallScreen ? 4.0 : AppTheme.spacingSm),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            label,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+          // Label - Fixed flex agar tidak terlalu lebar
+          Expanded(
+            flex: 4, // 40% space untuk label
+            child: Text(
+              label,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                fontSize: isSmallScreen ? 11 : 14,
+              ),
             ),
           ),
-          const Spacer(),
-          Text(
-            value,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: AppTheme.navyDarkGray,
-              fontWeight: FontWeight.w500,
+          const Spacer(flex: 1), // 10% spacer
+          // Value - Lebih besar flex agar dominan di kanan
+          Expanded(
+            flex: 5, // 50% space untuk value
+            child: Text(
+              value,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: AppTheme.navyDarkGray,
+                fontWeight: FontWeight.w500,
+                fontSize: isSmallScreen ? 11 : 14,
+              ),
+              textAlign: TextAlign.right,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
         ],
@@ -270,7 +272,7 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
     );
   }
 
-  Widget _buildPerformanceAnalysis() {
+  Widget _buildPerformanceAnalysis(bool isSmallScreen) {
     final correct = _result!['correct_answers'] ?? 0;
     final wrong = _result!['wrong_answers'] ?? 0;
     final unanswered = _result!['unanswered_questions'] ?? 0;
@@ -285,13 +287,14 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
           style: Theme.of(context).textTheme.headlineMedium?.copyWith(
             color: AppTheme.navyDarkGray,
             fontWeight: FontWeight.w600,
+            fontSize: isSmallScreen ? 16 : 18,
           ),
         ),
-        const SizedBox(height: AppTheme.spacingMd),
+        SizedBox(height: isSmallScreen ? 8.0 : AppTheme.spacingMd),
         Card(
           elevation: AppTheme.elevationSm,
           child: Padding(
-            padding: const EdgeInsets.all(AppTheme.spacingLg),
+            padding: EdgeInsets.all(isSmallScreen ? 12.0 : AppTheme.spacingLg),
             child: Column(
               children: [
                 Row(
@@ -302,23 +305,25 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
                         correct.toString(),
                         Icons.check_circle,
                         AppTheme.materialGreen,
+                        isSmallScreen,
                       ),
                     ),
-                    const SizedBox(width: AppTheme.spacingMd),
+                    SizedBox(width: isSmallScreen ? 8.0 : AppTheme.spacingMd),
                     Expanded(
                       child: _buildPerformanceCard(
                         'Jawaban Salah',
                         wrong.toString(),
                         Icons.cancel,
                         AppTheme.materialRed,
+                        isSmallScreen,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: AppTheme.spacingMd),
+                SizedBox(height: isSmallScreen ? 8.0 : AppTheme.spacingMd),
                 Container(
                   width: double.infinity,
-                  height: 8,
+                  height: isSmallScreen ? 6 : 8,
                   decoration: BoxDecoration(
                     color: AppTheme.lightGray,
                     borderRadius: BorderRadius.circular(4),
@@ -335,12 +340,13 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
                     ),
                   ),
                 ),
-                const SizedBox(height: AppTheme.spacingSm),
+                SizedBox(height: isSmallScreen ? 4.0 : AppTheme.spacingSm),
                 Text(
                   'Tingkat Keberhasilan: ${percentage.toStringAsFixed(1)}%',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: AppTheme.navyDarkGray,
                     fontWeight: FontWeight.w500,
+                    fontSize: isSmallScreen ? 11 : 14,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -352,31 +358,33 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
     );
   }
 
-  Widget _buildPerformanceCard(String title, String value, IconData icon, Color color) {
+  Widget _buildPerformanceCard(String title, String value, IconData icon, Color color, bool isSmallScreen) {
     return Card(
       elevation: 0,
       child: Padding(
-        padding: const EdgeInsets.all(AppTheme.spacingMd),
+        padding: EdgeInsets.all(isSmallScreen ? 8.0 : AppTheme.spacingMd),
         child: Column(
           children: [
             Icon(
               icon,
-              size: 32,
+              size: isSmallScreen ? 24 : 32,
               color: color,
             ),
-            const SizedBox(height: AppTheme.spacingSm),
+            SizedBox(height: isSmallScreen ? 4.0 : AppTheme.spacingSm),
             Text(
               value,
               style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                 color: color,
                 fontWeight: FontWeight.bold,
+                fontSize: isSmallScreen ? 16 : 18,
               ),
             ),
-            const SizedBox(height: AppTheme.spacingXs),
+            SizedBox(height: isSmallScreen ? 2.0 : AppTheme.spacingXs),
             Text(
               title,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                fontSize: isSmallScreen ? 9 : 12,
               ),
               textAlign: TextAlign.center,
             ),
@@ -386,7 +394,7 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
     );
   }
 
-  Widget _buildAnswerReview() {
+  Widget _buildAnswerReview(bool isSmallScreen) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -395,29 +403,37 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
           style: Theme.of(context).textTheme.headlineMedium?.copyWith(
             color: AppTheme.navyDarkGray,
             fontWeight: FontWeight.w600,
+            fontSize: isSmallScreen ? 16 : 18,
           ),
         ),
-        const SizedBox(height: AppTheme.spacingMd),
+        SizedBox(height: isSmallScreen ? 8.0 : AppTheme.spacingMd),
         Card(
           elevation: AppTheme.elevationSm,
           child: Padding(
-            padding: const EdgeInsets.all(AppTheme.spacingLg),
+            padding: EdgeInsets.all(isSmallScreen ? 12.0 : AppTheme.spacingLg),
             child: Column(
               children: [
                 Text(
                   'Review lengkap jawaban akan tersedia setelah periode review ujian berakhir.',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                    fontSize: isSmallScreen ? 12 : 14,
                   ),
                   textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: AppTheme.spacingMd),
+                SizedBox(height: isSmallScreen ? 8.0 : AppTheme.spacingMd),
                 ElevatedButton.icon(
                   onPressed: () {
                     // TODO: Navigate to detailed answer review
                   },
                   icon: const Icon(Icons.visibility),
                   label: const Text('Lihat Review Lengkap'),
+                  style: ElevatedButton.styleFrom(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: isSmallScreen ? 12 : 16,
+                      vertical: isSmallScreen ? 6 : 8,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -510,13 +526,21 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
     );
   }
 
-  String _formatDate(String? dateString) {
+  String _formatDate(String? dateString, bool isSmallScreen) {
     if (dateString == null) return 'Tanggal tidak valid';
     try {
       final date = DateTime.parse(dateString);
       // Convert UTC to WIB for display
       DateTime wibTime = _convertUtcToWib(date);
-      return '${wibTime.day.toString().padLeft(2, '0')}/${wibTime.month.toString().padLeft(2, '0')}/${wibTime.year} ${wibTime.hour.toString().padLeft(2, '0')}:${wibTime.minute.toString().padLeft(2, '0')} WIB';
+
+      if (isSmallScreen) {
+        // Compact format dengan tahun 2 digit: "06/01/26 14:30" (12 chars)
+        final year2Digits = wibTime.year.toString().substring(2); // Ambil 2 digit terakhir
+        return '${wibTime.day.toString().padLeft(2, '0')}/${wibTime.month.toString().padLeft(2, '0')}/$year2Digits ${wibTime.hour.toString().padLeft(2, '0')}:${wibTime.minute.toString().padLeft(2, '0')}';
+      } else {
+        // Full format: "06/01/2026 14:30 WIB" (20 chars)
+        return '${wibTime.day.toString().padLeft(2, '0')}/${wibTime.month.toString().padLeft(2, '0')}/${wibTime.year} ${wibTime.hour.toString().padLeft(2, '0')}:${wibTime.minute.toString().padLeft(2, '0')} WIB';
+      }
     } catch (e) {
       return 'Tanggal tidak valid';
     }

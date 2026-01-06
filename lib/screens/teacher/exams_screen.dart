@@ -125,12 +125,19 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
     }
   }
 
-  String _formatDateTime(String? dateTimeStr) {
+  String _formatDateTime(String? dateTimeStr, bool isSmallScreen) {
     if (dateTimeStr == null) return 'N/A';
     final dateTime = DateTime.parse(dateTimeStr);
     // Convert UTC to WIB for display
     DateTime wibTime = _convertUtcToWib(dateTime);
-    return '${wibTime.day.toString().padLeft(2, '0')}/${wibTime.month.toString().padLeft(2, '0')}/${wibTime.year} ${wibTime.hour.toString().padLeft(2, '0')}:${wibTime.minute.toString().padLeft(2, '0')} WIB';
+
+    if (isSmallScreen) {
+      // Compact format: "06/01 14:30" (9 characters vs 18+)
+      return '${wibTime.day.toString().padLeft(2, '0')}/${wibTime.month.toString().padLeft(2, '0')} ${wibTime.hour.toString().padLeft(2, '0')}:${wibTime.minute.toString().padLeft(2, '0')}';
+    } else {
+      // Full format: "06/01/2026 14:30 WIB"
+      return '${wibTime.day.toString().padLeft(2, '0')}/${wibTime.month.toString().padLeft(2, '0')}/${wibTime.year} ${wibTime.hour.toString().padLeft(2, '0')}:${wibTime.minute.toString().padLeft(2, '0')} WIB';
+    }
   }
 
   // Convert UTC DateTime to WIB DateTime for display
@@ -615,7 +622,12 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
               itemCount: _filteredExams.length,
               itemBuilder: (context, index) {
                 final exam = _filteredExams[index];
-                return _buildExamCard(exam, index);
+
+                // Responsive design: Detect small screens
+                final Size screenSize = MediaQuery.of(context).size;
+                final bool isSmallScreen = screenSize.width < 400;
+
+                return _buildExamCard(exam, index, isSmallScreen);
               },
             ),
           ),
@@ -624,7 +636,7 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
     );
   }
 
-  Widget _buildExamCard(Map<String, dynamic> exam, int index) {
+  Widget _buildExamCard(Map<String, dynamic> exam, int index, bool isSmallScreen) {
     final subject = exam['subjects']?['name'] ?? 'N/A';
     final className = exam['classes']?['name'] ?? 'N/A';
     final gradeLevel = exam['classes']?['grade_level'] ?? '';
@@ -634,17 +646,18 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
     final statusColor = _getStatusColor(exam['status'] ?? 'Draft');
 
     return Card(
-      margin: const EdgeInsets.only(bottom: AppTheme.spacingMd),
+      margin: EdgeInsets.only(bottom: isSmallScreen ? 8.0 : AppTheme.spacingMd),
       elevation: AppTheme.elevationSm,
       child: InkWell(
         onTap: () {
           _navigateToDetails(exam);
         },
         child: Padding(
-          padding: const EdgeInsets.all(AppTheme.spacingMd),
+          padding: EdgeInsets.all(isSmallScreen ? 10.0 : AppTheme.spacingMd),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Row 1: Title + Status Badge
               Row(
                 children: [
                   Expanded(
@@ -652,11 +665,15 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
                       exam['title'] ?? 'Tanpa Judul',
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w600,
+                        fontSize: isSmallScreen ? 14 : 16,
                       ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
+                  SizedBox(width: isSmallScreen ? 6 : 8),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding: EdgeInsets.symmetric(horizontal: isSmallScreen ? 6 : 8, vertical: 4),
                     decoration: BoxDecoration(
                       color: statusColor.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(12),
@@ -666,97 +683,194 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
                       status,
                       style: TextStyle(
                         color: statusColor,
-                        fontSize: 12,
+                        fontSize: isSmallScreen ? 10 : 12,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: AppTheme.spacingSm),
+              SizedBox(height: isSmallScreen ? 6 : AppTheme.spacingSm),
+
+              // Description (if exists)
               if (exam['description'] != null && exam['description'].toString().isNotEmpty)
-                Text(
-                  exam['description'],
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                Padding(
+                  padding: EdgeInsets.only(bottom: isSmallScreen ? 6 : AppTheme.spacingSm),
+                  child: Text(
+                    exam['description'],
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                      fontSize: isSmallScreen ? 12 : 14,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                 ),
-              const SizedBox(height: AppTheme.spacingSm),
+
+              // Row 2: Subject + Class
               Row(
                 children: [
                   Icon(
                     Icons.book_outlined,
-                    size: 16,
+                    size: isSmallScreen ? 14 : 16,
                     color: AppTheme.navyDarkGray.withValues(alpha: 0.6),
                   ),
-                  const SizedBox(width: 4),
-                  Text(
-                    subject,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: AppTheme.navyDarkGray.withValues(alpha: 0.8),
+                  SizedBox(width: isSmallScreen ? 3 : 4),
+                  Flexible(
+                    child: Text(
+                      subject,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: AppTheme.navyDarkGray.withValues(alpha: 0.8),
+                        fontSize: isSmallScreen ? 10 : 12,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  const SizedBox(width: AppTheme.spacingMd),
+                  SizedBox(width: isSmallScreen ? 8 : AppTheme.spacingMd),
                   Icon(
                     Icons.people_outline,
-                    size: 16,
+                    size: isSmallScreen ? 14 : 16,
                     color: AppTheme.navyDarkGray.withValues(alpha: 0.6),
                   ),
-                  const SizedBox(width: 4),
-                  Text(
-                    '$className (Kelas $gradeLevel)',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: AppTheme.navyDarkGray.withValues(alpha: 0.8),
+                  SizedBox(width: isSmallScreen ? 3 : 4),
+                  Flexible(
+                    child: Text(
+                      '$className (Kelas $gradeLevel)',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: AppTheme.navyDarkGray.withValues(alpha: 0.8),
+                        fontSize: isSmallScreen ? 10 : 12,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: AppTheme.spacingSm),
-              Row(
-                children: [
-                  Icon(
-                    Icons.category_outlined,
-                    size: 16,
-                    color: AppTheme.navyDarkGray.withValues(alpha: 0.6),
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    examType,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: AppTheme.navyDarkGray.withValues(alpha: 0.8),
+              SizedBox(height: isSmallScreen ? 6 : AppTheme.spacingSm),
+
+              // Row 3: Exam Type + Question Count + Schedule (CRITICAL FIX)
+              isSmallScreen
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // First row: Exam type + Question count
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.category_outlined,
+                              size: 14,
+                              color: AppTheme.navyDarkGray.withValues(alpha: 0.6),
+                            ),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                examType,
+                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                  color: AppTheme.navyDarkGray.withValues(alpha: 0.8),
+                                  fontSize: 10,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Icon(
+                              Icons.help_outline,
+                              size: 14,
+                              color: AppTheme.navyDarkGray.withValues(alpha: 0.6),
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              '$questionCount soal',
+                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: AppTheme.navyDarkGray.withValues(alpha: 0.8),
+                                fontSize: 10,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        // Second row: Schedule only
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.schedule_outlined,
+                              size: 14,
+                              color: AppTheme.navyDarkGray.withValues(alpha: 0.6),
+                            ),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                _formatDateTime(exam['start_time'], isSmallScreen),
+                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                  color: AppTheme.navyDarkGray.withValues(alpha: 0.8),
+                                  fontSize: 10,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    )
+                  : Row(
+                      children: [
+                        Icon(
+                          Icons.category_outlined,
+                          size: 16,
+                          color: AppTheme.navyDarkGray.withValues(alpha: 0.6),
+                        ),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            examType,
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: AppTheme.navyDarkGray.withValues(alpha: 0.8),
+                              fontSize: 12,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: AppTheme.spacingMd),
+                        Icon(
+                          Icons.help_outline,
+                          size: 16,
+                          color: AppTheme.navyDarkGray.withValues(alpha: 0.6),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          '$questionCount soal',
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: AppTheme.navyDarkGray.withValues(alpha: 0.8),
+                            fontSize: 12,
+                          ),
+                        ),
+                        const Spacer(),
+                        Icon(
+                          Icons.schedule_outlined,
+                          size: 16,
+                          color: AppTheme.navyDarkGray.withValues(alpha: 0.6),
+                        ),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            _formatDateTime(exam['start_time'], isSmallScreen),
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: AppTheme.navyDarkGray.withValues(alpha: 0.8),
+                              fontSize: 12,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(width: AppTheme.spacingMd),
-                  Icon(
-                    Icons.help_outline,
-                    size: 16,
-                    color: AppTheme.navyDarkGray.withValues(alpha: 0.6),
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    '$questionCount soal',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: AppTheme.navyDarkGray.withValues(alpha: 0.8),
-                    ),
-                  ),
-                  const Spacer(),
-                  Icon(
-                    Icons.schedule_outlined,
-                    size: 16,
-                    color: AppTheme.navyDarkGray.withValues(alpha: 0.6),
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    _formatDateTime(exam['start_time']),
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: AppTheme.navyDarkGray.withValues(alpha: 0.8),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppTheme.spacingSm),
+              SizedBox(height: isSmallScreen ? 6 : AppTheme.spacingSm),
+
+              // Row 4: Action Buttons
               Row(
                 children: [
                   Expanded(
@@ -764,23 +878,23 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
                       onPressed: () {
                         _navigateToMonitor(exam);
                       },
-                      icon: const Icon(Icons.visibility, size: 16),
-                      label: const Text('Monitor'),
+                      icon: Icon(Icons.visibility, size: isSmallScreen ? 14 : 16),
+                      label: Text('Monitor', style: TextStyle(fontSize: isSmallScreen ? 11 : 14)),
                       style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        padding: EdgeInsets.symmetric(vertical: isSmallScreen ? 6 : 8),
                       ),
                     ),
                   ),
-                  const SizedBox(width: AppTheme.spacingSm),
+                  SizedBox(width: isSmallScreen ? 6 : AppTheme.spacingSm),
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: () {
                         _navigateToEdit(exam);
                       },
-                      icon: const Icon(Icons.edit, size: 16),
-                      label: const Text('Edit'),
+                      icon: Icon(Icons.edit, size: isSmallScreen ? 14 : 16),
+                      label: Text('Edit', style: TextStyle(fontSize: isSmallScreen ? 11 : 14)),
                       style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        padding: EdgeInsets.symmetric(vertical: isSmallScreen ? 6 : 8),
                       ),
                     ),
                   ),
@@ -823,10 +937,10 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
           icon: Icon(Icons.quiz_outlined),
           label: 'Ujian',
         ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.assessment_outlined),
-          label: 'Hasil',
-        ),
+        // BottomNavigationBarItem(
+        //   icon: Icon(Icons.assessment_outlined),
+        //   label: 'Hasil',
+        // ),
         BottomNavigationBarItem(
           icon: Icon(Icons.person_outline),
           label: 'Profile',
@@ -843,10 +957,7 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
       case 1: // Exams
         // Already on this page
         break;
-      case 2: // Results
-        context.go('/teacher/results');
-        break;
-      case 3: // Profile
+      case 2: // Profile (teacher hanya punya 3 tabs: 0,1,2)
         context.go('/teacher/profile');
         break;
     }
