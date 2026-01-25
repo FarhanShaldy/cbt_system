@@ -630,15 +630,16 @@ class _AdminExamEditScreenState extends ConsumerState<AdminExamEditScreen> {
           tooltip: 'Kembali',
         ),
         actions: [
-          TextButton(
+          IconButton(
             onPressed: _isSaving ? null : _saveExam,
-            child: _isSaving
+            icon: _isSaving
                 ? const SizedBox(
                     width: 20,
                     height: 20,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Text('Simpan'),
+                : const Icon(Icons.check),
+              tooltip: 'Simpan',
           ),
         ],
       ),

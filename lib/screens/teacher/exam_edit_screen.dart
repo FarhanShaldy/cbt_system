@@ -630,16 +630,27 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
           tooltip: 'Kembali',
         ),
         actions: [
-          TextButton(
-            onPressed: _isSaving ? null : _saveExam,
-            child: _isSaving
+          IconButton(
+              onPressed: _isSaving ? null : _saveExam,
+              icon: _isSaving
                 ? const SizedBox(
                     width: 20,
                     height: 20,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Text('Simpan'),
-          ),
+                  : const Icon(Icons.check),
+              tooltip: 'Simpan',
+            ),
+          // TextButton(
+          //   onPressed: _isSaving ? null : _saveExam,
+          //   child: _isSaving
+          //       ? const SizedBox(
+          //           width: 20,
+          //           height: 20,
+          //           child: CircularProgressIndicator(strokeWidth: 2),
+          //         )
+          //       : const Text('Simpan'),
+          // ),
         ],
       ),
       body: _buildBody(),

@@ -44,18 +44,68 @@ class ExamService {
             subjects(name),
             exam_types(name, duration_minutes)
           ''')
-          .eq('class_id', classId)
-          .order('start_time', ascending: true);
+          .eq('class_id', classId);
 
-      debugPrint('ExamService: Found ${response.length} exams');
-      debugPrint('ExamService: Response: $response');
+      debugPrint('ExamService: Found ${response.length} exams before sorting');
 
-      return List<Map<String, dynamic>>.from(response);
+      // Sort exams with priority: Ongoing (by title) > Completed (by end_time desc) > Upcoming (by start_time)
+      List<Map<String, dynamic>> sortedExams = _sortExamsByPriority(response);
+
+      debugPrint('ExamService: Sorted ${sortedExams.length} exams');
+
+      return sortedExams;
     } catch (e) {
       debugPrint('Error getting available exams: $e');
       // Return empty list instead of throwing exception to avoid crashing the UI
       return [];
     }
+  }
+
+  // Sort exams with priority: Ongoing > Completed > Upcoming
+  static List<Map<String, dynamic>> _sortExamsByPriority(List<dynamic> exams) {
+    final now = DateTime.now();
+
+    // Categorize exams
+    List<Map<String, dynamic>> ongoingExams = [];
+    List<Map<String, dynamic>> completedExams = [];
+    List<Map<String, dynamic>> upcomingExams = [];
+
+    for (var exam in exams) {
+      final startTime = DateTime.parse(exam['start_time']);
+      final endTime = DateTime.parse(exam['end_time']);
+
+      if (now.isAfter(startTime) && now.isBefore(endTime)) {
+        // Ongoing exams
+        ongoingExams.add(exam as Map<String, dynamic>);
+      } else if (now.isAfter(endTime)) {
+        // Completed exams
+        completedExams.add(exam as Map<String, dynamic>);
+      } else {
+        // Upcoming exams
+        upcomingExams.add(exam as Map<String, dynamic>);
+      }
+    }
+
+    // Sort ongoing exams by title (A-Z)
+    ongoingExams.sort((a, b) =>
+        (a['title'] as String).compareTo(b['title'] as String));
+
+    // Sort completed exams by end_time (newest first)
+    completedExams.sort((a, b) {
+      final aEndTime = DateTime.parse(a['end_time']);
+      final bEndTime = DateTime.parse(b['end_time']);
+      return bEndTime.compareTo(aEndTime); // Descending
+    });
+
+    // Sort upcoming exams by start_time (soonest first)
+    upcomingExams.sort((a, b) {
+      final aStartTime = DateTime.parse(a['start_time']);
+      final bStartTime = DateTime.parse(b['start_time']);
+      return aStartTime.compareTo(bStartTime); // Ascending
+    });
+
+    // Combine all lists with priority order
+    return [...ongoingExams, ...completedExams, ...upcomingExams];
   }
 
   // Get exam details with questions
