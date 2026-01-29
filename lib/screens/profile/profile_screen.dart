@@ -250,7 +250,13 @@ class ProfileScreen extends ConsumerWidget {
               if (authProvider.isStudent) {
                 context.go('/student/courses'); // Mata Pelajaran for students
               } else if (authProvider.isTeacher) {
-                // Already on Profile screen - do nothing
+                // Already on Profile screen - provide feedback
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Anda sudah di halaman Profile'),
+                    duration: Duration(seconds: 1),
+                  ),
+                );
               } else if (authProvider.isAdmin) {
                 context.go('/admin/classes'); // Classes for admins
               }
