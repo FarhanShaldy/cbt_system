@@ -10,6 +10,8 @@ import 'screens/student/exam_result_screen.dart';
 import 'screens/student/student_dashboard_screen.dart';
 import 'screens/student/student_results_screen.dart';
 import 'screens/student/student_result_detail_screen.dart';
+import 'screens/student/student_course_screen.dart';
+import 'screens/student/student_subject_detail_screen.dart';
 import 'screens/teacher/dashboard_screen.dart';
 import 'screens/teacher/exam_creation_screen.dart';
 import 'screens/teacher/exams_screen.dart';
@@ -183,6 +185,21 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: 'profile',
             name: 'student_profile',
             builder: (context, state) => const ProfileScreen(),
+          ),
+          GoRoute(
+            path: 'courses',
+            name: 'student_courses',
+            builder: (context, state) => const StudentCourseScreen(),
+            routes: [
+              GoRoute(
+                path: ':subjectId',
+                name: 'student_subject_detail',
+                builder: (context, state) {
+                  final subjectId = state.pathParameters['subjectId']!;
+                  return StudentSubjectDetailScreen(subjectId: subjectId);
+                },
+              ),
+            ],
           ),
         ],
       ),
