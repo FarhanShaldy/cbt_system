@@ -692,7 +692,7 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
 
   Widget _buildBottomNavigationBar() {
     return BottomNavigationBar(
-      currentIndex: 1, // Exams tab (Dashboard=0, Exams=1, Results=2, Profile=3)
+      currentIndex: 1, // Exams tab (Dashboard=0, Ujian=1, Mata Pelajaran=2, Hasil=3, Profile=4)
       onTap: (index) {
         switch (index) {
           case 0: // Dashboard
@@ -701,10 +701,13 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
           case 1: // Exams
             // Already on this page
             break;
-          case 2: // Results
+          case 2: // Courses
+            context.go('/student/courses');
+            break;
+          case 3: // Results
             context.go('/student/results');
             break;
-          case 3: // Profile
+          case 4: // Profile
             context.go('/student/profile');
             break;
         }
@@ -717,6 +720,10 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
         BottomNavigationBarItem(
           icon: Icon(Icons.quiz_outlined),
           label: 'Ujian',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.menu_book),
+          label: 'Mata Pelajaran',
         ),
         BottomNavigationBarItem(
           icon: Icon(Icons.assessment_outlined),

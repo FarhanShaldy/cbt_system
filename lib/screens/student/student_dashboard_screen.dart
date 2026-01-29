@@ -794,10 +794,13 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
           case 1: // Exams
             context.go('/student/exams');
             break;
-          case 2: // Results
+          case 2: // Courses
+            context.go('/student/courses');
+            break;
+          case 3: // Results
             context.go('/student/results');
             break;
-          case 3: // Profile
+          case 4: // Profile
             context.go('/student/profile');
             break;
         }
@@ -810,6 +813,10 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
         BottomNavigationBarItem(
           icon: Icon(Icons.quiz_outlined),
           label: 'Ujian',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.menu_book),
+          label: 'Mata Pelajaran',
         ),
         BottomNavigationBarItem(
           icon: Icon(Icons.assessment_outlined),

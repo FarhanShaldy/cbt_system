@@ -599,7 +599,7 @@ Widget _buildErrorState() {
 
   Widget _buildBottomNavigationBar() {
     return BottomNavigationBar(
-      currentIndex: 2,
+      currentIndex: 3, // Results tab (Dashboard=0, Ujian=1, Mata Pelajaran=2, Hasil=3, Profile=4)
       onTap: (index) {
         switch (index) {
           case 0: // Dashboard
@@ -608,10 +608,13 @@ Widget _buildErrorState() {
           case 1: // Exams
             context.go('/student/exams');
             break;
-          case 2: // Results
+          case 2: // Courses
+            context.go('/student/courses');
+            break;
+          case 3: // Results
             // Already on this page
             break;
-          case 3: // Profile
+          case 4: // Profile
             context.go('/student/profile');
             break;
         }
@@ -624,6 +627,10 @@ Widget _buildErrorState() {
         BottomNavigationBarItem(
           icon: Icon(Icons.quiz_outlined),
           label: 'Ujian',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.menu_book),
+          label: 'Mata Pelajaran',
         ),
         BottomNavigationBarItem(
           icon: Icon(Icons.assessment_outlined),

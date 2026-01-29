@@ -248,7 +248,7 @@ class ProfileScreen extends ConsumerWidget {
               break;
             case 2: // Role-specific third tab
               if (authProvider.isStudent) {
-                context.go('/student/results'); // Hasil for students
+                context.go('/student/courses'); // Mata Pelajaran for students
               } else if (authProvider.isTeacher) {
                 // Already on Profile screen - do nothing
               } else if (authProvider.isAdmin) {
@@ -257,15 +257,17 @@ class ProfileScreen extends ConsumerWidget {
               break;
             case 3: // Role-specific fourth tab
               if (authProvider.isStudent) {
-                // Profile tab for students - already on Profile screen
+                context.go('/student/results'); // Hasil for students
               } else if (authProvider.isTeacher) {
                 // Not used for teachers (only 3 tabs)
               } else if (authProvider.isAdmin) {
                 context.go('/admin/exams'); // Exams for admins
               }
               break;
-            case 4: // Admin's fifth tab
-              if (authProvider.isAdmin) {
+            case 4: // Fifth tab (Profile for students and admins)
+              if (authProvider.isStudent) {
+                // Profile tab for students - already on Profile screen
+              } else if (authProvider.isAdmin) {
                 // Profile tab for admins - already on Profile screen
               }
               break;
@@ -368,7 +370,7 @@ class ProfileScreen extends ConsumerWidget {
         ),
       ];
     } else {
-      // Student - updated to include Dashboard
+      // Student - 5 tabs: Dashboard, Ujian, Mata Pelajaran, Hasil, Profile
       return const [
         BottomNavigationBarItem(
           icon: Icon(Icons.dashboard_outlined),
@@ -377,6 +379,10 @@ class ProfileScreen extends ConsumerWidget {
         BottomNavigationBarItem(
           icon: Icon(Icons.quiz_outlined),
           label: 'Ujian',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.menu_book),
+          label: 'Mata Pelajaran',
         ),
         BottomNavigationBarItem(
           icon: Icon(Icons.assessment_outlined),
@@ -398,7 +404,7 @@ class ProfileScreen extends ConsumerWidget {
       case UserRole.teacher:
         return 2; // 3 tabs: 0,1,2 (Dashboard, Ujian, Profile)
       case UserRole.student:
-        return 3; // 4 tabs: 0,1,2,3
+        return 4; // 5 tabs: 0,1,2,3,4 (Dashboard, Ujian, Mata Pelajaran, Hasil, Profile)
       default:
         return 2;
     }
