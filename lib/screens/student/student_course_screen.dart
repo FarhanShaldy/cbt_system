@@ -33,16 +33,20 @@ class _StudentCourseScreenState extends ConsumerState<StudentCourseScreen> {
       final subjects = await ExamService.getSubjects();
       debugPrint('✅ [COURSES] Loaded ${subjects.length} subjects');
 
-      setState(() {
-        _subjects = subjects;
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _subjects = subjects;
+          _isLoading = false;
+        });
+      }
     } catch (e) {
       debugPrint('❌ [COURSES] Error loading subjects: $e');
-      setState(() {
-        _errorMessage = e.toString();
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _errorMessage = e.toString();
+          _isLoading = false;
+        });
+      }
     }
   }
 
