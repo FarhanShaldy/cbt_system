@@ -877,7 +877,7 @@ class ExamService {
       return exams;
     } catch (e) {
       debugPrint('❌ [COURSES] Error loading exams by subject: $e');
-      rethrow;
+      return [];
     }
   }
 }
