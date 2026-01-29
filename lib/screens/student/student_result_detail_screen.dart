@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../services/exam_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/responsive_layout_wrapper.dart';
 
 class StudentResultDetailScreen extends ConsumerStatefulWidget {
   final String resultId;
@@ -63,7 +64,8 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    // Mobile layout
+    final mobileLayout = Scaffold(
       appBar: AppBar(
         title: const Text('Detail Hasil'),
         leading: IconButton(
@@ -97,6 +99,48 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
         ],
       ),
       body: _buildBody(),
+    );
+
+    // Web layout (same as mobile, just wrapped for responsive layout)
+    final webLayout = Scaffold(
+      appBar: AppBar(
+        title: const Text('Detail Hasil'),
+        leading: IconButton(
+          onPressed: () {
+            // Navigate back to the subject detail page for this exam
+            try {
+              if (_result != null &&
+                  _result!['exams'] != null &&
+                  _result!['exams']['subject_id'] != null) {
+                final subjectId = _result!['exams']['subject_id'].toString();
+                debugPrint('📚 Navigating back to subject: $subjectId');
+                context.go('/student/courses/$subjectId');
+                return;
+              }
+            } catch (e) {
+              debugPrint('⚠️ Error getting subject_id: $e');
+            }
+            // Fallback to results page if result data not available
+            debugPrint('⚠️ Result data not available, navigating to results');
+            context.go('/student/results');
+          },
+          icon: const Icon(Icons.arrow_back),
+          tooltip: 'Kembali',
+        ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.share_outlined),
+            onPressed: _shareResult,
+            tooltip: 'Bagikan',
+          ),
+        ],
+      ),
+      body: _buildBody(),
+    );
+
+    return ResponsiveLayoutWrapper(
+      mobileChild: mobileLayout,
+      webChild: webLayout,
     );
   }
 

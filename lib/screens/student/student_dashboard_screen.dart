@@ -5,6 +5,7 @@ import '../../providers/auth_provider.dart';
 import '../../services/auth_service.dart';
 import '../../services/exam_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/responsive_layout_wrapper.dart';
 
 class StudentDashboardScreen extends ConsumerStatefulWidget {
   const StudentDashboardScreen({super.key});
@@ -72,7 +73,8 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    // Mobile layout with bottom navigation
+    final mobileLayout = Scaffold(
       appBar: AppBar(
         title: const Text('Dashboard Siswa'),
         actions: [
@@ -95,6 +97,36 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
         child: _buildBody(),
       ),
       bottomNavigationBar: _buildBottomNavigationBar(),
+    );
+
+    // Web layout without bottom navigation (sidebar handles navigation)
+    final webLayout = Scaffold(
+      appBar: AppBar(
+        title: const Text('Dashboard Siswa'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.notifications_outlined),
+            onPressed: () {
+              // TODO: Implement notifications
+            },
+            tooltip: 'Notifikasi',
+          ),
+          IconButton(
+            icon: const Icon(Icons.person_outline),
+            onPressed: () => context.go('/student/profile'),
+            tooltip: 'Profile',
+          ),
+        ],
+      ),
+      body: RefreshIndicator(
+        onRefresh: _loadDashboardData,
+        child: _buildBody(),
+      ),
+    );
+
+    return ResponsiveLayoutWrapper(
+      mobileChild: mobileLayout,
+      webChild: webLayout,
     );
   }
 

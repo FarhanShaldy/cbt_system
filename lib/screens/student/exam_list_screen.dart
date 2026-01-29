@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/exam_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/responsive_layout_wrapper.dart';
 
 class ExamListScreen extends ConsumerStatefulWidget {
   const ExamListScreen({super.key});
@@ -129,7 +130,8 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    // Mobile layout with bottom navigation
+    final mobileLayout = Scaffold(
       appBar: AppBar(
         title: const Text('Daftar Ujian'),
         actions: [
@@ -150,6 +152,34 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
         child: _buildBody(),
       ),
       bottomNavigationBar: _buildBottomNavigationBar(),
+    );
+
+    // Web layout without bottom navigation (sidebar handles navigation)
+    final webLayout = Scaffold(
+      appBar: AppBar(
+        title: const Text('Daftar Ujian'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: _refreshExams,
+            tooltip: 'Refresh',
+          ),
+          IconButton(
+            icon: const Icon(Icons.person_outline),
+            onPressed: () => context.go('/student/profile'),
+            tooltip: 'Profile',
+          ),
+        ],
+      ),
+      body: RefreshIndicator(
+        onRefresh: _refreshExams,
+        child: _buildBody(),
+      ),
+    );
+
+    return ResponsiveLayoutWrapper(
+      mobileChild: mobileLayout,
+      webChild: webLayout,
     );
   }
 
