@@ -104,8 +104,13 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
       // Update session saat student masuk halaman ujian
       _updateSessionOnPageEnter();
 
-      // Navigate to first unanswered question
-      _navigateToFirstUnanswered();
+      // Navigate to first unanswered question AFTER widget tree is built
+      // This prevents "PageController is not attached to a PageView" error
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _navigateToFirstUnanswered();
+        }
+      });
     } catch (e) {
       setState(() {
         _isLoading = false;
