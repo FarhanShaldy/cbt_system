@@ -1,0 +1,251 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../services/exam_service.dart';
+import '../../theme/app_theme.dart';
+
+class StudentCourseScreen extends ConsumerStatefulWidget {
+  const StudentCourseScreen({super.key});
+
+  @override
+  ConsumerState<StudentCourseScreen> createState() => _StudentCourseScreenState();
+}
+
+class _StudentCourseScreenState extends ConsumerState<StudentCourseScreen> {
+  List<Map<String, dynamic>> _subjects = [];
+  bool _isLoading = true;
+  String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSubjects();
+  }
+
+  Future<void> _loadSubjects() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      debugPrint('📚 [COURSES] Loading subjects...');
+      final subjects = await ExamService.getSubjects();
+      debugPrint('✅ [COURSES] Loaded ${subjects.length} subjects');
+
+      setState(() {
+        _subjects = subjects;
+        _isLoading = false;
+      });
+    } catch (e) {
+      debugPrint('❌ [COURSES] Error loading subjects: $e');
+      setState(() {
+        _errorMessage = e.toString();
+        _isLoading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Mata Pelajaran'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.person_outline),
+            onPressed: () => context.go('/student/profile'),
+            tooltip: 'Profile',
+          ),
+        ],
+      ),
+      body: RefreshIndicator(
+        onRefresh: _loadSubjects,
+        child: _buildBody(),
+      ),
+      bottomNavigationBar: _buildBottomNavigationBar(),
+    );
+  }
+
+  Widget _buildBody() {
+    if (_isLoading) {
+      return const Center(
+        child: CircularProgressIndicator(
+          valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryBlue),
+        ),
+      );
+    }
+
+    if (_errorMessage != null) {
+      return _buildErrorState();
+    }
+
+    if (_subjects.isEmpty) {
+      return _buildEmptyState();
+    }
+
+    return _buildSubjectsGrid();
+  }
+
+  Widget _buildSubjectsGrid() {
+    return Padding(
+      padding: const EdgeInsets.all(AppTheme.spacingMd),
+      child: GridView.builder(
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          crossAxisSpacing: AppTheme.spacingMd,
+          mainAxisSpacing: AppTheme.spacingMd,
+          childAspectRatio: 1.0,
+        ),
+        itemCount: _subjects.length,
+        itemBuilder: (context, index) {
+          final subject = _subjects[index];
+          return _buildSubjectCard(subject);
+        },
+      ),
+    );
+  }
+
+  Widget _buildSubjectCard(Map<String, dynamic> subject) {
+    return Card(
+      elevation: AppTheme.elevationSm,
+      child: InkWell(
+        onTap: () {
+          final subjectId = subject['id'];
+          debugPrint('📚 [COURSES] Tapped subject: $subjectId');
+          context.go('/student/courses/$subjectId');
+        },
+        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+        child: Container(
+          padding: const EdgeInsets.all(AppTheme.spacingLg),
+          child: Center(
+            child: Text(
+              subject['name'] ?? 'Tanpa Nama',
+              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                color: AppTheme.navyDarkGray,
+                fontWeight: FontWeight.w600,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(AppTheme.spacingLg),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.menu_book_outlined,
+              size: 64,
+              color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+            ),
+            const SizedBox(height: AppTheme.spacingMd),
+            Text(
+              'Belum Ada Mata Pelajaran',
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+              ),
+            ),
+            const SizedBox(height: AppTheme.spacingSm),
+            Text(
+              'Silakan hubungi administrator',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildErrorState() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(AppTheme.spacingLg),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.error_outline,
+              size: 64,
+              color: AppTheme.materialRed,
+            ),
+            const SizedBox(height: AppTheme.spacingMd),
+            Text(
+              'Terjadi Kesalahan',
+              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                color: AppTheme.materialRed,
+              ),
+            ),
+            const SizedBox(height: AppTheme.spacingSm),
+            Text(
+              _errorMessage!,
+              style: Theme.of(context).textTheme.bodyMedium,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: AppTheme.spacingLg),
+            ElevatedButton.icon(
+              onPressed: _loadSubjects,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Coba Lagi'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBottomNavigationBar() {
+    return BottomNavigationBar(
+      currentIndex: 2, // Courses tab
+      onTap: (index) {
+        switch (index) {
+          case 0:
+            context.go('/student/dashboard');
+            break;
+          case 1:
+            context.go('/student/exams');
+            break;
+          case 2:
+            // Already on this page
+            break;
+          case 3:
+            context.go('/student/results');
+            break;
+          case 4:
+            context.go('/student/profile');
+            break;
+        }
+      },
+      items: const [
+        BottomNavigationBarItem(
+          icon: Icon(Icons.dashboard_outlined),
+          label: 'Dashboard',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.quiz_outlined),
+          label: 'Ujian',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.menu_book),
+          label: 'Mata Pelajaran',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.assessment_outlined),
+          label: 'Hasil',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.person_outline),
+          label: 'Profile',
+        ),
+      ],
+    );
+  }
+}
