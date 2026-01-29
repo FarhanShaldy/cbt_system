@@ -120,8 +120,8 @@ class _StudentCourseScreenState extends ConsumerState<StudentCourseScreen> {
     return Padding(
       padding: const EdgeInsets.all(AppTheme.spacingMd),
       child: GridView.builder(
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: _getCrossAxisCount(context),
           crossAxisSpacing: AppTheme.spacingMd,
           mainAxisSpacing: AppTheme.spacingMd,
           childAspectRatio: 1.0,
@@ -133,6 +133,14 @@ class _StudentCourseScreenState extends ConsumerState<StudentCourseScreen> {
         },
       ),
     );
+  }
+
+  // Get responsive column count based on screen width
+  int _getCrossAxisCount(BuildContext context) {
+    final double width = MediaQuery.of(context).size.width;
+    if (width < 600) return 2;  // Mobile: 2 columns
+    if (width < 900) return 3;  // Tablet: 3 columns
+    return 4;  // Desktop: 4 columns
   }
 
   Widget _buildSubjectCard(Map<String, dynamic> subject) {
