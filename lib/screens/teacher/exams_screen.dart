@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/responsive_layout_wrapper.dart';
 
 class TeacherExamsScreen extends ConsumerStatefulWidget {
   const TeacherExamsScreen({super.key});
@@ -492,7 +493,8 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    // Mobile layout with bottom navigation
+    final mobileLayout = Scaffold(
       appBar: AppBar(
         title: const Text('Daftar Ujian'),
         actions: [
@@ -512,6 +514,33 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
         foregroundColor: AppTheme.pureWhite,
       ),
       bottomNavigationBar: _buildBottomNavigationBar(context),
+    );
+
+    // Web layout without bottom navigation (sidebar handles navigation)
+    final webLayout = Scaffold(
+      appBar: AppBar(
+        title: const Text('Daftar Ujian'),
+        actions: [
+          IconButton(
+            onPressed: () => context.go('/teacher/exams/create'),
+            icon: const Icon(Icons.add),
+            tooltip: 'Buat Ujian Baru',
+          ),
+        ],
+      ),
+      body: _buildBody(),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => context.go('/teacher/exams/create'),
+        icon: const Icon(Icons.add),
+        label: const Text('Buat Ujian'),
+        backgroundColor: AppTheme.primaryBlue,
+        foregroundColor: AppTheme.pureWhite,
+      ),
+    );
+
+    return ResponsiveLayoutWrapper(
+      mobileChild: mobileLayout,
+      webChild: webLayout,
     );
   }
 
