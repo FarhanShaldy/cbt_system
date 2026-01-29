@@ -293,7 +293,7 @@ class ExamService {
           .from('student_results')
           .select('''
             *,
-            exams(title, subjects(name))
+            exams(title, subject_id, subjects(name))
           ''')
           .eq('id', resultId)
           .eq('student_id', userId) // Security: ensure user can only see their own results
