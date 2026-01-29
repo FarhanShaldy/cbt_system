@@ -874,6 +874,15 @@ class ExamService {
       final exams = List<Map<String, dynamic>>.from(response);
       debugPrint('✅ [COURSES] Found ${exams.length} exams for subject');
 
+      // Debug log each exam's student_results
+      for (var exam in exams) {
+        final results = exam['student_results'] as List?;
+        debugPrint('🔍 [COURSES] Exam: ${exam['title']}, Has results: ${results != null && results.isNotEmpty}');
+        if (results != null && results.isNotEmpty) {
+          debugPrint('  → Result ID: ${results[0]['id']}, Percentage: ${results[0]['percentage']}');
+        }
+      }
+
       return exams;
     } catch (e) {
       debugPrint('❌ [COURSES] Error loading exams by subject: $e');
