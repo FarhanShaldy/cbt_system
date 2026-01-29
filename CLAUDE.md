@@ -64,6 +64,8 @@ This is a Computer-Based Test (CBT) system built with Flutter and Supabase. The 
 The application supports three main user roles with dedicated interfaces:
 
 #### **Students (Mobile-focused)**
+- Dashboard with quick stats and available exams
+- Course/subject grid view with exam listings per subject
 - Exam list and availability
 - Exam taking interface with timer
 - Question navigation and answer submission
