@@ -67,7 +67,24 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
       appBar: AppBar(
         title: const Text('Detail Hasil'),
         leading: IconButton(
-          onPressed: () => context.go('/student/results'),
+          onPressed: () {
+            // Navigate back to the subject detail page for this exam
+            try {
+              if (_result != null &&
+                  _result!['exams'] != null &&
+                  _result!['exams']['subject_id'] != null) {
+                final subjectId = _result!['exams']['subject_id'].toString();
+                debugPrint('📚 Navigating back to subject: $subjectId');
+                context.go('/student/courses/$subjectId');
+                return;
+              }
+            } catch (e) {
+              debugPrint('⚠️ Error getting subject_id: $e');
+            }
+            // Fallback to results page if result data not available
+            debugPrint('⚠️ Result data not available, navigating to results');
+            context.go('/student/results');
+          },
           icon: const Icon(Icons.arrow_back),
           tooltip: 'Kembali',
         ),
