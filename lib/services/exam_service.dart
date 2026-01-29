@@ -813,4 +813,71 @@ class ExamService {
       ];
     }
   }
+
+  // Get exams by subject for student course view
+  static Future<List<Map<String, dynamic>>> getExamsBySubject(String subjectId) async {
+    try {
+      debugPrint('📚 [COURSES] Getting exams for subject: $subjectId');
+
+      final user = _supabase.auth.currentUser;
+      if (user == null) {
+        debugPrint('❌ [COURSES] User not authenticated');
+        throw Exception('User not authenticated');
+      }
+
+      // Get student's class_id
+      debugPrint('🔍 [COURSES] Getting student class...');
+      final studentData = await _supabase
+          .from('students')
+          .select('class_id')
+          .eq('user_id', user.id)
+          .maybeSingle();
+
+      if (studentData == null) {
+        debugPrint('⚠️ [COURSES] Student not assigned to any class');
+        return [];
+      }
+
+      final classId = studentData['class_id'];
+      debugPrint('✅ [COURSES] Student class_id: $classId');
+
+      // Get exams with subject, exam type, and student results
+      debugPrint('🔍 [COURSES] Querying exams...');
+      final response = await _supabase
+          .from('exams')
+          .select('''
+            id,
+            title,
+            start_time,
+            end_time,
+            exam_types (
+              id,
+              name,
+              duration_minutes
+            ),
+            subjects (
+              id,
+              name
+            ),
+            student_results!left (
+              id,
+              score,
+              total_score,
+              percentage,
+              completion_time
+            )
+          ''')
+          .eq('subject_id', subjectId)
+          .eq('class_id', classId)
+          .order('start_time', ascending: false);
+
+      final exams = List<Map<String, dynamic>>.from(response);
+      debugPrint('✅ [COURSES] Found ${exams.length} exams for subject');
+
+      return exams;
+    } catch (e) {
+      debugPrint('❌ [COURSES] Error loading exams by subject: $e');
+      rethrow;
+    }
+  }
 }
