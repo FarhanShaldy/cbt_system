@@ -843,7 +843,9 @@ class ExamService {
 
       // Get exams with subject, exam type, and student results
       debugPrint('🔍 [COURSES] Querying exams...');
-      final response = await _supabase
+
+      // First get exams without student_results to avoid column conflicts
+      final examsData = await _supabase
           .from('exams')
           .select('''
             id,
@@ -851,26 +853,38 @@ class ExamService {
             start_time,
             end_time,
             exam_types!inner( id, name, duration_minutes ),
-            subjects!inner( id, name ),
-            student_results( id, student_id, score, total_score, percentage, completion_time )
+            subjects!inner( id, name )
           ''')
           .eq('subject_id', subjectId)
           .eq('class_id', classId)
           .order('start_time', ascending: false);
 
-      final exams = List<Map<String, dynamic>>.from(response);
-      debugPrint('✅ [COURSES] Found ${exams.length} exams for subject');
+      debugPrint('✅ [COURSES] Found ${examsData.length} exams for subject');
 
-      // Debug log each exam's student_results
-      for (var exam in exams) {
-        final results = exam['student_results'] as List?;
-        debugPrint('🔍 [COURSES] Exam: ${exam['title']}, Has results: ${results != null && results.isNotEmpty}');
-        if (results != null && results.isNotEmpty) {
-          debugPrint('  → Result ID: ${results[0]['id']}, Percentage: ${results[0]['percentage']}');
+      // Then get student results for each exam separately
+      final examsWithResults = <Map<String, dynamic>>[];
+      for (var exam in examsData) {
+        // Get student's result for this exam if exists
+        final studentResult = await _supabase
+            .from('student_results')
+            .select()
+            .eq('exam_id', exam['id'])
+            .eq('student_id', user.id)
+            .maybeSingle();
+
+        // Add exam to list with or without result
+        examsWithResults.add({
+          ...exam,
+          'student_results': studentResult != null ? [studentResult] : [],
+        });
+
+        debugPrint('🔍 [COURSES] Exam: ${exam['title']}, Has result: ${studentResult != null}');
+        if (studentResult != null) {
+          debugPrint('  → Result ID: ${studentResult['id']}, Percentage: ${studentResult['percentage']}');
         }
       }
 
-      return exams;
+      return examsWithResults;
     } catch (e) {
       debugPrint('❌ [COURSES] Error loading exams by subject: $e');
       return [];
