@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'dart:async';
 import '../../theme/app_theme.dart';
+import '../../widgets/responsive_layout_wrapper.dart';
 
 class TeacherExamEditScreen extends ConsumerStatefulWidget {
   final String examId;
@@ -621,7 +622,8 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
   Widget build(BuildContext context) {
     debugPrint('✏️ [EXAM_EDIT] Building UI for exam: ${widget.examId}');
 
-    return Scaffold(
+    // Layout is same for mobile and web (no bottom navigation)
+    final layout = Scaffold(
       appBar: AppBar(
         title: const Text('Edit Ujian'),
         leading: IconButton(
@@ -641,19 +643,14 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
                   : const Icon(Icons.check),
               tooltip: 'Simpan',
             ),
-          // TextButton(
-          //   onPressed: _isSaving ? null : _saveExam,
-          //   child: _isSaving
-          //       ? const SizedBox(
-          //           width: 20,
-          //           height: 20,
-          //           child: CircularProgressIndicator(strokeWidth: 2),
-          //         )
-          //       : const Text('Simpan'),
-          // ),
         ],
       ),
       body: _buildBody(),
+    );
+
+    return ResponsiveLayoutWrapper(
+      mobileChild: layout,
+      webChild: layout,
     );
   }
 

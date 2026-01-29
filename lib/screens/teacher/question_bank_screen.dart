@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/responsive_layout_wrapper.dart';
 
 class QuestionBankScreen extends StatelessWidget {
   const QuestionBankScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    // Layout is same for mobile and web (no bottom navigation)
+    final layout = Scaffold(
       appBar: AppBar(
         title: const Text('Bank Soal'),
         leading: IconButton(
@@ -87,6 +89,11 @@ class QuestionBankScreen extends StatelessWidget {
           },
         ),
       ),
+    );
+
+    return ResponsiveLayoutWrapper(
+      mobileChild: layout,
+      webChild: layout,
     );
   }
 }

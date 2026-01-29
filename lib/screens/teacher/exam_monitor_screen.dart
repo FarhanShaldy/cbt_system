@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'dart:async';
 import '../../theme/app_theme.dart';
+import '../../widgets/responsive_layout_wrapper.dart';
 
 class ExamMonitorScreen extends ConsumerStatefulWidget {
   final String examId;
@@ -325,7 +326,8 @@ class _ExamMonitorScreenState extends ConsumerState<ExamMonitorScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    // Layout is same for mobile and web (no bottom navigation)
+    final layout = Scaffold(
       appBar: AppBar(
         title: const Text('Monitoring Ujian'),
         leading: IconButton(
@@ -364,6 +366,11 @@ class _ExamMonitorScreenState extends ConsumerState<ExamMonitorScreen>
         ),
       ),
       body: _buildBody(),
+    );
+
+    return ResponsiveLayoutWrapper(
+      mobileChild: layout,
+      webChild: layout,
     );
   }
 

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/responsive_layout_wrapper.dart';
 
 class TeacherExamDetailScreen extends ConsumerStatefulWidget {
   final String examId;
@@ -237,7 +238,8 @@ class _TeacherExamDetailScreenState extends ConsumerState<TeacherExamDetailScree
   Widget build(BuildContext context) {
     debugPrint('👨‍🏫 [EXAM_DETAIL] Building UI for exam: ${widget.examId}');
 
-    return Scaffold(
+    // Layout is same for mobile and web (no bottom navigation)
+    final layout = Scaffold(
       appBar: AppBar(
         title: const Text('Detail Ujian'),
         leading: IconButton(
@@ -278,6 +280,11 @@ class _TeacherExamDetailScreenState extends ConsumerState<TeacherExamDetailScree
         ],
       ),
       body: _buildBody(),
+    );
+
+    return ResponsiveLayoutWrapper(
+      mobileChild: layout,
+      webChild: layout,
     );
   }
 
