@@ -850,22 +850,9 @@ class ExamService {
             title,
             start_time,
             end_time,
-            exam_types (
-              id,
-              name,
-              duration_minutes
-            ),
-            subjects (
-              id,
-              name
-            ),
-            student_results!left (
-              id,
-              score,
-              total_score,
-              percentage,
-              completion_time
-            )
+            exam_types!inner( id, name, duration_minutes ),
+            subjects!inner( id, name ),
+            student_results( id, student_id, score, total_score, percentage, completion_time )
           ''')
           .eq('subject_id', subjectId)
           .eq('class_id', classId)
