@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../services/exam_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/responsive_layout_wrapper.dart';
 
 class StudentCourseScreen extends ConsumerStatefulWidget {
   const StudentCourseScreen({super.key});
@@ -52,7 +53,8 @@ class _StudentCourseScreenState extends ConsumerState<StudentCourseScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    // Mobile layout with bottom navigation
+    final mobileLayout = Scaffold(
       appBar: AppBar(
         title: const Text('Mata Pelajaran'),
         actions: [
@@ -68,6 +70,29 @@ class _StudentCourseScreenState extends ConsumerState<StudentCourseScreen> {
         child: _buildBody(),
       ),
       bottomNavigationBar: _buildBottomNavigationBar(),
+    );
+
+    // Web layout without bottom navigation (sidebar handles navigation)
+    final webLayout = Scaffold(
+      appBar: AppBar(
+        title: const Text('Mata Pelajaran'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.person_outline),
+            onPressed: () => context.go('/student/profile'),
+            tooltip: 'Profile',
+          ),
+        ],
+      ),
+      body: RefreshIndicator(
+        onRefresh: _loadSubjects,
+        child: _buildBody(),
+      ),
+    );
+
+    return ResponsiveLayoutWrapper(
+      mobileChild: mobileLayout,
+      webChild: webLayout,
     );
   }
 
