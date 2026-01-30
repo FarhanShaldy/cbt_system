@@ -618,13 +618,6 @@ class _ClassManagementScreenState extends ConsumerState<ClassManagementScreen> {
         title: const Text('Manajemen Kelas'),
         backgroundColor: AppTheme.primaryBlue,
         foregroundColor: Colors.white,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: _loadClasses,
-            tooltip: 'Refresh',
-          ),
-        ],
       ),
       body: Column(
         children: [

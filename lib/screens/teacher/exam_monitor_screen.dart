@@ -35,6 +35,13 @@ class _ExamMonitorScreenState extends ConsumerState<ExamMonitorScreen>
 
     // Set up real-time updates
     _setupRealtimeSubscription();
+
+    // Add listener to rebuild when tab changes
+    _tabController.addListener(() {
+      if (mounted) {
+        setState(() {});
+      }
+    });
   }
 
   @override
@@ -330,36 +337,53 @@ class _ExamMonitorScreenState extends ConsumerState<ExamMonitorScreen>
     final layout = Scaffold(
       appBar: AppBar(
         title: const Text('Monitoring Ujian'),
-        leading: IconButton(
-          onPressed: () => context.go('/teacher/exams'),
-          icon: const Icon(Icons.arrow_back),
-          tooltip: 'Kembali',
-        ),
+        leading: MediaQuery.of(context).size.width < 768
+            ? IconButton(
+                onPressed: () => context.go('/teacher/exams'),
+                icon: const Icon(Icons.arrow_back),
+                tooltip: 'Kembali',
+              )
+            : null,
         actions: [
           IconButton(
             onPressed: () => context.go('/teacher/exams/${widget.examId}'),
             icon: const Icon(Icons.info_outline),
             tooltip: 'Lihat Detail',
           ),
-          IconButton(
-            onPressed: _loadExamData,
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Refresh',
-          ),
+          if (MediaQuery.of(context).size.width < 768)
+            IconButton(
+              onPressed: _loadExamData,
+              icon: const Icon(Icons.refresh),
+              tooltip: 'Refresh',
+            ),
         ],
         bottom: TabBar(
           controller: _tabController,
-          tabs: const [
+          labelColor: Colors.white,
+          unselectedLabelColor: AppTheme.navyDarkGray.withValues(alpha: 0.6),
+          tabs: [
             Tab(
-              icon: Icon(Icons.live_help, size: 20),
+              icon: Icon(
+                Icons.live_help,
+                size: 20,
+                color: _tabController.index == 0 ? Colors.white : AppTheme.navyDarkGray.withValues(alpha: 0.6),
+              ),
               text: 'Aktif',
             ),
             Tab(
-              icon: Icon(Icons.check_circle, size: 20),
+              icon: Icon(
+                Icons.check_circle,
+                size: 20,
+                color: _tabController.index == 1 ? Colors.white : AppTheme.navyDarkGray.withValues(alpha: 0.6),
+              ),
               text: 'Selesai',
             ),
             Tab(
-              icon: Icon(Icons.list, size: 20),
+              icon: Icon(
+                Icons.list,
+                size: 20,
+                color: _tabController.index == 2 ? Colors.white : AppTheme.navyDarkGray.withValues(alpha: 0.6),
+              ),
               text: 'Semua',
             ),
           ],

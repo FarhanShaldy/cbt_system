@@ -497,13 +497,6 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
     final mobileLayout = Scaffold(
       appBar: AppBar(
         title: const Text('Daftar Ujian'),
-        actions: [
-          IconButton(
-            onPressed: () => context.go('/teacher/exams/create'),
-            icon: const Icon(Icons.add),
-            tooltip: 'Buat Ujian Baru',
-          ),
-        ],
       ),
       body: _buildBody(),
       floatingActionButton: FloatingActionButton.extended(
@@ -520,13 +513,6 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
     final webLayout = Scaffold(
       appBar: AppBar(
         title: const Text('Daftar Ujian'),
-        actions: [
-          IconButton(
-            onPressed: () => context.go('/teacher/exams/create'),
-            icon: const Icon(Icons.add),
-            tooltip: 'Buat Ujian Baru',
-          ),
-        ],
       ),
       body: _buildBody(),
       floatingActionButton: FloatingActionButton.extended(

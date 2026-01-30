@@ -158,18 +158,6 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
     final webLayout = Scaffold(
       appBar: AppBar(
         title: const Text('Daftar Ujian'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: _refreshExams,
-            tooltip: 'Refresh',
-          ),
-          IconButton(
-            icon: const Icon(Icons.person_outline),
-            onPressed: () => context.go('/student/profile'),
-            tooltip: 'Profile',
-          ),
-        ],
       ),
       body: RefreshIndicator(
         onRefresh: _refreshExams,

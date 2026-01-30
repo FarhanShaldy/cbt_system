@@ -624,11 +624,13 @@ class _AdminExamEditScreenState extends ConsumerState<AdminExamEditScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Edit Ujian'),
-        leading: IconButton(
-          onPressed: () => context.go('/admin/exams'),
-          icon: const Icon(Icons.arrow_back),
-          tooltip: 'Kembali',
-        ),
+        leading: MediaQuery.of(context).size.width < 768
+            ? IconButton(
+                onPressed: () => context.go('/admin/exams'),
+                icon: const Icon(Icons.arrow_back),
+                tooltip: 'Kembali',
+              )
+            : null,
         actions: [
           IconButton(
             onPressed: _isSaving ? null : _saveExam,

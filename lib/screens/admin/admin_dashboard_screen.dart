@@ -35,11 +35,6 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             },
             tooltip: 'Refresh Data',
           ),
-          IconButton(
-            icon: const Icon(Icons.person_outline),
-            onPressed: () => context.go('/admin/profile'),
-            tooltip: 'Profile',
-          ),
         ],
       ),
       body: SingleChildScrollView(
@@ -53,21 +48,6 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
     final webLayout = Scaffold(
       appBar: AppBar(
         title: const Text('Dashboard Admin'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: () {
-              ref.read(adminProvider.notifier).refreshStatistics();
-              ref.refresh(recentActivitiesProvider);
-            },
-            tooltip: 'Refresh Data',
-          ),
-          IconButton(
-            icon: const Icon(Icons.person_outline),
-            onPressed: () => context.go('/admin/profile'),
-            tooltip: 'Profile',
-          ),
-        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(AppTheme.spacingLg),

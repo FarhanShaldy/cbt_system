@@ -713,13 +713,6 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
         title: const Text('Manajemen User'),
         backgroundColor: AppTheme.primaryBlue,
         foregroundColor: Colors.white,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: _loadUsers,
-            tooltip: 'Refresh',
-          ),
-        ],
       ),
       body: Column(
         children: [

@@ -167,13 +167,6 @@ class _AdminExamsScreenState extends ConsumerState<AdminExamsScreen> {
         backgroundColor: AppTheme.primaryBlue,
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.white),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh, color: Colors.white),
-            onPressed: _refreshData,
-            tooltip: 'Refresh',
-          ),
-        ],
       ),
       body: Column(
         children: [

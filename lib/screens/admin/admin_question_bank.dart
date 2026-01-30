@@ -222,11 +222,13 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
     return Scaffold(
       appBar: AppBar(
         title: const Text('Bank Soal Admin'),
-        leading: IconButton(
-          onPressed: () => context.go('/admin/dashboard'),
-          icon: const Icon(Icons.arrow_back),
-          tooltip: 'Kembali',
-        ),
+        leading: MediaQuery.of(context).size.width < 768
+            ? IconButton(
+                onPressed: () => context.go('/admin/dashboard'),
+                icon: const Icon(Icons.arrow_back),
+                tooltip: 'Kembali',
+              )
+            : null,
         actions: [
           IconButton(
             onPressed: () {

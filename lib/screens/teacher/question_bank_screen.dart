@@ -12,24 +12,27 @@ class QuestionBankScreen extends StatelessWidget {
     final layout = Scaffold(
       appBar: AppBar(
         title: const Text('Bank Soal'),
-        leading: IconButton(
-          onPressed: () => context.go('/teacher/dashboard'),
-          icon: const Icon(Icons.arrow_back),
-          tooltip: 'Kembali',
-        ),
+        leading: MediaQuery.of(context).size.width < 768
+            ? IconButton(
+                onPressed: () => context.go('/teacher/dashboard'),
+                icon: const Icon(Icons.arrow_back),
+                tooltip: 'Kembali',
+              )
+            : null,
         actions: [
-          IconButton(
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Data sudah diperbarui'),
-                  backgroundColor: AppTheme.primaryBlue,
-                ),
-              );
-            },
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Refresh',
-          ),
+          if (MediaQuery.of(context).size.width < 768)
+            IconButton(
+              onPressed: () {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Data sudah diperbarui'),
+                    backgroundColor: AppTheme.primaryBlue,
+                  ),
+                );
+              },
+              icon: const Icon(Icons.refresh),
+              tooltip: 'Refresh',
+            ),
         ],
       ),
       body: RefreshIndicator(

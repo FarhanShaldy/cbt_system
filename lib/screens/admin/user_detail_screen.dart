@@ -609,18 +609,6 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
         title: const Text('Detail User'),
         backgroundColor: AppTheme.primaryBlue,
         foregroundColor: Colors.white,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.go('/admin/users'),
-          tooltip: 'Kembali',
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: _loadUserDetails,
-            tooltip: 'Refresh',
-          ),
-        ],
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())

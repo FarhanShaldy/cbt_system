@@ -85,11 +85,6 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
             },
             tooltip: 'Notifikasi',
           ),
-          IconButton(
-            icon: const Icon(Icons.person_outline),
-            onPressed: () => context.go('/student/profile'),
-            tooltip: 'Profile',
-          ),
         ],
       ),
       body: RefreshIndicator(
@@ -110,11 +105,6 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
               // TODO: Implement notifications
             },
             tooltip: 'Notifikasi',
-          ),
-          IconButton(
-            icon: const Icon(Icons.person_outline),
-            onPressed: () => context.go('/student/profile'),
-            tooltip: 'Profile',
           ),
         ],
       ),

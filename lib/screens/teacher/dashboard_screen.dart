@@ -58,13 +58,6 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
     final mobileLayout = Scaffold(
       appBar: AppBar(
         title: const Text('Dashboard Guru'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.person_outline),
-            onPressed: () => context.go('/teacher/profile'),
-            tooltip: 'Profile',
-          ),
-        ],
       ),
       body: RefreshIndicator(
         onRefresh: _refreshData,
@@ -77,13 +70,6 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
     final webLayout = Scaffold(
       appBar: AppBar(
         title: const Text('Dashboard Guru'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.person_outline),
-            onPressed: () => context.go('/teacher/profile'),
-            tooltip: 'Profile',
-          ),
-        ],
       ),
       body: RefreshIndicator(
         onRefresh: _refreshData,

@@ -45,11 +45,6 @@ class AppSidebar extends ConsumerWidget {
             label: 'Hasil',
             route: '/student/results',
           ),
-          _SidebarMenuItem(
-            icon: Icons.person,
-            label: 'Profile',
-            route: '/student/profile',
-          ),
         ];
 
       case UserRole.teacher:
@@ -73,11 +68,6 @@ class AppSidebar extends ConsumerWidget {
             icon: Icons.assessment,
             label: 'Hasil',
             route: '/teacher/results',
-          ),
-          _SidebarMenuItem(
-            icon: Icons.person,
-            label: 'Profile',
-            route: '/teacher/profile',
           ),
         ];
 
@@ -112,11 +102,6 @@ class AppSidebar extends ConsumerWidget {
             icon: Icons.settings,
             label: 'Settings',
             route: '/admin/settings',
-          ),
-          _SidebarMenuItem(
-            icon: Icons.person,
-            label: 'Profile',
-            route: '/admin/profile',
           ),
         ];
 
@@ -189,53 +174,156 @@ class AppSidebar extends ConsumerWidget {
             thickness: 0.1,
           ),
 
-          // User info at bottom
-          Container(
-            padding: const EdgeInsets.all(AppTheme.spacingLg),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+          // User info and logout at bottom
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppTheme.spacingMd,
+              vertical: AppTheme.spacingXs,
+            ),
+            child: Material(
+              color: currentRoute.endsWith('/profile')
+                  ? AppTheme.primaryBlue.withValues(alpha: 0.2)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppTheme.spacingMd,
+                  vertical: AppTheme.spacingSm,
+                ),
+                child: Row(
                   children: [
-                    CircleAvatar(
-                      radius: 16,
-                      backgroundColor: AppTheme.primaryBlue,
-                      child: Text(
-                        user?.email?.substring(0, 1).toUpperCase() ?? 'U',
-                        style: const TextStyle(
-                          color: AppTheme.pureWhite,
-                          fontWeight: FontWeight.bold,
+                    // User info (clickable for profile)
+                    Expanded(
+                      child: InkWell(
+                        onTap: () {
+                          // Navigate to profile based on role
+                          String profileRoute;
+                          switch (role) {
+                            case UserRole.student:
+                              profileRoute = '/student/profile';
+                              break;
+                            case UserRole.teacher:
+                              profileRoute = '/teacher/profile';
+                              break;
+                            case UserRole.admin:
+                              profileRoute = '/admin/profile';
+                              break;
+                            default:
+                              profileRoute = '/student/profile';
+                          }
+                          context.go(profileRoute);
+                        },
+                        child: Row(
+                          children: [
+                            CircleAvatar(
+                              radius: 16,
+                              backgroundColor: AppTheme.primaryBlue,
+                              child: Text(
+                                user?.email?.substring(0, 1).toUpperCase() ?? 'U',
+                                style: const TextStyle(
+                                  color: AppTheme.pureWhite,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: AppTheme.spacingMd),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    user?.email?.split('@')[0] ?? 'User',
+                                    style: TextStyle(
+                                      color: currentRoute.endsWith('/profile')
+                                          ? AppTheme.pureWhite
+                                          : AppTheme.pureWhite,
+                                      fontSize: 14,
+                                      fontWeight: currentRoute.endsWith('/profile')
+                                          ? FontWeight.w600
+                                          : FontWeight.w500,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  Text(
+                                    role.toString().split('.').last.toUpperCase(),
+                                    style: TextStyle(
+                                      color: currentRoute.endsWith('/profile')
+                                          ? AppTheme.pureWhite
+                                          : AppTheme.pureWhite.withValues(alpha: 0.7),
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
-                    const SizedBox(width: AppTheme.spacingMd),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            user?.email?.split('@')[0] ?? 'User',
-                            style: const TextStyle(
-                              color: AppTheme.pureWhite,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+
+                    // Separator
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: AppTheme.spacingSm),
+                      child: Text(
+                        '|',
+                        style: TextStyle(
+                          color: currentRoute.endsWith('/profile')
+                              ? AppTheme.pureWhite.withValues(alpha: 0.5)
+                              : AppTheme.pureWhite.withValues(alpha: 0.3),
+                          fontSize: 18,
+                          fontWeight: FontWeight.w300,
+                        ),
+                      ),
+                    ),
+
+                    // Logout button
+                    InkWell(
+                      onTap: () async {
+                        // Show logout confirmation
+                        final confirmed = await showDialog<bool>(
+                          context: context,
+                          builder: (context) => AlertDialog(
+                            title: const Text('Keluar'),
+                            content: const Text('Apakah Anda yakin ingin keluar dari aplikasi?'),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(context, false),
+                                child: const Text('Batal'),
+                              ),
+                              ElevatedButton(
+                                onPressed: () => Navigator.pop(context, true),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppTheme.materialRed,
+                                  foregroundColor: AppTheme.pureWhite,
+                                ),
+                                child: const Text('Keluar'),
+                              ),
+                            ],
                           ),
-                          Text(
-                            role.toString().split('.').last.toUpperCase(),
-                            style: TextStyle(
-                              color: AppTheme.pureWhite.withValues(alpha: 0.7),
-                              fontSize: 12,
-                            ),
+                        );
+
+                        if (confirmed == true && context.mounted) {
+                          // Sign out
+                          final authProvider = ref.read(authProviderProvider);
+                          await authProvider.signOut();
+                        }
+                      },
+                      child: Tooltip(
+                        message: 'Keluar',
+                        child: Container(
+                          padding: const EdgeInsets.all(AppTheme.spacingSm),
+                          child: Icon(
+                            Icons.power_settings_new,
+                            color: AppTheme.materialRed,
+                            size: 20,
                           ),
-                        ],
+                        ),
                       ),
                     ),
                   ],
                 ),
-              ],
+              ),
             ),
           ),
         ],

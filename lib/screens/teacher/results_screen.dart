@@ -85,20 +85,6 @@ class ResultsScreen extends StatelessWidget {
     final webLayout = Scaffold(
       appBar: AppBar(
         title: const Text('Hasil Ujian'),
-        actions: [
-          IconButton(
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Data sudah diperbarui'),
-                  backgroundColor: AppTheme.primaryBlue,
-                ),
-              );
-            },
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Refresh',
-          ),
-        ],
       ),
       body: RefreshIndicator(
         onRefresh: _refreshResults,
