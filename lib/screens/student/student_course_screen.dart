@@ -144,14 +144,6 @@ class _StudentCourseScreenState extends ConsumerState<StudentCourseScreen> {
     return 4;  // Desktop: 4 columns
   }
 
-  // Get responsive icon size based on screen width
-  double _getIconSize(BuildContext context) {
-    final double width = MediaQuery.of(context).size.width;
-    if (width < 600) return 120;  // Mobile: 120px
-    if (width < 900) return 140;  // Tablet: 140px
-    return 200;  // Desktop: 200px (increased from 160px)
-  }
-
   Widget _buildSubjectCard(Map<String, dynamic> subject) {
     // Ambil icon name dari database
     final iconName = subject['icon'] as String?;
@@ -169,33 +161,40 @@ class _StudentCourseScreenState extends ConsumerState<StudentCourseScreen> {
           context.go('/student/courses/$subjectId');
         },
         borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-        child: Padding(
-          padding: const EdgeInsets.all(AppTheme.spacingLg),
-          child: Center(
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                // Icon Background (opacity 0.15) - Same positioning as text
-                Opacity(
-                  opacity: 0.15,
-                  child: Icon(
-                    subjectIcon,
-                    size: _getIconSize(context),
-                    color: AppTheme.primaryBlue,
-                  ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            // Calculate icon size based on actual card size
+            final double iconSize = constraints.maxWidth * 0.8; // 80% of card width
+
+            return Padding(
+              padding: const EdgeInsets.all(AppTheme.spacingLg),
+              child: Center(
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    // Icon Background (opacity 0.15) - Responsive to actual card size
+                    Opacity(
+                      opacity: 0.15,
+                      child: Icon(
+                        subjectIcon,
+                        size: iconSize,
+                        color: AppTheme.primaryBlue,
+                      ),
+                    ),
+                    // Nama Subject di tengah (depan)
+                    Text(
+                      subject['name'] ?? 'Tanpa Nama',
+                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                        color: AppTheme.navyDarkGray,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
                 ),
-                // Nama Subject di tengah (depan)
-                Text(
-                  subject['name'] ?? 'Tanpa Nama',
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    color: AppTheme.navyDarkGray,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              ],
-            ),
-          ),
+              ),
+            );
+          },
         ),
       ),
     );
