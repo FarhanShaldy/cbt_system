@@ -205,44 +205,55 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
           ),
         ),
         SizedBox(height: isSmallScreen ? 8.0 : AppTheme.spacingMd),
-        GridView.count(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          crossAxisCount: 2,
-          mainAxisSpacing: isSmallScreen ? 8.0 : AppTheme.spacingMd,
-          crossAxisSpacing: isSmallScreen ? 8.0 : AppTheme.spacingMd,
-          childAspectRatio: isSmallScreen ? 1.3 : 1.6,
+        // First row: 2 stats
+        Row(
           children: [
-            _buildStatCard(
-              'Total Ujian',
-              '${_dashboardStats!['total_exams']}',
-              Icons.quiz_outlined,
-              AppTheme.primaryBlue,
-              isSmallScreen,
+            Expanded(
+              child: _buildStatCard(
+                'Total Ujian',
+                '${_dashboardStats!['total_exams']}',
+                Icons.quiz_outlined,
+                AppTheme.primaryBlue,
+                isSmallScreen,
+              ),
             ),
-            _buildStatCard(
-              'Siswa Aktif',
-              '${_dashboardStats!['active_sessions']}',
-              Icons.people_outline,
-              AppTheme.materialGreen,
-              isSmallScreen,
+            SizedBox(width: isSmallScreen ? 8.0 : AppTheme.spacingMd),
+            Expanded(
+              child: _buildStatCard(
+                'Siswa Aktif',
+                '${_dashboardStats!['active_sessions']}',
+                Icons.people_outline,
+                AppTheme.materialGreen,
+                isSmallScreen,
+              ),
             ),
-            _buildStatCard(
-              'Rata-rata Nilai',
-              '${_dashboardStats!['overall_average_score']}',
-              Icons.assessment_outlined,
-              AppTheme.accentYellowOrange,
-              isSmallScreen,
+          ],
+        ),
+        SizedBox(height: isSmallScreen ? 8.0 : AppTheme.spacingMd),
+        // Second row: 2 stats
+        Row(
+          children: [
+            Expanded(
+              child: _buildStatCard(
+                'Rata-rata Nilai',
+                '${_dashboardStats!['overall_average_score']}',
+                Icons.assessment_outlined,
+                AppTheme.accentYellowOrange,
+                isSmallScreen,
+              ),
             ),
-            _buildStatCard(
-              'Tingkat Kelulusan',
-              '${_dashboardStats!['completion_rate']}%',
-              Icons.trending_up,
-              _dashboardStats!['completion_rate'] != null &&
-                      double.tryParse(_dashboardStats!['completion_rate'].toString())! >= 70
-                  ? AppTheme.materialGreen
-                  : AppTheme.materialRed,
-              isSmallScreen,
+            SizedBox(width: isSmallScreen ? 8.0 : AppTheme.spacingMd),
+            Expanded(
+              child: _buildStatCard(
+                'Tingkat Kelulusan',
+                '${_dashboardStats!['completion_rate']}%',
+                Icons.trending_up,
+                _dashboardStats!['completion_rate'] != null &&
+                        double.tryParse(_dashboardStats!['completion_rate'].toString())! >= 70
+                    ? AppTheme.materialGreen
+                    : AppTheme.materialRed,
+                isSmallScreen,
+              ),
             ),
           ],
         ),
@@ -254,36 +265,31 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
     return Card(
       elevation: AppTheme.elevationSm,
       child: Padding(
-        padding: EdgeInsets.all(isSmallScreen ? 6.0 : AppTheme.spacingSm),
+        padding: EdgeInsets.all(isSmallScreen ? AppTheme.spacingSm : AppTheme.spacingMd),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
               icon,
-              size: isSmallScreen ? 22 : 28,
+              size: isSmallScreen ? 28 : 32,
               color: color,
             ),
-            SizedBox(height: isSmallScreen ? 2 : 4),
+            SizedBox(height: isSmallScreen ? AppTheme.spacingXs : AppTheme.spacingSm),
             Text(
               value,
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                 color: color,
                 fontWeight: FontWeight.bold,
-                fontSize: isSmallScreen ? 18 : 20,
+                fontSize: isSmallScreen ? 20 : 24,
               ),
-              textAlign: TextAlign.center,
             ),
-            SizedBox(height: isSmallScreen ? 1 : 2),
+            SizedBox(height: isSmallScreen ? AppTheme.spacingXs : AppTheme.spacingSm),
             Text(
               title,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
-                fontSize: isSmallScreen ? 9 : 11,
+                fontSize: isSmallScreen ? 11 : 12,
               ),
               textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
             ),
           ],
         ),
@@ -304,46 +310,29 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
           ),
         ),
         SizedBox(height: isSmallScreen ? 8.0 : AppTheme.spacingMd),
-        GridView.count(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          crossAxisCount: 2,
-          mainAxisSpacing: isSmallScreen ? 8.0 : AppTheme.spacingMd,
-          crossAxisSpacing: isSmallScreen ? 8.0 : AppTheme.spacingMd,
-          childAspectRatio: isSmallScreen ? 1.0 : 1.2,
+        Row(
           children: [
-            _buildQuickActionCard(
-              context,
-              'Buat Ujian',
-              Icons.add_circle,
-              AppTheme.primaryBlue,
-              () => context.go('/teacher/exams/create'),
-              isSmallScreen,
+            Expanded(
+              child: _buildQuickActionCard(
+                context,
+                'Buat Ujian',
+                Icons.add_circle,
+                AppTheme.primaryBlue,
+                () => context.go('/teacher/exams/create'),
+                isSmallScreen,
+              ),
             ),
-            // _buildQuickActionCard(
-            //   context,
-            //   'Bank Soal',
-            //   Icons.quiz,
-            //   AppTheme.materialGreen,
-            //   () => context.go('/teacher/questions'),
-            //   isSmallScreen,
-            // ),
-            _buildQuickActionCard(
-              context,
-              'Monitoring',
-              Icons.monitor_heart,
-              AppTheme.accentYellowOrange,
-              () => context.go('/teacher/exams'),
-              isSmallScreen,
+            SizedBox(width: isSmallScreen ? 8.0 : AppTheme.spacingMd),
+            Expanded(
+              child: _buildQuickActionCard(
+                context,
+                'Monitoring',
+                Icons.monitor_heart,
+                AppTheme.accentYellowOrange,
+                () => context.go('/teacher/exams'),
+                isSmallScreen,
+              ),
             ),
-              // _buildQuickActionCard(
-              //   context,
-              //   'Hasil Ujian',
-              //   Icons.assessment,
-              //   AppTheme.navyDarkGray,
-              //   () => context.go('/teacher/results'),
-              //   isSmallScreen,
-              // ),
           ],
         ),
       ],
@@ -518,16 +507,16 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppTheme.radiusMd),
         child: Padding(
-          padding: EdgeInsets.all(isSmallScreen ? 12.0 : AppTheme.spacingLg),
+          padding: EdgeInsets.all(isSmallScreen ? AppTheme.spacingMd : AppTheme.spacingLg),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(
                 icon,
-                size: isSmallScreen ? 36 : 48,
+                size: isSmallScreen ? 36 : 40,
                 color: color,
               ),
-              SizedBox(height: isSmallScreen ? 6.0 : AppTheme.spacingSm),
+              SizedBox(height: isSmallScreen ? AppTheme.spacingSm : AppTheme.spacingMd),
               Text(
                 title,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
