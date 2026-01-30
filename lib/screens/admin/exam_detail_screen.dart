@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/admin_bottom_navigation.dart';
+import '../../widgets/responsive_layout_wrapper.dart';
 
 class AdminExamDetailScreen extends ConsumerStatefulWidget {
   final String examId;
@@ -247,7 +249,8 @@ class _AdminExamDetailScreenState extends ConsumerState<AdminExamDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    // Mobile layout with bottom navigation
+    final mobileLayout = Scaffold(
       appBar: AppBar(
         title: const Text('Detail Ujian'),
         actions: [
@@ -268,6 +271,36 @@ class _AdminExamDetailScreenState extends ConsumerState<AdminExamDetailScreen> {
         ],
       ),
       body: _buildBody(),
+      bottomNavigationBar: AdminBottomNavigation(currentIndex: 3),
+    );
+
+    // Web layout without bottom navigation (sidebar handles navigation)
+    final webLayout = Scaffold(
+      appBar: AppBar(
+        title: const Text('Detail Ujian'),
+        actions: [
+          IconButton(
+            onPressed: () {
+              // TODO: Implement edit exam
+            },
+            icon: const Icon(Icons.edit),
+            tooltip: 'Edit Ujian',
+          ),
+          IconButton(
+            onPressed: () {
+              // TODO: Implement delete exam
+            },
+            icon: const Icon(Icons.delete),
+            tooltip: 'Hapus Ujian',
+          ),
+        ],
+      ),
+      body: _buildBody(),
+    );
+
+    return ResponsiveLayoutWrapper(
+      mobileChild: mobileLayout,
+      webChild: webLayout,
     );
   }
 

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/admin_bottom_navigation.dart';
+import '../../widgets/responsive_layout_wrapper.dart';
 
 class ClassDetailScreen extends ConsumerStatefulWidget {
   final String classId;
@@ -455,7 +456,8 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    // Mobile layout with bottom navigation
+    final mobileLayout = Scaffold(
       appBar: AppBar(
         title: const Text('Detail Kelas'),
         backgroundColor: AppTheme.primaryBlue,
@@ -497,6 +499,55 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen> {
               ),
             ),
       bottomNavigationBar: AdminBottomNavigation(currentIndex: 2),
+    );
+
+    // Web layout without bottom navigation (sidebar handles navigation)
+    final webLayout = Scaffold(
+      appBar: AppBar(
+        title: const Text('Detail Kelas'),
+        backgroundColor: AppTheme.primaryBlue,
+        foregroundColor: Colors.white,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => context.go('/admin/classes'),
+          tooltip: 'Kembali',
+        ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: _loadClassDetails,
+            tooltip: 'Refresh',
+          ),
+        ],
+      ),
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : SingleChildScrollView(
+              padding: const EdgeInsets.all(AppTheme.spacingMd),
+              child: Column(
+                children: [
+                  _buildClassSection(),
+                  const SizedBox(height: AppTheme.spacingMd),
+                  _buildStudentsSection(),
+                  const SizedBox(height: AppTheme.spacingLg),
+                  ElevatedButton.icon(
+                    onPressed: () => _showDeleteConfirmationDialog(),
+                    icon: const Icon(Icons.delete),
+                    label: const Text('Hapus Kelas'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.red,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(double.infinity, 48), // Full width button
+                    ),
+                  ),
+                ],
+              ),
+            ),
+    );
+
+    return ResponsiveLayoutWrapper(
+      mobileChild: mobileLayout,
+      webChild: webLayout,
     );
   }
 }

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/admin_bottom_navigation.dart';
+import '../../widgets/responsive_layout_wrapper.dart';
 
 class ClassManagementScreen extends ConsumerStatefulWidget {
   const ClassManagementScreen({super.key});
@@ -526,7 +527,8 @@ class _ClassManagementScreenState extends ConsumerState<ClassManagementScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    // Mobile layout with bottom navigation
+    final mobileLayout = Scaffold(
       appBar: AppBar(
         title: const Text('Manajemen Kelas'),
         backgroundColor: AppTheme.primaryBlue,
@@ -608,6 +610,95 @@ class _ClassManagementScreenState extends ConsumerState<ClassManagementScreen> {
         child: const Icon(Icons.add, color: Colors.white),
       ),
       bottomNavigationBar: AdminBottomNavigation(currentIndex: 2),
+    );
+
+    // Web layout without bottom navigation (sidebar handles navigation)
+    final webLayout = Scaffold(
+      appBar: AppBar(
+        title: const Text('Manajemen Kelas'),
+        backgroundColor: AppTheme.primaryBlue,
+        foregroundColor: Colors.white,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: _loadClasses,
+            tooltip: 'Refresh',
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          // Search Section
+          Container(
+            padding: const EdgeInsets.all(AppTheme.spacingMd),
+            color: Colors.grey[50],
+            child: TextField(
+              controller: _searchController,
+              decoration: InputDecoration(
+                hintText: 'Cari kelas berdasarkan nama, deskripsi, atau tingkat...',
+                prefixIcon: const Icon(Icons.search),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                ),
+                filled: true,
+                fillColor: Colors.white,
+              ),
+            ),
+          ),
+          // Classes List
+          Expanded(
+            child: _isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : _filteredClasses.isEmpty
+                    ? Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.class_outlined,
+                              size: 64,
+                              color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+                            ),
+                            const SizedBox(height: 16),
+                            Text(
+                              _allClasses.isEmpty
+                                  ? 'Tidak ada data kelas'
+                                  : 'Tidak ada kelas yang cocok dengan pencarian',
+                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                              ),
+                            ),
+                            if (_allClasses.isEmpty)
+                              TextButton(
+                                onPressed: _loadClasses,
+                                child: const Text('Refresh Data'),
+                              ),
+                          ],
+                        ),
+                      )
+                    : ListView.builder(
+                        padding: const EdgeInsets.all(AppTheme.spacingMd),
+                        itemCount: _filteredClasses.length,
+                        itemBuilder: (context, index) {
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: AppTheme.spacingMd),
+                            child: _buildClassCard(_filteredClasses[index]),
+                          );
+                        },
+                      ),
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _showAddClassDialog,
+        backgroundColor: AppTheme.materialGreen,
+        child: const Icon(Icons.add, color: Colors.white),
+      ),
+    );
+
+    return ResponsiveLayoutWrapper(
+      mobileChild: mobileLayout,
+      webChild: webLayout,
     );
   }
 }

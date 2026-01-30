@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'dart:math';
 import '../../theme/app_theme.dart';
 import '../../widgets/admin_bottom_navigation.dart';
+import '../../widgets/responsive_layout_wrapper.dart';
 
 class UserDetailScreen extends ConsumerStatefulWidget {
   final String userId;
@@ -557,7 +558,8 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    // Mobile layout with bottom navigation
+    final mobileLayout = Scaffold(
       appBar: AppBar(
         title: const Text('Detail User'),
         backgroundColor: AppTheme.primaryBlue,
@@ -599,6 +601,55 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
               ),
             ),
       bottomNavigationBar: AdminBottomNavigation(currentIndex: 1),
+    );
+
+    // Web layout without bottom navigation (sidebar handles navigation)
+    final webLayout = Scaffold(
+      appBar: AppBar(
+        title: const Text('Detail User'),
+        backgroundColor: AppTheme.primaryBlue,
+        foregroundColor: Colors.white,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => context.go('/admin/users'),
+          tooltip: 'Kembali',
+        ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: _loadUserDetails,
+            tooltip: 'Refresh',
+          ),
+        ],
+      ),
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : SingleChildScrollView(
+              padding: const EdgeInsets.all(AppTheme.spacingMd),
+              child: Column(
+                children: [
+                  _buildUserSection(),
+                  const SizedBox(height: AppTheme.spacingMd),
+                  _buildRoleSpecificSection(),
+                  const SizedBox(height: AppTheme.spacingLg),
+                  ElevatedButton.icon(
+                    onPressed: () => _showDeleteConfirmationDialog(),
+                    icon: const Icon(Icons.delete),
+                    label: const Text('Hapus User'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.red,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(double.infinity, 48), // Full width button
+                    ),
+                  ),
+                ],
+              ),
+            ),
+    );
+
+    return ResponsiveLayoutWrapper(
+      mobileChild: mobileLayout,
+      webChild: webLayout,
     );
   }
 
