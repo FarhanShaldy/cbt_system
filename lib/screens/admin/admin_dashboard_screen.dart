@@ -44,7 +44,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(AppTheme.spacingLg),
-        child: _buildDashboardContent(authProvider, adminStats, recentActivities),
+        child: _buildDashboardContent(authProvider),
       ),
       bottomNavigationBar: AdminBottomNavigation(currentIndex: 0),
     );
@@ -71,7 +71,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(AppTheme.spacingLg),
-        child: _buildDashboardContent(authProvider, adminStats, recentActivities),
+        child: _buildDashboardContent(authProvider),
       ),
     );
 
@@ -81,11 +81,10 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
     );
   }
 
-  Widget _buildDashboardContent(
-    Object authProvider,
-    Object adminStats,
-    Object recentActivities,
-  ) {
+  Widget _buildDashboardContent(Object authProvider) {
+    final adminStats = ref.watch(adminProvider);
+    final recentActivities = ref.watch(recentActivitiesProvider);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -147,7 +146,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
         ),
         const SizedBox(height: AppTheme.spacingMd),
 
-        (adminStats as AsyncData).when(
+        adminStats.when(
           loading: () => _buildStatsGrid('...', '...', '...', '...'),
           error: (error, stack) => _buildStatsGrid('Error', 'Error', 'Error', 'Error'),
           data: (stats) => _buildStatsGrid(
@@ -229,7 +228,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             padding: const EdgeInsets.all(AppTheme.spacingLg),
             child: Column(
               children: [
-                (recentActivities as AsyncData).when(
+                recentActivities.when(
                   loading: () => const CircularProgressIndicator(),
                   error: (error, stack) => Text(
                     'Tidak dapat memuat aktivitas terkini',
