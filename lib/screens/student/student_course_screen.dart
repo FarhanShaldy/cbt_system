@@ -144,6 +144,14 @@ class _StudentCourseScreenState extends ConsumerState<StudentCourseScreen> {
     return 4;  // Desktop: 4 columns
   }
 
+  // Get responsive icon size based on screen width
+  double _getIconSize(BuildContext context) {
+    final double width = MediaQuery.of(context).size.width;
+    if (width < 600) return 120;  // Mobile: 120px
+    if (width < 900) return 140;  // Tablet: 140px
+    return 160;  // Desktop: 160px
+  }
+
   Widget _buildSubjectCard(Map<String, dynamic> subject) {
     // Ambil icon name dari database
     final iconName = subject['icon'] as String?;
@@ -165,12 +173,12 @@ class _StudentCourseScreenState extends ConsumerState<StudentCourseScreen> {
           child: Stack(
             alignment: Alignment.center,
             children: [
-              // Icon Background (opacity 0.15)
+              // Icon Background (opacity 0.15) - Responsive size
               Opacity(
                 opacity: 0.15,
                 child: Icon(
                   subjectIcon,
-                  size: 80, // 80px sesuai keputusan desain
+                  size: _getIconSize(context),
                   color: AppTheme.primaryBlue,
                 ),
               ),
