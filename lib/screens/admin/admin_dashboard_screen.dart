@@ -104,47 +104,13 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             const SizedBox(height: AppTheme.spacingMd),
 
             adminStats.when(
-              loading: () => GridView.count(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                crossAxisCount: 2,
-                mainAxisSpacing: AppTheme.spacingMd,
-                crossAxisSpacing: AppTheme.spacingMd,
-                childAspectRatio: 1.2,
-                children: [
-                  _buildStatCard('Total Siswa', '...', Icons.people, AppTheme.primaryBlue),
-                  _buildStatCard('Total Guru', '...', Icons.school, AppTheme.materialGreen),
-                  _buildStatCard('Total Kelas', '...', Icons.class_outlined, AppTheme.accentYellowOrange),
-                  _buildStatCard('Total Ujian', '...', Icons.quiz, AppTheme.navyDarkGray),
-                ],
-              ),
-              error: (error, stack) => GridView.count(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                crossAxisCount: 2,
-                mainAxisSpacing: AppTheme.spacingMd,
-                crossAxisSpacing: AppTheme.spacingMd,
-                childAspectRatio: 1.2,
-                children: [
-                  _buildStatCard('Total Siswa', 'Error', Icons.people, AppTheme.primaryBlue),
-                  _buildStatCard('Total Guru', 'Error', Icons.school, AppTheme.materialGreen),
-                  _buildStatCard('Total Kelas', 'Error', Icons.class_outlined, AppTheme.accentYellowOrange),
-                  _buildStatCard('Total Ujian', 'Error', Icons.quiz, AppTheme.navyDarkGray),
-                ],
-              ),
-              data: (stats) => GridView.count(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                crossAxisCount: 2,
-                mainAxisSpacing: AppTheme.spacingMd,
-                crossAxisSpacing: AppTheme.spacingMd,
-                childAspectRatio: 1.2,
-                children: [
-                  _buildStatCard('Total Siswa', '${stats.totalStudents}', Icons.people, AppTheme.primaryBlue),
-                  _buildStatCard('Total Guru', '${stats.totalTeachers}', Icons.school, AppTheme.materialGreen),
-                  _buildStatCard('Total Kelas', '${stats.totalClasses}', Icons.class_outlined, AppTheme.accentYellowOrange),
-                  _buildStatCard('Total Ujian', '${stats.totalExams}', Icons.quiz, AppTheme.navyDarkGray),
-                ],
+              loading: () => _buildStatsGrid('...', '...', '...', '...'),
+              error: (error, stack) => _buildStatsGrid('Error', 'Error', 'Error', 'Error'),
+              data: (stats) => _buildStatsGrid(
+                '${stats.totalStudents}',
+                '${stats.totalTeachers}',
+                '${stats.totalClasses}',
+                '${stats.totalExams}',
               ),
             ),
 
@@ -160,49 +126,45 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             ),
             const SizedBox(height: AppTheme.spacingMd),
 
-            GridView.count(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              crossAxisCount: 2,
-              mainAxisSpacing: AppTheme.spacingMd,
-              crossAxisSpacing: AppTheme.spacingMd,
-              childAspectRatio: 1.0,
+            // First row: 2 management cards
+            Row(
               children: [
-                _buildManagementCard(
-                  context,
-                  'Manajemen User',
-                  Icons.people,
-                  AppTheme.primaryBlue,
-                  () => context.go('/admin/users'),
+                Expanded(
+                  child: _buildManagementCard(
+                    context,
+                    'Manajemen User',
+                    Icons.people,
+                    AppTheme.primaryBlue,
+                    () => context.go('/admin/users'),
+                  ),
                 ),
-                _buildManagementCard(
-                  context,
-                  'Manajemen Kelas',
-                  Icons.class_outlined,
-                  AppTheme.materialGreen,
-                  () => context.go('/admin/classes'),
+                const SizedBox(width: AppTheme.spacingMd),
+                Expanded(
+                  child: _buildManagementCard(
+                    context,
+                    'Manajemen Kelas',
+                    Icons.class_outlined,
+                    AppTheme.materialGreen,
+                    () => context.go('/admin/classes'),
+                  ),
                 ),
-                _buildManagementCard(
-                  context,
-                  'Semua Ujian',
-                  Icons.quiz,
-                  AppTheme.accentYellowOrange,
-                  () => context.go('/admin/exams'),
+              ],
+            ),
+            const SizedBox(height: AppTheme.spacingMd),
+            // Second row: 1 management card
+            Row(
+              children: [
+                Expanded(
+                  child: _buildManagementCard(
+                    context,
+                    'Semua Ujian',
+                    Icons.quiz,
+                    AppTheme.accentYellowOrange,
+                    () => context.go('/admin/exams'),
+                  ),
                 ),
-                // _buildManagementCard(
-                //   context,
-                //   'Bank Soal',
-                //   Icons.psychology,
-                //   Colors.black,
-                //   () => context.go('/admin/questions'),
-                // ),
-                // _buildManagementCard(
-                //   context,
-                //   'Pengaturan',
-                //   Icons.settings,
-                //   AppTheme.navyDarkGray,
-                //   () => context.go('/admin/settings'),
-                // ),
+                const SizedBox(width: AppTheme.spacingMd),
+                const Expanded(child: SizedBox()), // Empty placeholder for alignment
               ],
             ),
 
@@ -308,13 +270,12 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
     return Card(
       elevation: AppTheme.elevationSm,
       child: Padding(
-        padding: const EdgeInsets.all(AppTheme.spacingLg),
+        padding: const EdgeInsets.all(AppTheme.spacingMd),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
               icon,
-              size: 40,
+              size: 32,
               color: color,
             ),
             const SizedBox(height: AppTheme.spacingSm),
@@ -326,18 +287,55 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                 fontSize: 24,
               ),
             ),
-            const SizedBox(height: AppTheme.spacingXs),
+            const SizedBox(height: AppTheme.spacingSm),
             Text(
               title,
               style: const TextStyle(
                 color: AppTheme.navyDarkGray,
-                fontSize: 14,
+                fontSize: 12,
               ),
               textAlign: TextAlign.center,
             ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildStatsGrid(
+    String students,
+    String teachers,
+    String classes,
+    String exams,
+  ) {
+    return Column(
+      children: [
+        // First row: 2 stats
+        Row(
+          children: [
+            Expanded(
+              child: _buildStatCard('Total Siswa', students, Icons.people, AppTheme.primaryBlue),
+            ),
+            const SizedBox(width: AppTheme.spacingMd),
+            Expanded(
+              child: _buildStatCard('Total Guru', teachers, Icons.school, AppTheme.materialGreen),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppTheme.spacingMd),
+        // Second row: 2 stats
+        Row(
+          children: [
+            Expanded(
+              child: _buildStatCard('Total Kelas', classes, Icons.class_outlined, AppTheme.accentYellowOrange),
+            ),
+            const SizedBox(width: AppTheme.spacingMd),
+            Expanded(
+              child: _buildStatCard('Total Ujian', exams, Icons.quiz, AppTheme.navyDarkGray),
+            ),
+          ],
+        ),
+      ],
     );
   }
 
@@ -360,10 +358,10 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             children: [
               Icon(
                 icon,
-                size: 48,
+                size: 40,
                 color: color,
               ),
-              const SizedBox(height: AppTheme.spacingSm),
+              const SizedBox(height: AppTheme.spacingMd),
               Text(
                 title,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
