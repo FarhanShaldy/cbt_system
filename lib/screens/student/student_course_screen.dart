@@ -169,15 +169,14 @@ class _StudentCourseScreenState extends ConsumerState<StudentCourseScreen> {
           context.go('/student/courses/$subjectId');
         },
         borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-        child: Container(
-          width: double.infinity,
-          height: double.infinity,
+        child: Padding(
           padding: const EdgeInsets.all(AppTheme.spacingLg),
-          child: Stack(
-            children: [
-              // Icon Background (opacity 0.15) - Centered and responsive
-              Center(
-                child: Opacity(
+          child: Center(
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                // Icon Background (opacity 0.15) - Same positioning as text
+                Opacity(
                   opacity: 0.15,
                   child: Icon(
                     subjectIcon,
@@ -185,10 +184,8 @@ class _StudentCourseScreenState extends ConsumerState<StudentCourseScreen> {
                     color: AppTheme.primaryBlue,
                   ),
                 ),
-              ),
-              // Nama Subject di tengah (depan)
-              Center(
-                child: Text(
+                // Nama Subject di tengah (depan)
+                Text(
                   subject['name'] ?? 'Tanpa Nama',
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                     color: AppTheme.navyDarkGray,
@@ -196,8 +193,8 @@ class _StudentCourseScreenState extends ConsumerState<StudentCourseScreen> {
                   ),
                   textAlign: TextAlign.center,
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
