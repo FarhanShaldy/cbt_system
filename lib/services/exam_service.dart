@@ -853,7 +853,7 @@ class ExamService {
             start_time,
             end_time,
             exam_types!inner( id, name, duration_minutes ),
-            subjects!inner( id, name )
+            subjects!inner( id, name, icon )
           ''')
           .eq('subject_id', subjectId)
           .eq('class_id', classId)
