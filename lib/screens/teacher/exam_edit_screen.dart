@@ -655,6 +655,10 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
   }
 
   Widget _buildBody() {
+    // Responsive design: Detect small screens
+    final Size screenSize = MediaQuery.of(context).size;
+    final bool isSmallScreen = screenSize.width < 400;
+
     if (_isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -686,7 +690,7 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
     return Form(
       key: _formKey,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppTheme.spacingLg),
+        padding: EdgeInsets.all(isSmallScreen ? 16.0 : AppTheme.spacingLg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -725,7 +729,14 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
                 items: _subjects.map((subject) {
                   return DropdownMenuItem<String>(
                     value: subject['id'] as String,
-                    child: Text(subject['name']),
+                    child: SizedBox(
+                      width: 200,
+                      child: Text(
+                        subject['name'],
+                        overflow: TextOverflow.ellipsis,
+                        maxLines: 1,
+                      ),
+                    ),
                   );
                 }).toList(),
                 onChanged: (value) {
@@ -750,7 +761,14 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
                 items: _classes.map((cls) {
                   return DropdownMenuItem<String>(
                     value: cls['id'] as String,
-                    child: Text('${cls['name']} (Kelas ${cls['grade_level']})'),
+                    child: SizedBox(
+                      width: 200,
+                      child: Text(
+                        '${cls['name']} (Kelas ${cls['grade_level']})',
+                        overflow: TextOverflow.ellipsis,
+                        maxLines: 1,
+                      ),
+                    ),
                   );
                 }).toList(),
                 onChanged: (value) {
@@ -775,7 +793,14 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
                 items: _examTypes.map((type) {
                   return DropdownMenuItem<String>(
                     value: type['id'] as String,
-                    child: Text('${type['name']} (${type['duration_minutes']} menit)'),
+                    child: SizedBox(
+                      width: 200,
+                      child: Text(
+                        '${type['name']} (${type['duration_minutes']} menit)',
+                        overflow: TextOverflow.ellipsis,
+                        maxLines: 1,
+                      ),
+                    ),
                   );
                 }).toList(),
                 onChanged: (value) {
@@ -824,19 +849,47 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
                 items: const [
                   DropdownMenuItem<String>(
                     value: 'Draft',
-                    child: Text('Draft'),
+                    child: SizedBox(
+                      width: 200,
+                      child: Text(
+                        'Draft',
+                        overflow: TextOverflow.ellipsis,
+                        maxLines: 1,
+                      ),
+                    ),
                   ),
                   DropdownMenuItem<String>(
                     value: 'Scheduled',
-                    child: Text('Terjadwal'),
+                    child: SizedBox(
+                      width: 200,
+                      child: Text(
+                        'Terjadwal',
+                        overflow: TextOverflow.ellipsis,
+                        maxLines: 1,
+                      ),
+                    ),
                   ),
                   DropdownMenuItem<String>(
                     value: 'Active',
-                    child: Text('Aktif'),
+                    child: SizedBox(
+                      width: 200,
+                      child: Text(
+                        'Aktif',
+                        overflow: TextOverflow.ellipsis,
+                        maxLines: 1,
+                      ),
+                    ),
                   ),
                   DropdownMenuItem<String>(
                     value: 'Inactive',
-                    child: Text('Tidak Aktif'),
+                    child: SizedBox(
+                      width: 200,
+                      child: Text(
+                        'Tidak Aktif',
+                        overflow: TextOverflow.ellipsis,
+                        maxLines: 1,
+                      ),
+                    ),
                   ),
                 ],
                 onChanged: (value) {
@@ -1024,10 +1077,14 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
   }
 
   Widget _buildSection(String title, List<Widget> children) {
+    // Responsive padding untuk section card
+    final Size screenSize = MediaQuery.of(context).size;
+    final bool isSmallScreen = screenSize.width < 400;
+
     return Card(
       elevation: AppTheme.elevationSm,
       child: Padding(
-        padding: const EdgeInsets.all(AppTheme.spacingLg),
+        padding: EdgeInsets.all(isSmallScreen ? 12.0 : AppTheme.spacingLg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1036,9 +1093,10 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                 color: AppTheme.navyDarkGray,
                 fontWeight: FontWeight.w600,
+                fontSize: isSmallScreen ? 16 : 18,
               ),
             ),
-            const SizedBox(height: AppTheme.spacingMd),
+            SizedBox(height: isSmallScreen ? 8.0 : AppTheme.spacingMd),
             ...children,
           ],
         ),
