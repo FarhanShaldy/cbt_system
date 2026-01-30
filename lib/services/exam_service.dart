@@ -378,6 +378,22 @@ class ExamService {
     }
   }
 
+  // Get single subject by ID
+  static Future<Map<String, dynamic>?> getSubjectById(String subjectId) async {
+    try {
+      final response = await _supabase
+          .from('subjects')
+          .select('id, name, icon, description')
+          .eq('id', subjectId)
+          .maybeSingle();
+
+      return response;
+    } catch (e) {
+      debugPrint('Error getting subject by ID: $e');
+      return null;
+    }
+  }
+
   // Get all exams for teacher/admin
   static Future<List<Map<String, dynamic>>> getAllExams() async {
     try {

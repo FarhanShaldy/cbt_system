@@ -38,22 +38,21 @@ class _StudentSubjectDetailScreenState extends ConsumerState<StudentSubjectDetai
     });
 
     try {
+      // Load subject data first (independent of exams)
+      debugPrint('📚 [SUBJECT_DETAIL] Loading subject data: ${widget.subjectId}');
+      final subject = await ExamService.getSubjectById(widget.subjectId);
+      if (subject != null && mounted) {
+        setState(() {
+          _subjectName = subject['name'] ?? 'Mata Pelajaran';
+          _subjectIcon = subject['icon'] as String? ?? 'subject';
+        });
+        debugPrint('✅ [SUBJECT_DETAIL] Loaded subject: $_subjectName with icon: $_subjectIcon');
+      }
+
+      // Then load exams
       debugPrint('📚 [SUBJECT_DETAIL] Loading exams for subject: ${widget.subjectId}');
       final exams = await ExamService.getExamsBySubject(widget.subjectId);
       debugPrint('✅ [SUBJECT_DETAIL] Loaded ${exams.length} exams');
-
-      // Get subject name and icon from first exam
-      if (exams.isNotEmpty) {
-        final subject = exams[0]['subjects'];
-        if (subject != null) {
-          if (mounted) {
-            setState(() {
-              _subjectName = subject['name'] ?? 'Mata Pelajaran';
-              _subjectIcon = subject['icon'] as String? ?? 'subject';
-            });
-          }
-        }
-      }
 
       if (mounted) {
         setState(() {
@@ -62,7 +61,7 @@ class _StudentSubjectDetailScreenState extends ConsumerState<StudentSubjectDetai
         });
       }
     } catch (e) {
-      debugPrint('❌ [SUBJECT_DETAIL] Error loading exams: $e');
+      debugPrint('❌ [SUBJECT_DETAIL] Error loading: $e');
       if (mounted) {
         setState(() {
           _errorMessage = e.toString();
