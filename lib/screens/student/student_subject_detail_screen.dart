@@ -71,11 +71,16 @@ class _StudentSubjectDetailScreenState extends ConsumerState<StudentSubjectDetai
     }
   }
 
-  // Calculate responsive background icon size
+  // Calculate responsive background icon size - fills most of the screen
   double _getBackgroundIconSize(BuildContext context) {
-    final double screenWidth = MediaQuery.of(context).size.width;
-    final double calculatedSize = screenWidth * 0.12; // 12% of screen width
-    return calculatedSize.clamp(200.0, 400.0); // Min 200px, Max 400px
+    final Size screenSize = MediaQuery.of(context).size;
+    // Use 70% of the smaller dimension (width or height)
+    final double smallerDimension = screenSize.width < screenSize.height
+        ? screenSize.width
+        : screenSize.height;
+    final double calculatedSize = smallerDimension * 0.7;
+    // Min 250px for mobile, max 600px for large screens
+    return calculatedSize.clamp(250.0, 600.0);
   }
 
   @override
