@@ -116,7 +116,8 @@ class _AdminExamsScreenState extends ConsumerState<AdminExamsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    // Mobile layout with bottom navigation
+    final mobileLayout = Scaffold(
       backgroundColor: Colors.grey.shade50,
       appBar: AppBar(
         title: const Text(
@@ -150,6 +151,47 @@ class _AdminExamsScreenState extends ConsumerState<AdminExamsScreen> {
         ],
       ),
       bottomNavigationBar: AdminBottomNavigation(currentIndex: 3),
+    );
+
+    // Web layout without bottom navigation (sidebar handles navigation)
+    final webLayout = Scaffold(
+      backgroundColor: Colors.grey.shade50,
+      appBar: AppBar(
+        title: const Text(
+          'Manajemen Ujian',
+          style: TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        backgroundColor: AppTheme.primaryBlue,
+        elevation: 0,
+        iconTheme: const IconThemeData(color: Colors.white),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh, color: Colors.white),
+            onPressed: _refreshData,
+            tooltip: 'Refresh',
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          _buildSearchAndFilterSection(),
+          Expanded(
+            child: _isLoading
+                ? const LoadingWidget()
+                : _filteredExams.isEmpty
+                    ? _buildEmptyState()
+                    : _buildExamsList(),
+          ),
+        ],
+      ),
+    );
+
+    return ResponsiveLayoutWrapper(
+      mobileChild: mobileLayout,
+      webChild: webLayout,
     );
   }
 

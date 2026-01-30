@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:go_router/go_router.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/admin_bottom_navigation.dart';
+import '../../widgets/responsive_layout_wrapper.dart';
 import '../../services/admin_service.dart';
 
 class UserManagementScreen extends ConsumerStatefulWidget {
@@ -585,8 +586,8 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
 
   @override
   Widget build(BuildContext context) {
-
-    return Scaffold(
+    // Mobile layout with bottom navigation
+    final mobileLayout = Scaffold(
       appBar: AppBar(
         title: const Text('Manajemen User'),
         backgroundColor: AppTheme.primaryBlue,
@@ -704,6 +705,131 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
         child: const Icon(Icons.add, color: Colors.white),
       ),
       bottomNavigationBar: AdminBottomNavigation(currentIndex: 1),
+    );
+
+    // Web layout without bottom navigation (sidebar handles navigation)
+    final webLayout = Scaffold(
+      appBar: AppBar(
+        title: const Text('Manajemen User'),
+        backgroundColor: AppTheme.primaryBlue,
+        foregroundColor: Colors.white,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: _loadUsers,
+            tooltip: 'Refresh',
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          // Search and Filter Section
+          Container(
+            padding: const EdgeInsets.all(AppTheme.spacingMd),
+            color: Colors.grey[50],
+            child: Column(
+              children: [
+                // Search Bar
+                TextField(
+                  controller: _searchController,
+                  decoration: InputDecoration(
+                    hintText: 'Cari user berdasarkan nama atau email...',
+                    prefixIcon: const Icon(Icons.search),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                    ),
+                    filled: true,
+                    fillColor: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                // Role Filter
+                Row(
+                  children: [
+                    const Text('Filter Role: ', style: TextStyle(fontWeight: FontWeight.bold)),
+                    Expanded(
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: ['All', 'Admin', 'Teacher', 'Student'].map((role) {
+                            final isSelected = _selectedRole == role;
+                            return Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: FilterChip(
+                                label: Text(role),
+                                selected: isSelected,
+                                onSelected: (selected) {
+                                  setState(() {
+                                    _selectedRole = role;
+                                    _filterUsers();
+                                  });
+                                },
+                                backgroundColor: Colors.white,
+                                selectedColor: AppTheme.primaryBlue.withValues(alpha: 0.2),
+                                checkmarkColor: AppTheme.primaryBlue,
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          // Users List
+          Expanded(
+            child: _filteredUsers.isEmpty
+                ? Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.people_outline,
+                          size: 64,
+                          color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          _allUsers.isEmpty
+                              ? 'Tidak ada data user'
+                              : 'Tidak ada user yang cocok dengan filter',
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                          ),
+                        ),
+                        if (_allUsers.isEmpty)
+                          TextButton(
+                            onPressed: _loadUsers,
+                            child: const Text('Refresh Data'),
+                          ),
+                      ],
+                    ),
+                  )
+                : ListView.builder(
+                    padding: const EdgeInsets.all(AppTheme.spacingMd),
+                    itemCount: _filteredUsers.length,
+                    itemBuilder: (context, index) {
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: AppTheme.spacingMd),
+                        child: _buildUserCard(_filteredUsers[index]),
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _showAddUserDialog,
+        backgroundColor: AppTheme.materialGreen,
+        child: const Icon(Icons.add, color: Colors.white),
+      ),
+    );
+
+    return ResponsiveLayoutWrapper(
+      mobileChild: mobileLayout,
+      webChild: webLayout,
     );
   }
 }
