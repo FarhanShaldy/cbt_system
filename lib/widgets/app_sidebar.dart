@@ -147,8 +147,8 @@ class AppSidebar extends ConsumerWidget {
         children: [
           // Logo / Brand at top
           Container(
-            height: 64,
-            padding: const EdgeInsets.all(AppTheme.spacingLg),
+            height: 80,
+            padding: const EdgeInsets.symmetric(horizontal: AppTheme.spacingLg, vertical: AppTheme.spacingMd),
             alignment: Alignment.centerLeft,
             child: const Text(
               'CBT System',
