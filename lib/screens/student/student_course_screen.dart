@@ -149,7 +149,7 @@ class _StudentCourseScreenState extends ConsumerState<StudentCourseScreen> {
     final double width = MediaQuery.of(context).size.width;
     if (width < 600) return 120;  // Mobile: 120px
     if (width < 900) return 140;  // Tablet: 140px
-    return 160;  // Desktop: 160px
+    return 200;  // Desktop: 200px (increased from 160px)
   }
 
   Widget _buildSubjectCard(Map<String, dynamic> subject) {
@@ -161,6 +161,7 @@ class _StudentCourseScreenState extends ConsumerState<StudentCourseScreen> {
 
     return Card(
       elevation: AppTheme.elevationSm,
+      clipBehavior: Clip.antiAlias, // Prevent icon overflow
       child: InkWell(
         onTap: () {
           final subjectId = subject['id'];
