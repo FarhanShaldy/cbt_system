@@ -368,7 +368,7 @@ class ExamService {
     try {
       final response = await _supabase
           .from('subjects')
-          .select('id, name')
+          .select('id, name, icon')
           .order('name');
 
       return List<Map<String, dynamic>>.from(response);

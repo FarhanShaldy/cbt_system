@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../services/exam_service.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/icon_mapper.dart';
 import '../../widgets/responsive_layout_wrapper.dart';
 
 class StudentCourseScreen extends ConsumerStatefulWidget {
@@ -144,6 +145,12 @@ class _StudentCourseScreenState extends ConsumerState<StudentCourseScreen> {
   }
 
   Widget _buildSubjectCard(Map<String, dynamic> subject) {
+    // Ambil icon name dari database
+    final iconName = subject['icon'] as String?;
+
+    // Get IconData menggunakan mapper
+    final IconData subjectIcon = SubjectIconMapper.getIconFromName(iconName);
+
     return Card(
       elevation: AppTheme.elevationSm,
       child: InkWell(
@@ -155,15 +162,28 @@ class _StudentCourseScreenState extends ConsumerState<StudentCourseScreen> {
         borderRadius: BorderRadius.circular(AppTheme.radiusMd),
         child: Container(
           padding: const EdgeInsets.all(AppTheme.spacingLg),
-          child: Center(
-            child: Text(
-              subject['name'] ?? 'Tanpa Nama',
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                color: AppTheme.navyDarkGray,
-                fontWeight: FontWeight.w600,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              // Icon Background (opacity 0.15)
+              Opacity(
+                opacity: 0.15,
+                child: Icon(
+                  subjectIcon,
+                  size: 80, // 80px sesuai keputusan desain
+                  color: AppTheme.primaryBlue,
+                ),
               ),
-              textAlign: TextAlign.center,
-            ),
+              // Nama Subject di tengah
+              Text(
+                subject['name'] ?? 'Tanpa Nama',
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  color: AppTheme.navyDarkGray,
+                  fontWeight: FontWeight.w600,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ],
           ),
         ),
       ),
