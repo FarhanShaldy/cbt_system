@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../services/exam_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/responsive_layout_wrapper.dart';
 
 class ExamCreationScreen extends ConsumerStatefulWidget {
   const ExamCreationScreen({super.key});
@@ -659,7 +660,7 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
     final Size screenSize = MediaQuery.of(context).size;
     final bool isSmallScreen = screenSize.width < 400;
 
-    return PopScope(
+    final layout = PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
         if (!didPop) {
@@ -1110,6 +1111,11 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
         ),
       ),
     );
+
+  return ResponsiveLayoutWrapper(
+    mobileChild: layout,
+    webChild: layout,
+  );
   }
 
   Widget _buildSection(String title, List<Widget> children) {
