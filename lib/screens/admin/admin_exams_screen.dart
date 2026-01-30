@@ -5,6 +5,7 @@ import '../../theme/app_theme.dart';
 import '../../services/admin_service.dart';
 import '../../widgets/loading_widget.dart';
 import '../../widgets/admin_bottom_navigation.dart';
+import '../../widgets/responsive_layout_wrapper.dart';
 import 'exam_detail_screen.dart';
 
 class AdminExamsScreen extends ConsumerStatefulWidget {
