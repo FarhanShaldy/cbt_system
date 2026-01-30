@@ -163,8 +163,9 @@ class _StudentCourseScreenState extends ConsumerState<StudentCourseScreen> {
         borderRadius: BorderRadius.circular(AppTheme.radiusMd),
         child: LayoutBuilder(
           builder: (context, constraints) {
-            // Calculate icon size based on actual card size
-            final double iconSize = constraints.maxWidth * 0.8; // 80% of card width
+            // Calculate responsive icon size based on card width
+            // Smaller percentage for mobile, larger for desktop
+            final double iconSize = constraints.maxWidth * 0.65; // 65% of card width
 
             // Calculate responsive font size based on card width
             // Mobile (180px card) -> 14px, Tablet -> 16px, Desktop (250px+ card) -> 18px
@@ -173,12 +174,12 @@ class _StudentCourseScreenState extends ConsumerState<StudentCourseScreen> {
 
             return Padding(
               padding: const EdgeInsets.all(AppTheme.spacingLg),
-              child: Center(
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    // Icon Background (opacity 0.15) - Responsive to actual card size
-                    Opacity(
+              child: Stack(
+                children: [
+                  // Icon Background (opacity 0.15) - Perfectly centered
+                  Align(
+                    alignment: Alignment.center,
+                    child: Opacity(
                       opacity: 0.15,
                       child: Icon(
                         subjectIcon,
@@ -186,8 +187,11 @@ class _StudentCourseScreenState extends ConsumerState<StudentCourseScreen> {
                         color: AppTheme.primaryBlue,
                       ),
                     ),
-                    // Nama Subject di tengah (depan)
-                    Text(
+                  ),
+                  // Nama Subject di tengah (depan)
+                  Align(
+                    alignment: Alignment.center,
+                    child: Text(
                       subject['name'] ?? 'Tanpa Nama',
                       style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                         color: AppTheme.navyDarkGray,
@@ -199,8 +203,8 @@ class _StudentCourseScreenState extends ConsumerState<StudentCourseScreen> {
                       overflow: TextOverflow.ellipsis,
                       softWrap: true,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             );
           },
