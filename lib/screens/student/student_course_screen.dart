@@ -170,27 +170,32 @@ class _StudentCourseScreenState extends ConsumerState<StudentCourseScreen> {
         },
         borderRadius: BorderRadius.circular(AppTheme.radiusMd),
         child: Container(
+          width: double.infinity,
+          height: double.infinity,
           padding: const EdgeInsets.all(AppTheme.spacingLg),
           child: Stack(
-            alignment: Alignment.center,
             children: [
-              // Icon Background (opacity 0.15) - Responsive size
-              Opacity(
-                opacity: 0.15,
-                child: Icon(
-                  subjectIcon,
-                  size: _getIconSize(context),
-                  color: AppTheme.primaryBlue,
+              // Icon Background (opacity 0.15) - Centered and responsive
+              Center(
+                child: Opacity(
+                  opacity: 0.15,
+                  child: Icon(
+                    subjectIcon,
+                    size: _getIconSize(context),
+                    color: AppTheme.primaryBlue,
+                  ),
                 ),
               ),
-              // Nama Subject di tengah
-              Text(
-                subject['name'] ?? 'Tanpa Nama',
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  color: AppTheme.navyDarkGray,
-                  fontWeight: FontWeight.w600,
+              // Nama Subject di tengah (depan)
+              Center(
+                child: Text(
+                  subject['name'] ?? 'Tanpa Nama',
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                    color: AppTheme.navyDarkGray,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  textAlign: TextAlign.center,
                 ),
-                textAlign: TextAlign.center,
               ),
             ],
           ),
