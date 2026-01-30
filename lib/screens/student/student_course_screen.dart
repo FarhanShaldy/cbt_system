@@ -166,6 +166,11 @@ class _StudentCourseScreenState extends ConsumerState<StudentCourseScreen> {
             // Calculate icon size based on actual card size
             final double iconSize = constraints.maxWidth * 0.8; // 80% of card width
 
+            // Calculate responsive font size based on card width
+            // Mobile (180px card) -> 14px, Tablet -> 16px, Desktop (250px+ card) -> 18px
+            final double fontSize = constraints.maxWidth * 0.08; // 8% of card width
+            final double clampedFontSize = fontSize.clamp(14.0, 20.0); // Min 14px, Max 20px
+
             return Padding(
               padding: const EdgeInsets.all(AppTheme.spacingLg),
               child: Center(
@@ -187,6 +192,7 @@ class _StudentCourseScreenState extends ConsumerState<StudentCourseScreen> {
                       style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                         color: AppTheme.navyDarkGray,
                         fontWeight: FontWeight.w600,
+                        fontSize: clampedFontSize,
                       ),
                       textAlign: TextAlign.center,
                       maxLines: 2,
