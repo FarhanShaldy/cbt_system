@@ -30,48 +30,42 @@ class AppTheme {
       ),
 
       // Typography - Clean, highly readable fonts
+      // Using Flutter's default Roboto font (no explicit fontFamily needed)
       textTheme: const TextTheme(
         displayLarge: TextStyle(
           fontSize: 32,
           fontWeight: FontWeight.w700,
           color: navyDarkGray,
-          fontFamily: 'Roboto',
         ),
         displayMedium: TextStyle(
           fontSize: 28,
           fontWeight: FontWeight.w600,
           color: navyDarkGray,
-          fontFamily: 'Roboto',
         ),
         headlineLarge: TextStyle(
           fontSize: 24,
           fontWeight: FontWeight.w600,
           color: navyDarkGray,
-          fontFamily: 'Roboto',
         ),
         headlineMedium: TextStyle(
           fontSize: 20,
           fontWeight: FontWeight.w500,
           color: navyDarkGray,
-          fontFamily: 'Roboto',
         ),
         bodyLarge: TextStyle(
           fontSize: 16,
           fontWeight: FontWeight.w400,
           color: navyDarkGray,
-          fontFamily: 'Roboto',
         ),
         bodyMedium: TextStyle(
           fontSize: 14,
           fontWeight: FontWeight.w400,
           color: navyDarkGray,
-          fontFamily: 'Roboto',
         ),
         labelLarge: TextStyle(
           fontSize: 14,
           fontWeight: FontWeight.w500,
           color: pureWhite,
-          fontFamily: 'Roboto',
         ),
       ),
 
@@ -85,7 +79,6 @@ class AppTheme {
           fontSize: 20,
           fontWeight: FontWeight.w500,
           color: pureWhite,
-          fontFamily: 'Roboto',
         ),
       ),
 
@@ -113,7 +106,6 @@ class AppTheme {
           textStyle: const TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w500,
-            fontFamily: 'Roboto',
           ),
         ),
       ),
@@ -130,7 +122,6 @@ class AppTheme {
           textStyle: const TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w500,
-            fontFamily: 'Roboto',
           ),
         ),
       ),
@@ -146,7 +137,6 @@ class AppTheme {
           textStyle: const TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w500,
-            fontFamily: 'Roboto',
           ),
         ),
       ),
@@ -170,7 +160,6 @@ class AppTheme {
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         hintStyle: const TextStyle(
           color: Colors.grey,
-          fontFamily: 'Roboto',
         ),
       ),
 
@@ -184,12 +173,10 @@ class AppTheme {
         selectedLabelStyle: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w500,
-          fontFamily: 'Roboto',
         ),
         unselectedLabelStyle: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w400,
-          fontFamily: 'Roboto',
         ),
       ),
 
@@ -209,7 +196,6 @@ class AppTheme {
         contentTextStyle: const TextStyle(
           color: pureWhite,
           fontSize: 14,
-          fontFamily: 'Roboto',
         ),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
