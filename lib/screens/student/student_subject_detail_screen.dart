@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../services/exam_service.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/icon_mapper.dart';
 import '../../widgets/responsive_layout_wrapper.dart';
 
 class StudentSubjectDetailScreen extends ConsumerStatefulWidget {
@@ -20,6 +21,7 @@ class StudentSubjectDetailScreen extends ConsumerStatefulWidget {
 class _StudentSubjectDetailScreenState extends ConsumerState<StudentSubjectDetailScreen> {
   List<Map<String, dynamic>> _exams = [];
   String _subjectName = 'Mata Pelajaran';
+  String _subjectIcon = 'subject'; // Default icon
   bool _isLoading = true;
   String? _errorMessage;
 
@@ -40,13 +42,14 @@ class _StudentSubjectDetailScreenState extends ConsumerState<StudentSubjectDetai
       final exams = await ExamService.getExamsBySubject(widget.subjectId);
       debugPrint('✅ [SUBJECT_DETAIL] Loaded ${exams.length} exams');
 
-      // Get subject name from first exam
+      // Get subject name and icon from first exam
       if (exams.isNotEmpty) {
         final subject = exams[0]['subjects'];
         if (subject != null) {
           if (mounted) {
             setState(() {
               _subjectName = subject['name'] ?? 'Mata Pelajaran';
+              _subjectIcon = subject['icon'] as String? ?? 'subject';
             });
           }
         }
@@ -69,6 +72,13 @@ class _StudentSubjectDetailScreenState extends ConsumerState<StudentSubjectDetai
     }
   }
 
+  // Calculate responsive background icon size
+  double _getBackgroundIconSize(BuildContext context) {
+    final double screenWidth = MediaQuery.of(context).size.width;
+    final double calculatedSize = screenWidth * 0.12; // 12% of screen width
+    return calculatedSize.clamp(200.0, 400.0); // Min 200px, Max 400px
+  }
+
   @override
   Widget build(BuildContext context) {
     // Mobile layout with bottom navigation
@@ -83,9 +93,27 @@ class _StudentSubjectDetailScreenState extends ConsumerState<StudentSubjectDetai
           ),
         ],
       ),
-      body: RefreshIndicator(
-        onRefresh: _loadExams,
-        child: _buildBody(),
+      body: Stack(
+        children: [
+          // Icon Background (Fixed position)
+          Positioned.fill(
+            child: Center(
+              child: Opacity(
+                opacity: 0.07,
+                child: Icon(
+                  SubjectIconMapper.getIconFromName(_subjectIcon),
+                  size: _getBackgroundIconSize(context),
+                  color: AppTheme.primaryBlue,
+                ),
+              ),
+            ),
+          ),
+          // Content (Scrollable)
+          RefreshIndicator(
+            onRefresh: _loadExams,
+            child: _buildBody(),
+          ),
+        ],
       ),
       bottomNavigationBar: _buildBottomNavigationBar(),
     );
@@ -102,9 +130,27 @@ class _StudentSubjectDetailScreenState extends ConsumerState<StudentSubjectDetai
           ),
         ],
       ),
-      body: RefreshIndicator(
-        onRefresh: _loadExams,
-        child: _buildBody(),
+      body: Stack(
+        children: [
+          // Icon Background (Fixed position)
+          Positioned.fill(
+            child: Center(
+              child: Opacity(
+                opacity: 0.07,
+                child: Icon(
+                  SubjectIconMapper.getIconFromName(_subjectIcon),
+                  size: _getBackgroundIconSize(context),
+                  color: AppTheme.primaryBlue,
+                ),
+              ),
+            ),
+          ),
+          // Content (Scrollable)
+          RefreshIndicator(
+            onRefresh: _loadExams,
+            child: _buildBody(),
+          ),
+        ],
       ),
     );
 
