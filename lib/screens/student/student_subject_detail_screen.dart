@@ -219,9 +219,19 @@ class _StudentSubjectDetailScreenState extends ConsumerState<StudentSubjectDetai
     final examType = exam['exam_types'];
     final subject = exam['subjects'];
 
-    return Card(
+    return Container(
       margin: const EdgeInsets.only(bottom: AppTheme.spacingMd),
-      elevation: AppTheme.elevationSm,
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.85), // Semi-transparent white
+        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 4,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
       child: InkWell(
         onTap: () {
           final resultId = result['id'];
@@ -345,9 +355,19 @@ class _StudentSubjectDetailScreenState extends ConsumerState<StudentSubjectDetai
     final examType = exam['exam_types'];
     final subject = exam['subjects'];
 
-    return Card(
+    return Container(
       margin: const EdgeInsets.only(bottom: AppTheme.spacingMd),
-      elevation: AppTheme.elevationSm,
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.85), // Semi-transparent white
+        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 4,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
       child: Padding(
         padding: const EdgeInsets.all(AppTheme.spacingLg),
         child: Column(
