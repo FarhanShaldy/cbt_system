@@ -25,6 +25,7 @@ class _AppNotificationOverlayState extends State<AppNotificationOverlay>
   late AnimationController _controller;
   late Animation<Offset> _slideAnimation;
   late Animation<double> _fadeAnimation;
+  bool _isExiting = false;
 
   @override
   void initState() {
@@ -54,14 +55,38 @@ class _AppNotificationOverlayState extends State<AppNotificationOverlay>
       curve: Curves.easeOut,
     ));
 
-    // Trigger entrance animation
+    // Listen to animation status for exit completion
+    _controller.addStatusListener(_handleAnimationStatus);
+
+    // Trigger entrance animation (slide down)
     _controller.forward();
   }
 
   @override
   void dispose() {
+    _controller.removeStatusListener(_handleAnimationStatus);
     _controller.dispose();
     super.dispose();
+  }
+
+  /// Handle animation status changes
+  void _handleAnimationStatus(AnimationStatus status) {
+    if (status == AnimationStatus.completed && _isExiting) {
+      // Exit animation completed, call onDismiss callback
+      widget.onDismiss();
+    }
+  }
+
+  /// Trigger exit animation (slide up)
+  void _dismiss() {
+    if (_isExiting) return; // Prevent multiple dismiss calls
+
+    setState(() {
+      _isExiting = true;
+    });
+
+    // Reverse animation (slide up)
+    _controller.reverse();
   }
 
   @override
@@ -77,7 +102,7 @@ class _AppNotificationOverlayState extends State<AppNotificationOverlay>
           child: AppNotification(
             message: widget.message,
             type: widget.type,
-            onDismiss: widget.onDismiss,
+            onDismiss: _dismiss, // Trigger exit animation first
           ),
         ),
       ),
