@@ -85,8 +85,11 @@ class _AppNotificationOverlayState extends State<AppNotificationOverlay>
   }
 
   /// Get top offset based on screen size
+  /// Positions notification below AppBar (AppBar height = 56.0)
   double _getTopOffset(BuildContext context) {
+    const double appBarHeight = 56.0; // kToolbarHeight default
     final isMobile = MediaQuery.of(context).size.width < 768;
-    return isMobile ? 16 : 24;
+    final margin = isMobile ? 16.0 : 24.0;
+    return appBarHeight + margin;
   }
 }
