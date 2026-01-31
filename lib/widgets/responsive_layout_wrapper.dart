@@ -28,46 +28,61 @@ class ResponsiveLayoutWrapper extends ConsumerWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        // Determine content based on platform
-        Widget content;
+        // Mobile: Use original screen with bottom navigation
         if (constraints.maxWidth < 768) {
-          // Mobile: Use original screen with bottom navigation
-          content = mobileChild;
-        } else {
-          // Web: Use sidebar layout
-          content = Scaffold(
+          // Wrap mobile content with Stack for notification overlay
+          return Stack(
+            children: [
+              // Mobile content
+              mobileChild,
+
+              // Notification overlay (only if visible)
+              if (notificationState.isVisible &&
+                  notificationState.message != null &&
+                  notificationState.type != null)
+                AppNotificationOverlay(
+                  message: notificationState.message!,
+                  type: notificationState.type!,
+                  onDismiss: () {
+                    ref.read(notificationProvider.notifier).dismiss();
+                  },
+                ),
+            ],
+          );
+        }
+        // Web: Use sidebar layout
+        else {
+          return Scaffold(
             body: Row(
               children: [
-                // Sidebar (240px fixed width)
+                // Sidebar (240px fixed width) - not covered by notifications
                 AppSidebar(role: role),
-                // Main content area
+
+                // Main content area with notification overlay
                 Expanded(
-                  child: webChild,
+                  child: Stack(
+                    children: [
+                      // Web content
+                      webChild,
+
+                      // Notification overlay (only if visible)
+                      if (notificationState.isVisible &&
+                          notificationState.message != null &&
+                          notificationState.type != null)
+                        AppNotificationOverlay(
+                          message: notificationState.message!,
+                          type: notificationState.type!,
+                          onDismiss: () {
+                            ref.read(notificationProvider.notifier).dismiss();
+                          },
+                        ),
+                    ],
+                  ),
                 ),
               ],
             ),
           );
         }
-
-        // Wrap content with Stack for notification overlay
-        return Stack(
-          children: [
-            // Main content
-            content,
-
-            // Notification overlay (only if visible)
-            if (notificationState.isVisible &&
-                notificationState.message != null &&
-                notificationState.type != null)
-              AppNotificationOverlay(
-                message: notificationState.message!,
-                type: notificationState.type!,
-                onDismiss: () {
-                  ref.read(notificationProvider.notifier).dismiss();
-                },
-              ),
-          ],
-        );
       },
     );
   }
