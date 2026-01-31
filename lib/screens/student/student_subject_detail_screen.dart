@@ -125,14 +125,8 @@ class _StudentSubjectDetailScreenState extends ConsumerState<StudentSubjectDetai
     // Web layout without bottom navigation (sidebar handles navigation)
     final webLayout = Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: false, // Hide back button on web
         title: Text(_subjectName),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.person_outline),
-            onPressed: () => context.go('/student/profile'),
-            tooltip: 'Profile',
-          ),
-        ],
       ),
       body: Stack(
         children: [
