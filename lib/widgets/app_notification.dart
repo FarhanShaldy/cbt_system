@@ -95,15 +95,6 @@ class AppNotification extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-
-          // Dismiss button
-          IconButton(
-            icon: const Icon(Icons.close, color: AppTheme.pureWhite),
-            onPressed: onDismiss,
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(),
-            iconSize: isMobile ? 18 : 20,
-          ),
         ],
       ),
     );

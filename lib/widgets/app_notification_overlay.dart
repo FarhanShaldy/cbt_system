@@ -91,21 +91,40 @@ class _AppNotificationOverlayState extends State<AppNotificationOverlay>
 
   @override
   Widget build(BuildContext context) {
-    return Positioned(
-      top: _getTopOffset(context),
-      left: 0,
-      right: 0,
-      child: SlideTransition(
-        position: _slideAnimation,
-        child: FadeTransition(
-          opacity: _fadeAnimation,
-          child: AppNotification(
-            message: widget.message,
-            type: widget.type,
-            onDismiss: _dismiss, // Trigger exit animation first
+    return Stack(
+      children: [
+        // Barrier for tap-outside-to-dismiss
+        Positioned.fill(
+          child: GestureDetector(
+            onTap: _dismiss,
+            behavior: HitTestBehavior.translucent,
+            child: const SizedBox.shrink(),
           ),
         ),
-      ),
+
+        // Notification widget
+        Positioned(
+          top: _getTopOffset(context),
+          left: 0,
+          right: 0,
+          child: GestureDetector(
+            // Prevent tap on notification from triggering barrier's onTap
+            onTap: () {}, // Empty handler to consume the tap
+            behavior: HitTestBehavior.opaque,
+            child: SlideTransition(
+              position: _slideAnimation,
+              child: FadeTransition(
+                opacity: _fadeAnimation,
+                child: AppNotification(
+                  message: widget.message,
+                  type: widget.type,
+                  onDismiss: _dismiss,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
