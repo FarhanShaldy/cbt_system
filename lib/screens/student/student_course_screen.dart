@@ -57,14 +57,7 @@ class _StudentCourseScreenState extends ConsumerState<StudentCourseScreen> {
     // Mobile layout with bottom navigation
     final mobileLayout = Scaffold(
       appBar: AppBar(
-        title: const Text('Mata Pelajaran'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.person_outline),
-            onPressed: () => context.go('/student/profile'),
-            tooltip: 'Profile',
-          ),
-        ],
+        title: const Text('Mata Pelajaran')
       ),
       body: RefreshIndicator(
         onRefresh: _loadSubjects,
@@ -76,14 +69,7 @@ class _StudentCourseScreenState extends ConsumerState<StudentCourseScreen> {
     // Web layout without bottom navigation (sidebar handles navigation)
     final webLayout = Scaffold(
       appBar: AppBar(
-        title: const Text('Mata Pelajaran'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.person_outline),
-            onPressed: () => context.go('/student/profile'),
-            tooltip: 'Profile',
-          ),
-        ],
+        title: const Text('Mata Pelajaran')
       ),
       body: RefreshIndicator(
         onRefresh: _loadSubjects,
@@ -300,7 +286,7 @@ class _StudentCourseScreenState extends ConsumerState<StudentCourseScreen> {
             context.go('/student/results');
             break;
           case 4:
-            context.go('/student/profile');
+            context.go('/student/ ');
             break;
         }
       },

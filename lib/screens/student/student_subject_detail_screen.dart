@@ -88,14 +88,7 @@ class _StudentSubjectDetailScreenState extends ConsumerState<StudentSubjectDetai
     // Mobile layout with bottom navigation
     final mobileLayout = Scaffold(
       appBar: AppBar(
-        title: Text(_subjectName),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.person_outline),
-            onPressed: () => context.go('/student/profile'),
-            tooltip: 'Profile',
-          ),
-        ],
+        title: Text(_subjectName)
       ),
       body: Stack(
         children: [
