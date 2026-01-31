@@ -6,6 +6,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/admin_bottom_navigation.dart';
 import '../../widgets/responsive_layout_wrapper.dart';
 import '../../services/admin_service.dart';
+import '../../providers/notification_provider.dart';
 
 class UserManagementScreen extends ConsumerStatefulWidget {
   const UserManagementScreen({super.key});
@@ -42,7 +43,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
         _filteredUsers = users;
       });
     } catch (e) {
-      _showErrorSnackBar('Gagal memuat data users: $e');
+      _showError('Gagal memuat data users: $e');
     }
   }
 
@@ -63,42 +64,12 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
     });
   }
 
-  void _showErrorSnackBar(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: Colors.red,
-        action: SnackBarAction(
-          label: 'Tutup',
-          textColor: Colors.white,
-          onPressed: () {
-            ScaffoldMessenger.of(context).hideCurrentSnackBar();
-          },
-        ),
-      ),
-    );
+  void _showError(String message) {
+    ref.read(notificationProvider.notifier).showError(message);
   }
 
-  void _showSuccessSnackBar(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: SingleChildScrollView(
-          child: Text(
-            message,
-            style: const TextStyle(color: Colors.white, fontSize: 14),
-          ),
-        ),
-        backgroundColor: AppTheme.materialGreen,
-        duration: const Duration(seconds: 5),
-        action: SnackBarAction(
-          label: 'Tutup',
-          textColor: Colors.white,
-          onPressed: () {
-            ScaffoldMessenger.of(context).hideCurrentSnackBar();
-          },
-        ),
-      ),
-    );
+  void _showSuccess(String message) {
+    ref.read(notificationProvider.notifier).showSuccess(message);
   }
 
   Future<void> _showAddUserDialog() async {
@@ -209,17 +180,17 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                 if (emailController.text.trim().isEmpty ||
                     fullNameController.text.trim().isEmpty ||
                     passwordController.text.trim().isEmpty) {
-                  _showErrorSnackBar('Email, nama lengkap, dan password wajib diisi');
+                  _showError('Email, nama lengkap, dan password wajib diisi');
                   return;
                 }
 
                 if (passwordController.text.trim().length < 6) {
-                  _showErrorSnackBar('Password minimal 6 karakter');
+                  _showError('Password minimal 6 karakter');
                   return;
                 }
 
                 if (passwordController.text.trim() != confirmPasswordController.text.trim()) {
-                  _showErrorSnackBar('Password dan konfirmasi password tidak sama');
+                  _showError('Password dan konfirmasi password tidak sama');
                   return;
                 }
 
@@ -233,12 +204,12 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                   );
                   if (context.mounted) {
                     Navigator.of(context).pop();
-                    _showSuccessSnackBar('User berhasil ditambahkan');
+                    _showSuccess('User berhasil ditambahkan');
                   }
                   _loadUsers();
                 } catch (e) {
                   if (context.mounted) {
-                    _showErrorSnackBar('Gagal menambahkan user: $e');
+                    _showError('Gagal menambahkan user: $e');
                   }
                 }
               },
@@ -267,7 +238,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
 
       // Show success message
       if (context.mounted) {
-        _showSuccessSnackBar(
+        _showSuccess(
           'User berhasil ditambahkan!\nEmail: $email\n\nUser dapat login dengan password yang telah ditentukan.'
         );
       }
@@ -340,12 +311,12 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                 );
                 if (context.mounted) {
                   Navigator.of(context).pop();
-                  _showSuccessSnackBar('User berhasil diperbarui');
+                  _showSuccess('User berhasil diperbarui');
                 }
                 _loadUsers();
               } catch (e) {
                 if (context.mounted) {
-                  _showErrorSnackBar('Gagal memperbarui user: $e');
+                  _showError('Gagal memperbarui user: $e');
                 }
               }
             },
@@ -400,10 +371,10 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
     if (confirmed == true) {
       try {
         await _performDeleteUser(user['id']);
-        _showSuccessSnackBar('User berhasil dihapus');
+        _showSuccess('User berhasil dihapus');
         _loadUsers();
       } catch (e) {
-        _showErrorSnackBar('Gagal menghapus user: $e');
+        _showError('Gagal menghapus user: $e');
       }
     }
   }

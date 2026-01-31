@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/notification_provider.dart';
 import '../../theme/app_theme.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
@@ -50,29 +51,19 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     });
 
     if (success && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Registrasi berhasil! Silakan cek email untuk verifikasi.'),
-          backgroundColor: AppTheme.materialGreen,
-        ),
+      ref.read(notificationProvider.notifier).showSuccess(
+        'Registrasi berhasil! Silakan cek email untuk verifikasi.',
       );
       context.go('/auth/login');
     } else if (mounted) {
-      _showErrorSnackBar();
+      _showError();
     }
   }
 
-  void _showErrorSnackBar() {
+  void _showError() {
     final errorMessage = ref.read(authProviderProvider).errorMessage;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(errorMessage ?? 'Registrasi gagal'),
-        backgroundColor: AppTheme.materialRed,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-        ),
-      ),
+    ref.read(notificationProvider.notifier).showError(
+      errorMessage ?? 'Registrasi gagal',
     );
   }
 

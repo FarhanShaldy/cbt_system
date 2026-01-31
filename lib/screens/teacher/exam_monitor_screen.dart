@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'dart:async';
 import '../../theme/app_theme.dart';
 import '../../widgets/responsive_layout_wrapper.dart';
+import '../../providers/notification_provider.dart';
 
 class ExamMonitorScreen extends ConsumerStatefulWidget {
   final String examId;
@@ -317,15 +318,11 @@ class _ExamMonitorScreenState extends ConsumerState<ExamMonitorScreen>
             .eq('id', sessionId);
 
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Sesi berhasil diakhiri')),
-          );
+          ref.read(notificationProvider.notifier).showSuccess('Sesi berhasil diakhiri');
         }
       } catch (e) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Gagal mengakhiri sesi: ${e.toString()}')),
-          );
+          ref.read(notificationProvider.notifier).showError('Gagal mengakhiri sesi: ${e.toString()}');
         }
       }
     }

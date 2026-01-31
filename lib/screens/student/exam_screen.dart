@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../providers/notification_provider.dart';
 import '../../services/auth_service.dart';
 import '../../services/exam_service.dart';
 import '../../theme/app_theme.dart';
@@ -115,7 +116,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
       setState(() {
         _isLoading = false;
       });
-      _showErrorSnackBar('Gagal memuat ujian: ${e.toString()}');
+      ref.read(notificationProvider.notifier).showError('Gagal memuat ujian: ${e.toString()}');
     }
   }
 
@@ -183,7 +184,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
   void _handleAppBackgrounded() {
     // CBT Security: Flag suspicious activity
     debugPrint('🕐 [PERSISTENCE] App backgrounded - saving remaining time');
-    _showWarningSnackBar('Aplikasi dibuka di luar ujian. Aktivitas dicatat!');
+    ref.read(notificationProvider.notifier).showWarning('Aplikasi dibuka di luar ujian. Aktivitas dicatat!');
 
     // Save remaining time when app goes to background
     _saveRemainingTimeToDatabase();
@@ -191,7 +192,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
 
   void _handleAppResumed() {
     debugPrint('🕐 [PERSISTENCE] App resumed - checking database for latest remaining time');
-    _showWarningSnackBar('Aplikasi dilanjutkan. Waktu dihitung ulang dari database.');
+    ref.read(notificationProvider.notifier).showWarning('Aplikasi dilanjutkan. Waktu dihitung ulang dari database.');
 
     // Load remaining time from database to get the latest state
     _loadRemainingTimeFromDatabase();
@@ -290,7 +291,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
         });
       }
     } catch (e) {
-      _showErrorSnackBar('Gagal menyimpan jawaban: ${e.toString()}');
+      ref.read(notificationProvider.notifier).showError('Gagal menyimpan jawaban: ${e.toString()}');
     }
   }
 
@@ -375,7 +376,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
         _isSubmitting = false;
         _examCompleted = false; // Reset flag on error
       });
-      _showErrorSnackBar('Gagal menyelesaikan ujian: ${e.toString()}');
+      ref.read(notificationProvider.notifier).showError('Gagal menyelesaikan ujian: ${e.toString()}');
     }
   }
 
@@ -533,32 +534,6 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
 
   int _getAnsweredCount() {
     return _answers.length;
-  }
-
-  void _showErrorSnackBar(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: AppTheme.materialRed,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-        ),
-      ),
-    );
-  }
-
-  void _showWarningSnackBar(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: AppTheme.accentYellowOrange,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-        ),
-      ),
-    );
   }
 
   String _formatDuration(Duration duration) {

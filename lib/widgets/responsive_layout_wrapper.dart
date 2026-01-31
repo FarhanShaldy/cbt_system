@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cbt_system/providers/auth_provider.dart';
+import 'package:cbt_system/providers/notification_provider.dart';
 import 'app_sidebar.dart';
+import 'app_notification_overlay.dart';
 
 /// Responsive layout wrapper that switches between mobile and web layouts
 /// based on screen width breakpoint (768px).
@@ -22,16 +24,18 @@ class ResponsiveLayoutWrapper extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final auth = ref.watch(authProviderProvider);
     final role = auth.role;
+    final notificationState = ref.watch(notificationProvider);
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        // Mobile: Use original screen with bottom navigation
+        // Determine content based on platform
+        Widget content;
         if (constraints.maxWidth < 768) {
-          return mobileChild;
-        }
-        // Web: Use sidebar layout
-        else {
-          return Scaffold(
+          // Mobile: Use original screen with bottom navigation
+          content = mobileChild;
+        } else {
+          // Web: Use sidebar layout
+          content = Scaffold(
             body: Row(
               children: [
                 // Sidebar (240px fixed width)
@@ -44,6 +48,26 @@ class ResponsiveLayoutWrapper extends ConsumerWidget {
             ),
           );
         }
+
+        // Wrap content with Stack for notification overlay
+        return Stack(
+          children: [
+            // Main content
+            content,
+
+            // Notification overlay (only if visible)
+            if (notificationState.isVisible &&
+                notificationState.message != null &&
+                notificationState.type != null)
+              AppNotificationOverlay(
+                message: notificationState.message!,
+                type: notificationState.type!,
+                onDismiss: () {
+                  ref.read(notificationProvider.notifier).dismiss();
+                },
+              ),
+          ],
+        );
       },
     );
   }

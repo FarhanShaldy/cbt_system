@@ -6,6 +6,7 @@ import '../../services/admin_service.dart';
 import '../../widgets/loading_widget.dart';
 import '../../widgets/admin_bottom_navigation.dart';
 import '../../widgets/responsive_layout_wrapper.dart';
+import '../../providers/notification_provider.dart';
 import 'exam_detail_screen.dart';
 
 class AdminExamsScreen extends ConsumerStatefulWidget {
@@ -70,12 +71,7 @@ class _AdminExamsScreenState extends ConsumerState<AdminExamsScreen> {
         });
       }
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error loading data: $e'),
-            backgroundColor: Colors.red,
-          ),
-        );
+        ref.read(notificationProvider.notifier).showError('Error loading data: $e');
       }
     }
   }
@@ -459,9 +455,7 @@ class _AdminExamsScreenState extends ConsumerState<AdminExamsScreen> {
                   TextButton.icon(
                     onPressed: () {
                       // TODO: View exam details
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('View ${exam['title']}')),
-                      );
+                      ref.read(notificationProvider.notifier).showInfo('View ${exam['title']}');
                     },
                     icon: const Icon(Icons.visibility, size: 16),
                     label: const Text('Detail'),

@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../services/exam_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/responsive_layout_wrapper.dart';
+import '../../providers/notification_provider.dart';
 
 class ExamCreationScreen extends ConsumerStatefulWidget {
   const ExamCreationScreen({super.key});
@@ -83,7 +84,7 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
         _selectedClassId = _classes.first['id'];
       }
     } catch (e) {
-      _showErrorSnackBar('Gagal memuat data: ${e.toString()}');
+      ref.read(notificationProvider.notifier).showError('Gagal memuat data: ${e.toString()}');
     }
   }
 
@@ -114,7 +115,7 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
         _questions = sampleQuestions;
       });
     } catch (e) {
-      _showErrorSnackBar('Gagal memuat soal: ${e.toString()}');
+      ref.read(notificationProvider.notifier).showError('Gagal memuat soal: ${e.toString()}');
     }
   }
 
@@ -356,7 +357,7 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
     }
 
     if (_questions.isEmpty) {
-      _showErrorSnackBar('Harus ada minimal 1 soal');
+      ref.read(notificationProvider.notifier).showError('Harus ada minimal 1 soal');
       return;
     }
 
@@ -385,12 +386,12 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
       await _saveQuestions(createdExam['id']);
 
       if (mounted) {
-        _showSuccessSnackBar('Ujian berhasil dibuat!');
+        ref.read(notificationProvider.notifier).showSuccess('Ujian berhasil dibuat!');
         // Navigate to exam list or exam details
         context.go('/teacher/dashboard');
       }
     } catch (e) {
-      _showErrorSnackBar('Gagal membuat ujian: ${e.toString()}');
+      ref.read(notificationProvider.notifier).showError('Gagal membuat ujian: ${e.toString()}');
     } finally {
       if (mounted) {
         setState(() {
@@ -475,7 +476,7 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
             ElevatedButton(
               onPressed: () {
                 if (questionController.text.trim().isEmpty) {
-                  _showErrorSnackBar('Pertanyaan tidak boleh kosong');
+                  ref.read(notificationProvider.notifier).showError('Pertanyaan tidak boleh kosong');
                   return;
                 }
 
@@ -488,7 +489,7 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
                 }
 
                 if (!hasValidOption) {
-                  _showErrorSnackBar('Setidaknya ada opsi yang valid');
+                  ref.read(notificationProvider.notifier).showError('Setidaknya ada opsi yang valid');
                   return;
                 }
 
@@ -610,7 +611,7 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
             ElevatedButton(
               onPressed: () {
                 if (questionController.text.trim().isEmpty) {
-                  _showErrorSnackBar('Pertanyaan tidak boleh kosong');
+                  ref.read(notificationProvider.notifier).showError('Pertanyaan tidak boleh kosong');
                   return;
                 }
 
@@ -623,7 +624,7 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
                 }
 
                 if (!hasValidOption) {
-                  _showErrorSnackBar('Setidaknya ada opsi yang valid');
+                  ref.read(notificationProvider.notifier).showError('Setidaknya ada opsi yang valid');
                   return;
                 }
 
@@ -1232,16 +1233,6 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
     return wibDateTime.subtract(const Duration(hours: 7));
   }
 
-  void _showErrorSnackBar(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: AppTheme.materialRed,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-  }
-
   Future<void> _saveQuestions(String examId) async {
     try {
       for (int i = 0; i < _questions.length; i++) {
@@ -1279,16 +1270,6 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
       debugPrint('Error saving questions: $e');
       throw Exception('Gagal menyimpan soal: ${e.toString()}');
     }
-  }
-
-  void _showSuccessSnackBar(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: AppTheme.materialGreen,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
   }
 
   Future<void> _handleBackAction(BuildContext context) async {

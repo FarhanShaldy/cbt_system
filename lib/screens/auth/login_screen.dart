@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/notification_provider.dart';
 import '../../theme/app_theme.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -55,36 +56,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       });
 
       if (!success) {
-        _showErrorSnackBar();
+        _showError();
       }
     }
   }
 
-  void _showErrorSnackBar() {
+  void _showError() {
     final errorMessage = ref.read(authProviderProvider).errorMessage;
     debugPrint('LoginScreen: Error message: $errorMessage');
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Login Gagal!'),
-            const SizedBox(height: 4),
-            Text(
-              errorMessage ?? 'Terjadi kesalahan',
-              style: const TextStyle(fontSize: 12),
-            ),
-          ],
-        ),
-        backgroundColor: AppTheme.materialRed,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-        ),
-        duration: const Duration(seconds: 5),
-      ),
+    ref.read(notificationProvider.notifier).showError(
+      'Login Gagal! ${errorMessage ?? "Terjadi kesalahan"}',
     );
   }
 
@@ -93,7 +75,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     // Listen for auth state changes
     ref.listen<AuthProvider>(authProviderProvider, (previous, next) {
       if (next.errorMessage != null && mounted) {
-        _showErrorSnackBar();
+        _showError();
         next.clearError();
       }
     });
@@ -442,11 +424,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 final success = await ref.read(authProviderProvider).resetPassword(email);
                 if (success && mounted) {
                   Navigator.pop(context);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Link reset password telah dikirim ke email Anda'),
-                      backgroundColor: AppTheme.materialGreen,
-                    ),
+                  ref.read(notificationProvider.notifier).showSuccess(
+                    'Link reset password telah dikirim ke email Anda',
                   );
                 }
               }

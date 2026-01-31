@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'dart:async';
 import '../../theme/app_theme.dart';
 import '../../widgets/responsive_layout_wrapper.dart';
+import '../../providers/notification_provider.dart';
 
 class TeacherExamEditScreen extends ConsumerStatefulWidget {
   final String examId;
@@ -204,24 +205,14 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
 
       if (mounted) {
         debugPrint('✅ [EXAM_EDIT] Showing success message...');
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Ujian berhasil diperbarui!'),
-            backgroundColor: Colors.green,
-          ),
-        );
+        ref.read(notificationProvider.notifier).showSuccess('Ujian berhasil diperbarui!');
         debugPrint('✅ [EXAM_EDIT] Navigating to exam detail...');
         context.go('/teacher/exams/${widget.examId}');
       }
     } catch (e) {
       debugPrint('❌ [EXAM_EDIT] Error saving exam: $e');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Gagal memperbarui ujian: ${e.toString()}'),
-            backgroundColor: Colors.red,
-          ),
-        );
+        ref.read(notificationProvider.notifier).showError('Gagal memperbarui ujian: ${e.toString()}');
       }
     } finally {
       if (mounted) {
@@ -371,9 +362,7 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
             ElevatedButton(
               onPressed: () {
                 if (questionController.text.trim().isEmpty) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Pertanyaan tidak boleh kosong')),
-                  );
+                  ref.read(notificationProvider.notifier).showError('Pertanyaan tidak boleh kosong');
                   return;
                 }
 
@@ -386,9 +375,7 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
                 }
 
                 if (!hasValidOption) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Setidaknya ada opsi yang valid')),
-                  );
+                  ref.read(notificationProvider.notifier).showError('Setidaknya ada opsi yang valid');
                   return;
                 }
 
@@ -497,9 +484,7 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
             ElevatedButton(
               onPressed: () {
                 if (questionController.text.trim().isEmpty) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Pertanyaan tidak boleh kosong')),
-                  );
+                  ref.read(notificationProvider.notifier).showError('Pertanyaan tidak boleh kosong');
                   return;
                 }
 
@@ -512,9 +497,7 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
                 }
 
                 if (!hasValidOption) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Setidaknya ada opsi yang valid')),
-                  );
+                  ref.read(notificationProvider.notifier).showError('Setidaknya ada opsi yang valid');
                   return;
                 }
 

@@ -6,6 +6,7 @@ import 'dart:math';
 import '../../theme/app_theme.dart';
 import '../../widgets/admin_bottom_navigation.dart';
 import '../../widgets/responsive_layout_wrapper.dart';
+import '../../providers/notification_provider.dart';
 
 class UserDetailScreen extends ConsumerStatefulWidget {
   final String userId;
@@ -94,50 +95,18 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
       print('ERROR loading user details: $e'); // Debug print
       print('ERROR type: ${e.runtimeType}');  // Debug print
 
-      // Show detailed error in snackbar
-      _showErrorSnackBar('Gagal memuat detail user: ${e.toString()}');
+      // Show detailed error in notification
+      _showError('Gagal memuat detail user: ${e.toString()}');
     }
   }
 
-  void _showErrorSnackBar(String message) {
-    print('Showing error snack bar: $message'); // Debug print
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('❌ Error', style: TextStyle(fontWeight: FontWeight.bold)),
-            const SizedBox(height: 4),
-            Text(message),
-            if (_userData != null) ...[
-              const SizedBox(height: 4),
-              Text('User Role: ${_userData!['role']}', style: const TextStyle(fontSize: 12, fontStyle: FontStyle.italic)),
-              Text('User ID: ${widget.userId}', style: const TextStyle(fontSize: 12, fontStyle: FontStyle.italic)),
-            ],
-          ],
-        ),
-        backgroundColor: Colors.red,
-        duration: const Duration(seconds: 5),
-        action: SnackBarAction(
-          label: 'Tutup',
-          textColor: Colors.white,
-          onPressed: () {
-            ScaffoldMessenger.of(context).hideCurrentSnackBar();
-          },
-        ),
-      ),
-    );
+  void _showError(String message) {
+    print('Showing error notification: $message'); // Debug print
+    ref.read(notificationProvider.notifier).showError(message);
   }
 
-  void _showSuccessSnackBar(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: AppTheme.materialGreen,
-      ),
-    );
+  void _showSuccess(String message) {
+    ref.read(notificationProvider.notifier).showSuccess(message);
   }
 
   Color _getRoleColor(String? role) {
@@ -506,7 +475,7 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
           ElevatedButton(
             onPressed: () async {
               if (studentNumberController.text.trim().isEmpty || selectedClassId == null) {
-                _showErrorSnackBar('Nomor induk dan kelas wajib diisi');
+                _showError('Nomor induk dan kelas wajib diisi');
                 return;
               }
 
@@ -515,12 +484,12 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
                 if (mounted) {
                   final navigator = Navigator.of(context);
                   navigator.pop();
-                  _showSuccessSnackBar('Profil siswa berhasil dibuat');
+                  _showSuccess('Profil siswa berhasil dibuat');
                   _loadUserDetails(); // Reload data
                 }
               } catch (e) {
                 if (mounted) {
-                  _showErrorSnackBar('Gagal membuat profil siswa: $e');
+                  _showError('Gagal membuat profil siswa: $e');
                 }
               }
             },
@@ -664,12 +633,12 @@ Future<void> _showEditUserDialog() async {
             .eq('id', widget.userId);
 
         if (mounted) {
-          _showSuccessSnackBar('Data user berhasil diperbarui');
+          _showSuccess('Data user berhasil diperbarui');
           _loadUserDetails(); // Reload data
         }
       } catch (e) {
         if (mounted) {
-          _showErrorSnackBar('Gagal memperbarui data: $e');
+          _showError('Gagal memperbarui data: $e');
         }
       }
     }
@@ -706,32 +675,13 @@ Future<void> _showEditUserDialog() async {
         print('Update result: $updateResult');
 
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Data siswa berhasil diperbarui'),
-              backgroundColor: AppTheme.materialGreen,
-              duration: Duration(seconds: 2),
-            ),
-          );
+          _showSuccess('Data siswa berhasil diperbarui');
           _loadUserDetails(); // Reload data
         }
       } catch (e) {
         print('Error updating student: $e'); // Debug print
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Gagal memperbarui data siswa: ${e.toString()}'),
-              backgroundColor: Colors.red,
-              duration: Duration(seconds: 3),
-              action: SnackBarAction(
-                label: 'Tutup',
-                textColor: Colors.white,
-                onPressed: () {
-                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                },
-              ),
-            ),
-          );
+          _showError('Gagal memperbarui data siswa: ${e.toString()}');
         }
       }
     }
@@ -779,10 +729,10 @@ Future<void> _showEditUserDialog() async {
         // Delete user and related data
         await _deleteUser();
 
-        // Check if widget is still mounted before showing snackbar and navigating
+        // Check if widget is still mounted before showing notification and navigating
         if (mounted) {
-          _showSuccessSnackBar('User berhasil dihapus');
-          // Small delay to ensure snackbar is shown before navigation
+          _showSuccess('User berhasil dihapus');
+          // Small delay to ensure notification is shown before navigation
           Future.delayed(const Duration(milliseconds: 500), () {
             if (mounted) {
               context.go('/admin/users');
@@ -791,7 +741,7 @@ Future<void> _showEditUserDialog() async {
         }
       } catch (e) {
         if (mounted) {
-          _showErrorSnackBar('Gagal menghapus user: $e');
+          _showError('Gagal menghapus user: $e');
         }
       }
     }
@@ -838,16 +788,16 @@ Future<void> _showEditUserDialog() async {
 }
 
 // Separate StatefulWidget for Edit User Dialog to avoid lifecycle issues
-class _EditUserDialog extends StatefulWidget {
+class _EditUserDialog extends ConsumerStatefulWidget {
   final Map<String, dynamic> userData;
 
   const _EditUserDialog({required this.userData});
 
   @override
-  State<_EditUserDialog> createState() => _EditUserDialogState();
+  ConsumerState<_EditUserDialog> createState() => _EditUserDialogState();
 }
 
-class _EditUserDialogState extends State<_EditUserDialog> {
+class _EditUserDialogState extends ConsumerState<_EditUserDialog> {
   late final TextEditingController _nameController;
   late final TextEditingController _emailController;
   late final TextEditingController _phoneController;
@@ -875,12 +825,7 @@ class _EditUserDialogState extends State<_EditUserDialog> {
 
   void _submit() {
     if (_nameController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Nama lengkap tidak boleh kosong'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      ref.read(notificationProvider.notifier).showError('Nama lengkap tidak boleh kosong');
       return;
     }
 
@@ -980,16 +925,16 @@ class _EditUserDialogState extends State<_EditUserDialog> {
 }
 
 // Separate StatefulWidget for Edit Student Dialog to avoid lifecycle issues
-class _EditStudentDialog extends StatefulWidget {
+class _EditStudentDialog extends ConsumerStatefulWidget {
   final Map<String, dynamic> studentData;
 
   const _EditStudentDialog({required this.studentData});
 
   @override
-  State<_EditStudentDialog> createState() => _EditStudentDialogState();
+  ConsumerState<_EditStudentDialog> createState() => _EditStudentDialogState();
 }
 
-class _EditStudentDialogState extends State<_EditStudentDialog> {
+class _EditStudentDialogState extends ConsumerState<_EditStudentDialog> {
   late final TextEditingController _studentNumberController;
   String? _selectedClassId;
   List<Map<String, dynamic>> _classes = [];
@@ -1033,12 +978,7 @@ class _EditStudentDialogState extends State<_EditStudentDialog> {
 
   void _submit() {
     if (_selectedClassId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Kelas harus dipilih'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      ref.read(notificationProvider.notifier).showError('Kelas harus dipilih');
       return;
     }
 

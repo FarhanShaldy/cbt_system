@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../providers/notification_provider.dart';
 import '../../services/exam_service.dart';
 import '../../theme/app_theme.dart';
 
@@ -38,14 +39,7 @@ class _ExamResultScreenState extends ConsumerState<ExamResultScreen> {
       setState(() {
         _isLoading = false;
       });
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Gagal memuat hasil: ${e.toString()}'),
-            backgroundColor: AppTheme.materialRed,
-          ),
-        );
-      }
+      ref.read(notificationProvider.notifier).showError('Gagal memuat hasil: ${e.toString()}');
     }
   }
 

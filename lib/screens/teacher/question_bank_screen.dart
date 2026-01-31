@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/responsive_layout_wrapper.dart';
+import '../../providers/notification_provider.dart';
 
-class QuestionBankScreen extends StatelessWidget {
+class QuestionBankScreen extends ConsumerWidget {
   const QuestionBankScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     // Layout is same for mobile and web (no bottom navigation)
     final layout = Scaffold(
       appBar: AppBar(
@@ -23,12 +25,7 @@ class QuestionBankScreen extends StatelessWidget {
           if (MediaQuery.of(context).size.width < 768)
             IconButton(
               onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Data sudah diperbarui'),
-                    backgroundColor: AppTheme.primaryBlue,
-                  ),
-                );
+                ref.read(notificationProvider.notifier).showInfo('Data sudah diperbarui');
               },
               icon: const Icon(Icons.refresh),
               tooltip: 'Refresh',
@@ -40,12 +37,7 @@ class QuestionBankScreen extends StatelessWidget {
           // Future implementation untuk load question bank data
           await Future.delayed(const Duration(seconds: 1));
           if (context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Bank Soal diperbarui'),
-                backgroundColor: AppTheme.primaryBlue,
-              ),
-            );
+            ref.read(notificationProvider.notifier).showInfo('Bank Soal diperbarui');
           }
         },
         child: LayoutBuilder(

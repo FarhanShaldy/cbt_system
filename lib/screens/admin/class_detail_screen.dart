@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/admin_bottom_navigation.dart';
 import '../../widgets/responsive_layout_wrapper.dart';
+import '../../providers/notification_provider.dart';
 
 class ClassDetailScreen extends ConsumerStatefulWidget {
   final String classId;
@@ -65,33 +66,16 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen> {
       setState(() {
         _isLoading = false;
       });
-      _showErrorSnackBar('Gagal memuat detail kelas: $e');
+      _showError('Gagal memuat detail kelas: $e');
     }
   }
 
-  void _showErrorSnackBar(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: Colors.red,
-        action: SnackBarAction(
-          label: 'Tutup',
-          textColor: Colors.white,
-          onPressed: () {
-            ScaffoldMessenger.of(context).hideCurrentSnackBar();
-          },
-        ),
-      ),
-    );
+  void _showError(String message) {
+    ref.read(notificationProvider.notifier).showError(message);
   }
 
-  void _showSuccessSnackBar(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: AppTheme.materialGreen,
-      ),
-    );
+  void _showSuccess(String message) {
+    ref.read(notificationProvider.notifier).showSuccess(message);
   }
 
   Widget _buildInfoCard(String title, List<Widget> children, {Widget? action}) {
@@ -334,7 +318,7 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen> {
           ElevatedButton(
             onPressed: () async {
               if (nameController.text.trim().isEmpty || gradeLevelController.text.trim().isEmpty) {
-                _showErrorSnackBar('Nama kelas dan tingkat kelas wajib diisi');
+                _showError('Nama kelas dan tingkat kelas wajib diisi');
                 return;
               }
 
@@ -348,12 +332,12 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen> {
                 final navigator = Navigator.of(context);
                 if (mounted) {
                   navigator.pop();
-                  _showSuccessSnackBar('Kelas berhasil diperbarui');
+                  _showSuccess('Kelas berhasil diperbarui');
                   _loadClassDetails(); // Reload data
                 }
               } catch (e) {
                 if (mounted) {
-                  _showErrorSnackBar('Gagal memperbarui kelas: $e');
+                  _showError('Gagal memperbarui kelas: $e');
                 }
               }
             },
@@ -416,18 +400,18 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen> {
 
     if (confirmed == true) {
       if (_students.isNotEmpty) {
-        _showErrorSnackBar('Tidak dapat menghapus kelas yang memiliki siswa. Pindahkan siswa terlebih dahulu.');
+        _showError('Tidak dapat menghapus kelas yang memiliki siswa. Pindahkan siswa terlebih dahulu.');
         return;
       }
 
       try {
         await _deleteClass();
-        _showSuccessSnackBar('Kelas berhasil dihapus');
+        _showSuccess('Kelas berhasil dihapus');
         if (mounted) {
           context.go('/admin/classes');
         }
       } catch (e) {
-        _showErrorSnackBar('Gagal menghapus kelas: $e');
+        _showError('Gagal menghapus kelas: $e');
       }
     }
   }

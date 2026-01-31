@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/notification_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/responsive_layout_wrapper.dart';
 
@@ -27,7 +28,7 @@ class ProfileScreen extends ConsumerWidget {
         currentIndex: _getCurrentTabIndex(authProvider.role),
         selectedItemColor: AppTheme.primaryBlue,
         unselectedItemColor: Colors.grey,
-        onTap: (index) => _handleBottomNavTap(index, authProvider, context),
+        onTap: (index) => _handleBottomNavTap(index, authProvider, context, ref),
         items: _buildBottomNavItems(authProvider.role),
       ),
     );
@@ -196,10 +197,8 @@ class ProfileScreen extends ConsumerWidget {
                   trailing: const Icon(Icons.arrow_forward_ios),
                   onTap: () {
                     // TODO: Implement change password
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Fitur ubah password akan segera tersedia'),
-                      ),
+                    ref.read(notificationProvider.notifier).showInfo(
+                      'Fitur ubah password akan segera tersedia',
                     );
                   },
                 ),
@@ -210,10 +209,8 @@ class ProfileScreen extends ConsumerWidget {
                   trailing: const Icon(Icons.arrow_forward_ios),
                   onTap: () {
                     // TODO: Implement notifications
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Fitur notifikasi akan segera tersedia'),
-                      ),
+                    ref.read(notificationProvider.notifier).showInfo(
+                      'Fitur notifikasi akan segera tersedia',
                     );
                   },
                 ),
@@ -248,7 +245,7 @@ class ProfileScreen extends ConsumerWidget {
     );
   }
 
-  void _handleBottomNavTap(int index, authProvider, BuildContext context) {
+  void _handleBottomNavTap(int index, authProvider, BuildContext context, WidgetRef ref) {
     switch (index) {
       case 0: // Dashboard for all roles
         if (authProvider.isStudent) {
@@ -273,11 +270,8 @@ class ProfileScreen extends ConsumerWidget {
           context.go('/student/courses'); // Mata Pelajaran for students
         } else if (authProvider.isTeacher) {
           // Already on Profile screen - provide feedback
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Anda sudah di halaman Profile'),
-              duration: Duration(seconds: 1),
-            ),
+          ref.read(notificationProvider.notifier).showInfo(
+            'Anda sudah di halaman Profile',
           );
         } else if (authProvider.isAdmin) {
           context.go('/admin/classes'); // Classes for admins
@@ -534,22 +528,16 @@ class ProfileScreen extends ConsumerWidget {
 
                               // Sukses - tutup dialog dan beri sinyal success
                               if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('Profil berhasil diperbarui'),
-                                    backgroundColor: AppTheme.materialGreen,
-                                  ),
+                                ref.read(notificationProvider.notifier).showSuccess(
+                                  'Profil berhasil diperbarui',
                                 );
                                 Navigator.pop(context, true);
                               }
                             }
                           } catch (e) {
                             if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text('Gagal memperbarui profil: ${e.toString()}'),
-                                  backgroundColor: AppTheme.materialRed,
-                                ),
+                              ref.read(notificationProvider.notifier).showError(
+                                'Gagal memperbarui profil: ${e.toString()}',
                               );
                               setState(() => isSaving = false);
                             }

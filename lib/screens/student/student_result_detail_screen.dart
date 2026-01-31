@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../providers/notification_provider.dart';
 import '../../services/exam_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/responsive_layout_wrapper.dart';
@@ -560,9 +561,7 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
 
   void _shareResult() {
     // TODO: Implement result sharing functionality
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Fitur berbagi akan segera tersedia')),
-    );
+    ref.read(notificationProvider.notifier).showInfo('Fitur berbagi akan segera tersedia');
   }
 
   String _formatDate(String? dateString, bool isSmallScreen) {

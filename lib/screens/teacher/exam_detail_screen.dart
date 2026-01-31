@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/responsive_layout_wrapper.dart';
+import '../../providers/notification_provider.dart';
 
 class TeacherExamDetailScreen extends ConsumerStatefulWidget {
   final String examId;
@@ -218,17 +219,13 @@ class _TeacherExamDetailScreenState extends ConsumerState<TeacherExamDetailScree
         debugPrint('✅ [EXAM_DETAIL] Exam deleted successfully');
 
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Ujian berhasil dihapus')),
-          );
+          ref.read(notificationProvider.notifier).showSuccess('Ujian berhasil dihapus');
           context.go('/teacher/exams');
         }
       } catch (e) {
         debugPrint('❌ [EXAM_DETAIL] Error deleting exam: $e');
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Gagal menghapus ujian: ${e.toString()}')),
-          );
+          ref.read(notificationProvider.notifier).showError('Gagal menghapus ujian: ${e.toString()}');
         }
       }
     }

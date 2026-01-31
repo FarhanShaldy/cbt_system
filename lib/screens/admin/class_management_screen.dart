@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/admin_bottom_navigation.dart';
 import '../../widgets/responsive_layout_wrapper.dart';
+import '../../providers/notification_provider.dart';
 
 class ClassManagementScreen extends ConsumerStatefulWidget {
   const ClassManagementScreen({super.key});
@@ -45,7 +46,7 @@ class _ClassManagementScreenState extends ConsumerState<ClassManagementScreen> {
         _isLoading = false;
       });
     } catch (e) {
-      _showErrorSnackBar('Gagal memuat data kelas: $e');
+      _showError('Gagal memuat data kelas: $e');
       setState(() {
         _isLoading = false;
       });
@@ -101,29 +102,12 @@ class _ClassManagementScreenState extends ConsumerState<ClassManagementScreen> {
     });
   }
 
-  void _showErrorSnackBar(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: Colors.red,
-        action: SnackBarAction(
-          label: 'Tutup',
-          textColor: Colors.white,
-          onPressed: () {
-            ScaffoldMessenger.of(context).hideCurrentSnackBar();
-          },
-        ),
-      ),
-    );
+  void _showError(String message) {
+    ref.read(notificationProvider.notifier).showError(message);
   }
 
-  void _showSuccessSnackBar(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: AppTheme.materialGreen,
-      ),
-    );
+  void _showSuccess(String message) {
+    ref.read(notificationProvider.notifier).showSuccess(message);
   }
 
   Future<void> _showAddClassDialog() async {
@@ -179,13 +163,13 @@ class _ClassManagementScreenState extends ConsumerState<ClassManagementScreen> {
             onPressed: () async {
               if (nameController.text.trim().isEmpty ||
                   gradeLevelController.text.trim().isEmpty) {
-                _showErrorSnackBar('Nama kelas dan tingkat kelas wajib diisi');
+                _showError('Nama kelas dan tingkat kelas wajib diisi');
                 return;
               }
 
               final gradeLevel = int.tryParse(gradeLevelController.text.trim());
               if (gradeLevel == null || gradeLevel < 1 || gradeLevel > 13) {
-                _showErrorSnackBar('Tingkat kelas harus angka antara 1-13');
+                _showError('Tingkat kelas harus angka antara 1-13');
                 return;
               }
 
@@ -197,12 +181,12 @@ class _ClassManagementScreenState extends ConsumerState<ClassManagementScreen> {
                 );
                 if (context.mounted) {
                   Navigator.of(context).pop();
-                  _showSuccessSnackBar('Kelas berhasil ditambahkan');
+                  _showSuccess('Kelas berhasil ditambahkan');
                 }
                 _loadClasses();
               } catch (e) {
                 if (context.mounted) {
-                  _showErrorSnackBar('Gagal menambahkan kelas: $e');
+                  _showError('Gagal menambahkan kelas: $e');
                 }
               }
             },
@@ -275,13 +259,13 @@ class _ClassManagementScreenState extends ConsumerState<ClassManagementScreen> {
             onPressed: () async {
               if (nameController.text.trim().isEmpty ||
                   gradeLevelController.text.trim().isEmpty) {
-                _showErrorSnackBar('Nama kelas dan tingkat kelas wajib diisi');
+                _showError('Nama kelas dan tingkat kelas wajib diisi');
                 return;
               }
 
               final gradeLevel = int.tryParse(gradeLevelController.text.trim());
               if (gradeLevel == null || gradeLevel < 1 || gradeLevel > 13) {
-                _showErrorSnackBar('Tingkat kelas harus angka antara 1-13');
+                _showError('Tingkat kelas harus angka antara 1-13');
                 return;
               }
 
@@ -294,12 +278,12 @@ class _ClassManagementScreenState extends ConsumerState<ClassManagementScreen> {
                 );
                 if (context.mounted) {
                   Navigator.of(context).pop();
-                  _showSuccessSnackBar('Kelas berhasil diperbarui');
+                  _showSuccess('Kelas berhasil diperbarui');
                 }
                 _loadClasses();
               } catch (e) {
                 if (context.mounted) {
-                  _showErrorSnackBar('Gagal memperbarui kelas: $e');
+                  _showError('Gagal memperbarui kelas: $e');
                 }
               }
             },
@@ -367,10 +351,10 @@ class _ClassManagementScreenState extends ConsumerState<ClassManagementScreen> {
     if (confirmed == true) {
       try {
         await _performDeleteClass(cls['id']);
-        _showSuccessSnackBar('Kelas berhasil dihapus');
+        _showSuccess('Kelas berhasil dihapus');
         _loadClasses();
       } catch (e) {
-        _showErrorSnackBar('Gagal menghapus kelas: $e');
+        _showError('Gagal menghapus kelas: $e');
       }
     }
   }
