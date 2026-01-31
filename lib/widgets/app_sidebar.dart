@@ -219,7 +219,7 @@ class AppSidebar extends ConsumerWidget {
                               radius: 16,
                               backgroundColor: AppTheme.primaryBlue,
                               child: Text(
-                                user?.email?.substring(0, 1).toUpperCase() ?? 'U',
+                                auth.displayName.isNotEmpty ? auth.displayName[0].toUpperCase() : 'U',
                                 style: const TextStyle(
                                   color: AppTheme.pureWhite,
                                   fontWeight: FontWeight.bold,
@@ -231,19 +231,22 @@ class AppSidebar extends ConsumerWidget {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
-                                    user?.email?.split('@')[0] ?? 'User',
-                                    style: TextStyle(
-                                      color: currentRoute.endsWith('/profile')
-                                          ? AppTheme.pureWhite
-                                          : AppTheme.pureWhite,
-                                      fontSize: 14,
-                                      fontWeight: currentRoute.endsWith('/profile')
-                                          ? FontWeight.w600
-                                          : FontWeight.w500,
+                                  Tooltip(
+                                    message: auth.displayName,
+                                    child: Text(
+                                      auth.displayName,
+                                      style: TextStyle(
+                                        color: currentRoute.endsWith('/profile')
+                                            ? AppTheme.pureWhite
+                                            : AppTheme.pureWhite,
+                                        fontSize: 14,
+                                        fontWeight: currentRoute.endsWith('/profile')
+                                            ? FontWeight.w600
+                                            : FontWeight.w500,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                     ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
                                   ),
                                   Text(
                                     role.toString().split('.').last.toUpperCase(),

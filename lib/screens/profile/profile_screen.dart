@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../providers/auth_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/responsive_layout_wrapper.dart';
@@ -186,14 +187,7 @@ class ProfileScreen extends ConsumerWidget {
                   leading: const Icon(Icons.edit, color: AppTheme.primaryBlue),
                   title: const Text('Edit Profil'),
                   trailing: const Icon(Icons.arrow_forward_ios),
-                  onTap: () {
-                    // TODO: Implement edit profile
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Fitur edit profil akan segera tersedia'),
-                      ),
-                    );
-                  },
+                  onTap: () => _showEditProfileDialog(context, ref, authProvider),
                 ),
                 const Divider(),
                 ListTile(
@@ -438,6 +432,150 @@ class ProfileScreen extends ConsumerWidget {
       default:
         return 2;
     }
+  }
+
+  Future<void> _showEditProfileDialog(BuildContext context, WidgetRef ref, authProvider) async {
+    final nameController = TextEditingController(text: authProvider.displayName);
+    final formKey = GlobalKey<FormState>();
+    bool isSaving = false;
+
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setState) {
+          return AlertDialog(
+            title: const Text('Edit Profil'),
+            content: Form(
+              key: formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Nama Lengkap (Editable)
+                  TextFormField(
+                    controller: nameController,
+                    decoration: const InputDecoration(
+                      labelText: 'Nama Lengkap',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.person),
+                    ),
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return 'Nama lengkap tidak boleh kosong';
+                      }
+                      if (value.trim().length < 3) {
+                        return 'Nama lengkap minimal 3 karakter';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: AppTheme.spacingMd),
+
+                  // Email (Readonly)
+                  TextFormField(
+                    initialValue: authProvider.email,
+                    decoration: const InputDecoration(
+                      labelText: 'Email',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.email),
+                      filled: true,
+                      fillColor: Colors.grey,
+                    ),
+                    enabled: false,
+                  ),
+                  const SizedBox(height: AppTheme.spacingMd),
+
+                  // Role (Readonly)
+                  TextFormField(
+                    initialValue: _getRoleDisplayName(authProvider.role),
+                    decoration: const InputDecoration(
+                      labelText: 'Role',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.school),
+                      filled: true,
+                      fillColor: Colors.grey,
+                    ),
+                    enabled: false,
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: isSaving ? null : () => Navigator.pop(context, false),
+                child: const Text('Batal'),
+              ),
+              ElevatedButton(
+                onPressed: isSaving
+                    ? null
+                    : () async {
+                        if (formKey.currentState!.validate()) {
+                          setState(() => isSaving = true);
+
+                          try {
+                            // Update to Supabase
+                            final userId = authProvider.user?.id;
+                            if (userId != null) {
+                              final newName = nameController.text.trim();
+
+                              // Update in database
+                              await Supabase.instance.client
+                                  .from('users')
+                                  .update({'full_name': newName})
+                                  .eq('id', userId)
+                                  .select();
+
+                              // Update user metadata in Supabase Auth
+                              await Supabase.instance.client.auth.updateUser(
+                                UserAttributes(
+                                  data: {'full_name': newName},
+                                ),
+                              );
+
+                              // Sukses - tutup dialog dan beri sinyal success
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Profil berhasil diperbarui'),
+                                    backgroundColor: AppTheme.materialGreen,
+                                  ),
+                                );
+                                Navigator.pop(context, true);
+                              }
+                            }
+                          } catch (e) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('Gagal memperbarui profil: ${e.toString()}'),
+                                  backgroundColor: AppTheme.materialRed,
+                                ),
+                              );
+                              setState(() => isSaving = false);
+                            }
+                          }
+                        }
+                      },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.primaryBlue,
+                  foregroundColor: AppTheme.pureWhite,
+                ),
+                child: isSaving
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AppTheme.pureWhite,
+                        ),
+                      )
+                    : const Text('Simpan'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
   }
 
   Future<bool> _showLogoutConfirmation(BuildContext context) async {
