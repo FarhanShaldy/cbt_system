@@ -222,7 +222,7 @@ class _StudentSubjectDetailScreenState extends ConsumerState<StudentSubjectDetai
     return Container(
       margin: const EdgeInsets.only(bottom: AppTheme.spacingMd),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.85), // Semi-transparent white
+        color: Colors.white.withValues(alpha: 0.70), // Semi-transparent white
         borderRadius: BorderRadius.circular(AppTheme.radiusMd),
         boxShadow: [
           BoxShadow(
@@ -358,7 +358,7 @@ class _StudentSubjectDetailScreenState extends ConsumerState<StudentSubjectDetai
     return Container(
       margin: const EdgeInsets.only(bottom: AppTheme.spacingMd),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.85), // Semi-transparent white
+        color: Colors.white.withValues(alpha: 0.70), // Semi-transparent white
         borderRadius: BorderRadius.circular(AppTheme.radiusMd),
         boxShadow: [
           BoxShadow(
