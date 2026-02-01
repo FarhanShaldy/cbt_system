@@ -1,3 +1,0 @@
-1. terdapat eror saat siswa memulai quiz, error yang dimaksud adalah muncul subuah
-notifikasi berwarna merah, pada halaman student\exam_screen.dart. Berikut notifnya
-'Gagal memuat ujian: Assertion failed: file:///C:/flutter/packages/flutter/lib/src/widgets/page_view.dart:189:12 positions.isNotEmpty "PageController is not attached to a PageView."'
