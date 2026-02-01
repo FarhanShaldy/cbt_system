@@ -980,7 +980,7 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
                       decoration: BoxDecoration(
                         color: AppTheme.lightGray,
                         borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-                        border: Border.all(color: Colors.grey),
+                        border: Border.all(color: AppTheme.grey500),
                       ),
                       child: Column(
                         children: [
@@ -1353,7 +1353,7 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
   Color _getStatusColor() {
     switch (_selectedStatus) {
       case 'Draft':
-        return Colors.grey;
+        return AppTheme.grey500;
       case 'Scheduled':
         return AppTheme.accentYellowOrange;
       case 'Active':
@@ -1361,14 +1361,14 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
       case 'Inactive':
         return AppTheme.materialRed;
       default:
-        return Colors.grey;
+        return AppTheme.grey500;
     }
   }
 
   Color _getStatusBackgroundColor() {
     switch (_selectedStatus) {
       case 'Draft':
-        return Colors.grey.withValues(alpha: 0.1);
+        return AppTheme.grey500.withValues(alpha: 0.1);
       case 'Scheduled':
         return AppTheme.accentYellowOrange.withValues(alpha: 0.1);
       case 'Active':
@@ -1376,14 +1376,14 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
       case 'Inactive':
         return AppTheme.materialRed.withValues(alpha: 0.1);
       default:
-        return Colors.grey.withValues(alpha: 0.1);
+        return AppTheme.grey500.withValues(alpha: 0.1);
     }
   }
 
   Color _getStatusBorderColor() {
     switch (_selectedStatus) {
       case 'Draft':
-        return Colors.grey.withValues(alpha: 0.3);
+        return AppTheme.grey500.withValues(alpha: 0.3);
       case 'Scheduled':
         return AppTheme.accentYellowOrange.withValues(alpha: 0.3);
       case 'Active':
@@ -1391,7 +1391,7 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
       case 'Inactive':
         return AppTheme.materialRed.withValues(alpha: 0.3);
       default:
-        return Colors.grey.withValues(alpha: 0.3);
+        return AppTheme.grey500.withValues(alpha: 0.3);
     }
   }
 

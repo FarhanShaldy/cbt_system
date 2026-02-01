@@ -263,7 +263,7 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w600,
-                  color: Colors.grey.shade600,
+                  color: AppTheme.grey600,
                 ),
               ),
               const SizedBox(height: AppTheme.spacingSm),
@@ -271,7 +271,7 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
                 'Anda belum ditugaskan ke kelas mana pun.\nSilakan hubungi administrator untuk penugasan kelas.',
                 style: TextStyle(
                   fontSize: 14,
-                  color: Colors.grey.shade500,
+                  color: AppTheme.grey500,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -320,7 +320,7 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w600,
-                  color: Colors.grey.shade600,
+                  color: AppTheme.grey600,
                 ),
               ),
               const SizedBox(height: AppTheme.spacingSm),
@@ -328,7 +328,7 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
                 subMessage,
                 style: TextStyle(
                   fontSize: 14,
-                  color: Colors.grey.shade500,
+                  color: AppTheme.grey500,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -372,7 +372,7 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
-                color: Colors.grey.shade600,
+                color: AppTheme.grey600,
               ),
             ),
             const SizedBox(height: AppTheme.spacingSm),
@@ -380,7 +380,7 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
               'Belum ada ujian yang tersedia saat ini.\nSilakan periksa kembali nanti.',
               style: TextStyle(
                 fontSize: 14,
-                color: Colors.grey.shade500,
+                color: AppTheme.grey500,
               ),
               textAlign: TextAlign.center,
             ),
@@ -400,10 +400,10 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
     return Container(
       padding: const EdgeInsets.all(AppTheme.spacingMd),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.pureWhite,
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.withValues(alpha: 0.1),
+            color: AppTheme.grey500.withValues(alpha: 0.1),
             spreadRadius: 1,
             blurRadius: 5,
             offset: const Offset(0, 2),
@@ -429,14 +429,14 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
                   : null,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: Colors.grey.shade300),
+                borderSide: BorderSide(color: AppTheme.grey300),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
                 borderSide: const BorderSide(color: AppTheme.primaryBlue),
               ),
               filled: true,
-              fillColor: Colors.grey.shade50,
+              fillColor: AppTheme.grey50,
             ),
           ),
           const SizedBox(height: 16),
@@ -453,7 +453,7 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
                     label: Text('Mata Pelajaran: $_selectedSubject'),
                     selected: true,
                     onSelected: (_) => _showSubjectFilterDialog(),
-                    backgroundColor: Colors.grey.shade100,
+                    backgroundColor: AppTheme.grey100,
                     selectedColor: AppTheme.primaryBlue.withValues(alpha: 0.2),
                     checkmarkColor: AppTheme.primaryBlue,
                   ),
@@ -466,7 +466,7 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
                     label: Text('Jenis Ujian: $_selectedExamType'),
                     selected: true,
                     onSelected: (_) => _showExamTypeFilterDialog(),
-                    backgroundColor: Colors.grey.shade100,
+                    backgroundColor: AppTheme.grey100,
                     selectedColor: AppTheme.primaryBlue.withValues(alpha: 0.2),
                     checkmarkColor: AppTheme.primaryBlue,
                   ),

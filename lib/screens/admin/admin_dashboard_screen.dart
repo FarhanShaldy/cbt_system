@@ -251,11 +251,11 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                             break;
                           case 'user_registered':
                             icon = Icons.person_add;
-                            color = Colors.purple;
+                            color = AppTheme.materialPurple;
                             break;
                           case 'error':
                             icon = Icons.error_outline;
-                            color = Colors.red;
+                            color = AppTheme.materialRed;
                             break;
                           default:
                             icon = Icons.info_outline;

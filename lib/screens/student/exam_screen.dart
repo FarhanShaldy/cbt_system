@@ -691,7 +691,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
               color: AppTheme.pureWhite,
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black12,
+                  color: AppTheme.black12,
                   blurRadius: 4,
                   offset: Offset(0, -2),
                 ),
@@ -794,7 +794,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
               borderRadius: BorderRadius.circular(12),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
+                  color: AppTheme.materialBlack.withValues(alpha: 0.05),
                   blurRadius: 4,
                   offset: const Offset(0, 2),
                 ),
@@ -849,13 +849,13 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
         decoration: BoxDecoration(
           color: isSelected ? AppTheme.primaryBlue.withValues(alpha: 0.1) : AppTheme.pureWhite,
           border: Border.all(
-            color: isSelected ? AppTheme.primaryBlue : Colors.grey.withValues(alpha: 0.3),
+            color: isSelected ? AppTheme.primaryBlue : AppTheme.grey500.withValues(alpha: 0.3),
             width: isSelected ? 2 : 1,
           ),
           borderRadius: BorderRadius.circular(12),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
+              color: AppTheme.materialBlack.withValues(alpha: 0.05),
               blurRadius: 4,
               offset: const Offset(0, 2),
             ),
@@ -871,7 +871,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
                 color: isSelected ? AppTheme.primaryBlue : AppTheme.lightGray,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                  color: isSelected ? AppTheme.primaryBlue : Colors.grey,
+                  color: isSelected ? AppTheme.primaryBlue : AppTheme.grey500,
                 ),
               ),
               child: Center(
@@ -961,7 +961,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
                               ? AppTheme.primaryBlue
                               : hasAnswer
                                   ? AppTheme.materialGreen
-                                  : Colors.grey,
+                                  : AppTheme.grey500,
                         ),
                       ),
                       child: Center(
@@ -1040,7 +1040,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
             decoration: BoxDecoration(
               color: AppTheme.lightGray,
               borderRadius: BorderRadius.circular(4),
-              border: Border.all(color: Colors.grey),
+              border: Border.all(color: AppTheme.grey500),
             ),
             child: Text(
               keys,

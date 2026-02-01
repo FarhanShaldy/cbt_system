@@ -642,7 +642,7 @@ class _AdminExamEditScreenState extends ConsumerState<AdminExamEditScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.error_outline, size: 64, color: Colors.red),
+            const Icon(Icons.error_outline, size: 64, color: AppTheme.materialRed),
             const SizedBox(height: 16),
             Text('Terjadi Kesalahan', style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 8),
@@ -875,7 +875,7 @@ class _AdminExamEditScreenState extends ConsumerState<AdminExamEditScreen> {
                   decoration: BoxDecoration(
                     color: AppTheme.lightGray,
                     borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-                    border: Border.all(color: Colors.grey),
+                    border: Border.all(color: AppTheme.grey500),
                   ),
                   child: Column(
                     children: [
@@ -1058,7 +1058,7 @@ class _AdminExamEditScreenState extends ConsumerState<AdminExamEditScreen> {
   Color _getStatusColor() {
     switch (_selectedStatus) {
       case 'Draft':
-        return Colors.grey;
+        return AppTheme.grey500;
       case 'Scheduled':
         return AppTheme.accentYellowOrange;
       case 'Active':
@@ -1066,14 +1066,14 @@ class _AdminExamEditScreenState extends ConsumerState<AdminExamEditScreen> {
       case 'Inactive':
         return AppTheme.materialRed;
       default:
-        return Colors.grey;
+        return AppTheme.grey500;
     }
   }
 
   Color _getStatusBackgroundColor() {
     switch (_selectedStatus) {
       case 'Draft':
-        return Colors.grey.withValues(alpha: 0.1);
+        return AppTheme.grey500.withValues(alpha: 0.1);
       case 'Scheduled':
         return AppTheme.accentYellowOrange.withValues(alpha: 0.1);
       case 'Active':
@@ -1081,14 +1081,14 @@ class _AdminExamEditScreenState extends ConsumerState<AdminExamEditScreen> {
       case 'Inactive':
         return AppTheme.materialRed.withValues(alpha: 0.1);
       default:
-        return Colors.grey.withValues(alpha: 0.1);
+        return AppTheme.grey500.withValues(alpha: 0.1);
     }
   }
 
   Color _getStatusBorderColor() {
     switch (_selectedStatus) {
       case 'Draft':
-        return Colors.grey.withValues(alpha: 0.3);
+        return AppTheme.grey500.withValues(alpha: 0.3);
       case 'Scheduled':
         return AppTheme.accentYellowOrange.withValues(alpha: 0.3);
       case 'Active':
@@ -1096,7 +1096,7 @@ class _AdminExamEditScreenState extends ConsumerState<AdminExamEditScreen> {
       case 'Inactive':
         return AppTheme.materialRed.withValues(alpha: 0.3);
       default:
-        return Colors.grey.withValues(alpha: 0.3);
+        return AppTheme.grey500.withValues(alpha: 0.3);
     }
   }
 

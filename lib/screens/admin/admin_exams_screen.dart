@@ -114,21 +114,21 @@ class _AdminExamsScreenState extends ConsumerState<AdminExamsScreen> {
   Widget build(BuildContext context) {
     // Mobile layout with bottom navigation
     final mobileLayout = Scaffold(
-      backgroundColor: Colors.grey.shade50,
+      backgroundColor: AppTheme.grey50,
       appBar: AppBar(
         title: const Text(
           'Manajemen Ujian',
           style: TextStyle(
-            color: Colors.white,
+            color: AppTheme.pureWhite,
             fontWeight: FontWeight.bold,
           ),
         ),
         backgroundColor: AppTheme.primaryBlue,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.white),
+        iconTheme: const IconThemeData(color: AppTheme.pureWhite),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh, color: Colors.white),
+            icon: const Icon(Icons.refresh, color: AppTheme.pureWhite),
             onPressed: _refreshData,
             tooltip: 'Refresh',
           ),
@@ -151,18 +151,18 @@ class _AdminExamsScreenState extends ConsumerState<AdminExamsScreen> {
 
     // Web layout without bottom navigation (sidebar handles navigation)
     final webLayout = Scaffold(
-      backgroundColor: Colors.grey.shade50,
+      backgroundColor: AppTheme.grey50,
       appBar: AppBar(
         title: const Text(
           'Manajemen Ujian',
           style: TextStyle(
-            color: Colors.white,
+            color: AppTheme.pureWhite,
             fontWeight: FontWeight.bold,
           ),
         ),
         backgroundColor: AppTheme.primaryBlue,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.white),
+        iconTheme: const IconThemeData(color: AppTheme.pureWhite),
       ),
       body: Column(
         children: [
@@ -188,10 +188,10 @@ class _AdminExamsScreenState extends ConsumerState<AdminExamsScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.pureWhite,
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.withValues(alpha: 0.1),
+            color: AppTheme.grey500.withValues(alpha: 0.1),
             spreadRadius: 1,
             blurRadius: 5,
             offset: const Offset(0, 2),
@@ -217,14 +217,14 @@ class _AdminExamsScreenState extends ConsumerState<AdminExamsScreen> {
                   : null,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: Colors.grey.shade300),
+                borderSide: BorderSide(color: AppTheme.grey300),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
                 borderSide: const BorderSide(color: AppTheme.primaryBlue),
               ),
               filled: true,
-              fillColor: Colors.grey.shade50,
+              fillColor: AppTheme.grey50,
             ),
           ),
           const SizedBox(height: 16),
@@ -241,7 +241,7 @@ class _AdminExamsScreenState extends ConsumerState<AdminExamsScreen> {
                     label: Text('Mata Pelajaran: $_selectedSubject'),
                     selected: true,
                     onSelected: (_) => _showSubjectFilterDialog(),
-                    backgroundColor: Colors.grey.shade100,
+                    backgroundColor: AppTheme.grey100,
                     selectedColor: AppTheme.primaryBlue.withValues(alpha: 0.2),
                     checkmarkColor: AppTheme.primaryBlue,
                   ),
@@ -254,7 +254,7 @@ class _AdminExamsScreenState extends ConsumerState<AdminExamsScreen> {
                     label: Text('Kelas: $_selectedClass'),
                     selected: true,
                     onSelected: (_) => _showClassFilterDialog(),
-                    backgroundColor: Colors.grey.shade100,
+                    backgroundColor: AppTheme.grey100,
                     selectedColor: AppTheme.primaryBlue.withValues(alpha: 0.2),
                     checkmarkColor: AppTheme.primaryBlue,
                   ),
@@ -265,7 +265,7 @@ class _AdminExamsScreenState extends ConsumerState<AdminExamsScreen> {
                   label: Text('Status: $_selectedStatus'),
                   selected: true,
                   onSelected: (_) => _showStatusFilterDialog(),
-                  backgroundColor: Colors.grey.shade100,
+                  backgroundColor: AppTheme.grey100,
                   selectedColor: AppTheme.primaryBlue.withValues(alpha: 0.2),
                   checkmarkColor: AppTheme.primaryBlue,
                 ),
@@ -299,19 +299,19 @@ class _AdminExamsScreenState extends ConsumerState<AdminExamsScreen> {
 
     switch (exam['status']) {
       case 'Active':
-        statusColor = Colors.green;
+        statusColor = AppTheme.materialGreen;
         statusText = 'Aktif';
         break;
       case 'Inactive':
-        statusColor = Colors.red;
+        statusColor = AppTheme.materialRed;
         statusText = 'Tidak Aktif';
         break;
       case 'Draft':
-        statusColor = Colors.orange;
+        statusColor = AppTheme.materialOrange;
         statusText = 'Draft';
         break;
       default:
-        statusColor = Colors.grey;
+        statusColor = AppTheme.grey500;
         statusText = exam['status'] ?? 'Unknown';
     }
 
@@ -368,22 +368,22 @@ class _AdminExamsScreenState extends ConsumerState<AdminExamsScreen> {
               // Subject and Class
               Row(
                 children: [
-                  Icon(Icons.book, size: 16, color: Colors.grey.shade600),
+                  Icon(Icons.book, size: 16, color: AppTheme.grey600),
                   const SizedBox(width: 4),
                   Text(
                     exam['subject_name'] ?? 'No Subject',
                     style: TextStyle(
-                      color: Colors.grey.shade700,
+                      color: AppTheme.grey700,
                       fontSize: 14,
                     ),
                   ),
                   const SizedBox(width: 16),
-                  Icon(Icons.class_, size: 16, color: Colors.grey.shade600),
+                  Icon(Icons.class_, size: 16, color: AppTheme.grey600),
                   const SizedBox(width: 4),
                   Text(
                     exam['class_name'] ?? 'No Class',
                     style: TextStyle(
-                      color: Colors.grey.shade700,
+                      color: AppTheme.grey700,
                       fontSize: 14,
                     ),
                   ),
@@ -395,12 +395,12 @@ class _AdminExamsScreenState extends ConsumerState<AdminExamsScreen> {
               // Time and duration
               Row(
                 children: [
-                  Icon(Icons.schedule, size: 16, color: Colors.grey.shade600),
+                  Icon(Icons.schedule, size: 16, color: AppTheme.grey600),
                   const SizedBox(width: 4),
                   Text(
                     '${_formatDateTime(startTime)} - ${_formatTime(endTime)} WIB',
                     style: TextStyle(
-                      color: Colors.grey.shade700,
+                      color: AppTheme.grey700,
                       fontSize: 14,
                     ),
                   ),
@@ -412,22 +412,22 @@ class _AdminExamsScreenState extends ConsumerState<AdminExamsScreen> {
               // Questions count and type
               Row(
                 children: [
-                  Icon(Icons.help_outline, size: 16, color: Colors.grey.shade600),
+                  Icon(Icons.help_outline, size: 16, color: AppTheme.grey600),
                   const SizedBox(width: 4),
                   Text(
                     '${exam['total_questions'] ?? 0} Soal',
                     style: TextStyle(
-                      color: Colors.grey.shade700,
+                      color: AppTheme.grey700,
                       fontSize: 14,
                     ),
                   ),
                   const SizedBox(width: 16),
-                  Icon(Icons.category, size: 16, color: Colors.grey.shade600),
+                  Icon(Icons.category, size: 16, color: AppTheme.grey600),
                   const SizedBox(width: 4),
                   Text(
                     exam['exam_type_name'] ?? 'No Type',
                     style: TextStyle(
-                      color: Colors.grey.shade700,
+                      color: AppTheme.grey700,
                       fontSize: 14,
                     ),
                   ),
@@ -480,7 +480,7 @@ class _AdminExamsScreenState extends ConsumerState<AdminExamsScreen> {
           Icon(
             Icons.quiz_outlined,
             size: 64,
-            color: Colors.grey.shade400,
+            color: AppTheme.grey400,
           ),
           const SizedBox(height: 16),
           Text(
@@ -488,7 +488,7 @@ class _AdminExamsScreenState extends ConsumerState<AdminExamsScreen> {
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              color: Colors.grey.shade600,
+              color: AppTheme.grey600,
             ),
           ),
           const SizedBox(height: 8),
@@ -496,7 +496,7 @@ class _AdminExamsScreenState extends ConsumerState<AdminExamsScreen> {
             'Coba ubah filter atau kata kunci pencarian',
             style: TextStyle(
               fontSize: 14,
-              color: Colors.grey.shade500,
+              color: AppTheme.grey500,
             ),
           ),
           const SizedBox(height: 24),
@@ -516,7 +516,7 @@ class _AdminExamsScreenState extends ConsumerState<AdminExamsScreen> {
             label: const Text('Reset Filter'),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppTheme.primaryBlue,
-              foregroundColor: Colors.white,
+              foregroundColor: AppTheme.pureWhite,
             ),
           ),
         ],

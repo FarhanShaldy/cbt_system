@@ -275,10 +275,10 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
     return Container(
       padding: const EdgeInsets.all(AppTheme.spacingMd),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.pureWhite,
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.withValues(alpha: 0.1),
+            color: AppTheme.grey500.withValues(alpha: 0.1),
             spreadRadius: 1,
             blurRadius: 5,
             offset: const Offset(0, 2),
@@ -304,14 +304,14 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
                   : null,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: Colors.grey.shade300),
+                borderSide: BorderSide(color: AppTheme.grey300),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
                 borderSide: const BorderSide(color: AppTheme.primaryBlue),
               ),
               filled: true,
-              fillColor: Colors.grey.shade50,
+              fillColor: AppTheme.grey50,
             ),
           ),
           const SizedBox(height: 16),
@@ -328,7 +328,7 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
                     label: Text('Mata Pelajaran: $_selectedSubject'),
                     selected: true,
                     onSelected: (_) => _showSubjectFilterDialog(),
-                    backgroundColor: Colors.grey.shade100,
+                    backgroundColor: AppTheme.grey100,
                     selectedColor: AppTheme.primaryBlue.withValues(alpha: 0.2),
                     checkmarkColor: AppTheme.primaryBlue,
                   ),
@@ -341,7 +341,7 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
                     label: Text('Jenis Ujian: $_selectedExamType'),
                     selected: true,
                     onSelected: (_) => _showExamTypeFilterDialog(),
-                    backgroundColor: Colors.grey.shade100,
+                    backgroundColor: AppTheme.grey100,
                     selectedColor: AppTheme.primaryBlue.withValues(alpha: 0.2),
                     checkmarkColor: AppTheme.primaryBlue,
                   ),
@@ -392,7 +392,7 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
             child: Container(
               padding: const EdgeInsets.all(AppTheme.spacingLg),
               decoration: BoxDecoration(
-                color: Colors.grey.shade50,
+                color: AppTheme.grey50,
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
               ),
               child: Row(
@@ -462,7 +462,7 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
                         Text(
                           '${questions.length} soal',
                           style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: Colors.grey.shade600,
+                            color: AppTheme.grey600,
                           ),
                         ),
                       ],
@@ -475,7 +475,7 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
                     duration: const Duration(milliseconds: 200),
                     child: Icon(
                       Icons.expand_more,
-                      color: Colors.grey.shade600,
+                      color: AppTheme.grey600,
                       size: 24,
                     ),
                   ),
@@ -489,9 +489,9 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
             Container(
               padding: const EdgeInsets.all(AppTheme.spacingLg),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: AppTheme.pureWhite,
                 border: Border(
-                  top: BorderSide(color: Colors.grey.shade200, width: 1),
+                  top: BorderSide(color: AppTheme.grey200, width: 1),
                 ),
               ),
               child: Column(
@@ -500,7 +500,7 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
                   // Divider
                   Container(
                     height: 1,
-                    color: Colors.grey.shade200,
+                    color: AppTheme.grey200,
                     margin: const EdgeInsets.only(bottom: AppTheme.spacingMd),
                   ),
 
@@ -524,9 +524,9 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
       margin: const EdgeInsets.only(bottom: AppTheme.spacingMd),
       padding: const EdgeInsets.all(AppTheme.spacingMd),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.pureWhite,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: AppTheme.grey200),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -570,7 +570,7 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
                     tooltip: 'Edit Soal',
                   ),
                   IconButton(
-                    icon: const Icon(Icons.delete, size: 18, color: Colors.red),
+                    icon: const Icon(Icons.delete, size: 18, color: AppTheme.materialRed),
                     onPressed: () {
                       // TODO: Delete question
                     },
@@ -609,15 +609,15 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
                               : Icons.radio_button_unchecked,
                           size: 16,
                           color: option['is_correct'] == true
-                              ? Colors.green
-                              : Colors.grey,
+                              ? AppTheme.materialGreen
+                              : AppTheme.grey500,
                         ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             '${option['option_letter']}. ${option['option_text'] ?? ''}',
                             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: Colors.grey.shade700,
+                              color: AppTheme.grey700,
                             ),
                           ),
                         ),
@@ -665,7 +665,7 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
                       tooltip: 'Edit Soal',
                     ),
                     IconButton(
-                      icon: const Icon(Icons.delete, size: 18, color: Colors.red),
+                      icon: const Icon(Icons.delete, size: 18, color: AppTheme.materialRed),
                       onPressed: () {
                         // TODO: Delete question
                       },
@@ -711,8 +711,8 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
                                 : Icons.radio_button_unchecked,
                             size: 16,
                             color: option['is_correct'] == true
-                                ? Colors.green
-                                : Colors.grey,
+                                ? AppTheme.materialGreen
+                                : AppTheme.grey500,
                           ),
                           const SizedBox(width: 8),
                           Expanded(
@@ -755,7 +755,7 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
               style: const TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
-                color: Colors.grey,
+                color: AppTheme.grey500,
               ),
             ),
             const SizedBox(height: AppTheme.spacingSm),
@@ -765,7 +765,7 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
                   : 'Tambahkan soal untuk mata pelajaran dan jenis ujian',
               style: const TextStyle(
                 fontSize: 14,
-                color: Colors.grey,
+                color: AppTheme.grey500,
               ),
               textAlign: TextAlign.center,
             ),
@@ -785,7 +785,7 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
             const Icon(
               Icons.error_outline,
               size: 64,
-              color: Colors.red,
+              color: AppTheme.materialRed,
             ),
             const SizedBox(height: AppTheme.spacingMd),
             Text(

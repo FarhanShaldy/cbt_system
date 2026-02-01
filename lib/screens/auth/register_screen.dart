@@ -70,7 +70,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.lightGray,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -90,7 +90,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       Text(
                         'Daftar Akun',
                         style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                          color: AppTheme.navyDarkGray,
+                          color: Theme.of(context).colorScheme.onSurface,
                           fontWeight: FontWeight.w600,
                         ),
                         textAlign: TextAlign.center,
@@ -244,7 +244,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                                 width: 20,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
-                                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                  valueColor: AlwaysStoppedAnimation<Color>(AppTheme.pureWhite),
                                 ),
                               )
                             : const Text(
@@ -265,7 +265,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                           Text(
                             'Sudah punya akun? ',
                             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                             ),
                           ),
                           TextButton(

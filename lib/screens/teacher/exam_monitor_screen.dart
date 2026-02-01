@@ -298,8 +298,8 @@ class _ExamMonitorScreenState extends ConsumerState<ExamMonitorScreen>
           ElevatedButton(
             onPressed: () => Navigator.pop(context, true),
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
+              backgroundColor: AppTheme.materialRed,
+              foregroundColor: AppTheme.pureWhite,
             ),
             child: const Text('Akhiri'),
           ),
@@ -356,14 +356,14 @@ class _ExamMonitorScreenState extends ConsumerState<ExamMonitorScreen>
         ],
         bottom: TabBar(
           controller: _tabController,
-          labelColor: Colors.white,
+          labelColor: AppTheme.pureWhite,
           unselectedLabelColor: AppTheme.navyDarkGray.withValues(alpha: 0.6),
           tabs: [
             Tab(
               icon: Icon(
                 Icons.live_help,
                 size: 20,
-                color: _tabController.index == 0 ? Colors.white : AppTheme.navyDarkGray.withValues(alpha: 0.6),
+                color: _tabController.index == 0 ? AppTheme.pureWhite : AppTheme.navyDarkGray.withValues(alpha: 0.6),
               ),
               text: 'Aktif',
             ),
@@ -371,7 +371,7 @@ class _ExamMonitorScreenState extends ConsumerState<ExamMonitorScreen>
               icon: Icon(
                 Icons.check_circle,
                 size: 20,
-                color: _tabController.index == 1 ? Colors.white : AppTheme.navyDarkGray.withValues(alpha: 0.6),
+                color: _tabController.index == 1 ? AppTheme.pureWhite : AppTheme.navyDarkGray.withValues(alpha: 0.6),
               ),
               text: 'Selesai',
             ),
@@ -379,7 +379,7 @@ class _ExamMonitorScreenState extends ConsumerState<ExamMonitorScreen>
               icon: Icon(
                 Icons.list,
                 size: 20,
-                color: _tabController.index == 2 ? Colors.white : AppTheme.navyDarkGray.withValues(alpha: 0.6),
+                color: _tabController.index == 2 ? AppTheme.pureWhite : AppTheme.navyDarkGray.withValues(alpha: 0.6),
               ),
               text: 'Semua',
             ),
@@ -405,7 +405,7 @@ class _ExamMonitorScreenState extends ConsumerState<ExamMonitorScreen>
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.error_outline, size: 64, color: Colors.red),
+            const Icon(Icons.error_outline, size: 64, color: AppTheme.materialRed),
             const SizedBox(height: 16),
             Text('Terjadi Kesalahan', style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 8),
@@ -481,13 +481,13 @@ class _ExamMonitorScreenState extends ConsumerState<ExamMonitorScreen>
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
-                  color: isActive ? Colors.green : Colors.grey,
+                  color: isActive ? AppTheme.materialGreen : AppTheme.grey500,
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Text(
                   isActive ? 'Aktif' : 'Tidak Aktif',
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: AppTheme.pureWhite,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -499,9 +499,9 @@ class _ExamMonitorScreenState extends ConsumerState<ExamMonitorScreen>
             children: [
               _buildStatCard('Total Peserta', '$totalParticipants', Icons.people_outline),
               const SizedBox(width: AppTheme.spacingMd),
-              _buildStatCard('Sedang Mengerjakan', '$activeCount', Icons.live_help, Colors.orange),
+              _buildStatCard('Sedang Mengerjakan', '$activeCount', Icons.live_help, AppTheme.materialOrange),
               const SizedBox(width: AppTheme.spacingMd),
-              _buildStatCard('Selesai', '$completedCount', Icons.check_circle, Colors.green),
+              _buildStatCard('Selesai', '$completedCount', Icons.check_circle, AppTheme.materialGreen),
             ],
           ),
         ],
@@ -514,7 +514,7 @@ class _ExamMonitorScreenState extends ConsumerState<ExamMonitorScreen>
       child: Container(
         padding: const EdgeInsets.all(AppTheme.spacingMd),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppTheme.pureWhite,
           borderRadius: BorderRadius.circular(AppTheme.radiusMd),
           border: Border.all(color: color.withValues(alpha: 0.2)),
         ),
@@ -671,10 +671,10 @@ class _ExamMonitorScreenState extends ConsumerState<ExamMonitorScreen>
             Row(
               children: [
                 CircleAvatar(
-                  backgroundColor: Colors.orange.withValues(alpha: 0.1),
+                  backgroundColor: AppTheme.materialOrange.withValues(alpha: 0.1),
                   child: Icon(
                     Icons.person,
-                    color: Colors.orange,
+                    color: AppTheme.materialOrange,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -700,13 +700,13 @@ class _ExamMonitorScreenState extends ConsumerState<ExamMonitorScreen>
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: Colors.orange.withValues(alpha: 0.1),
+                    color: AppTheme.materialOrange.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
                     'Aktif',
                     style: TextStyle(
-                      color: Colors.orange,
+                      color: AppTheme.materialOrange,
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
                     ),
@@ -745,7 +745,7 @@ class _ExamMonitorScreenState extends ConsumerState<ExamMonitorScreen>
                   icon: const Icon(Icons.stop, size: 16),
                   label: const Text('Akhiri Sesi'),
                   style: TextButton.styleFrom(
-                    foregroundColor: Colors.red,
+                    foregroundColor: AppTheme.materialRed,
                   ),
                 ),
               ],
@@ -799,10 +799,10 @@ class _ExamMonitorScreenState extends ConsumerState<ExamMonitorScreen>
       elevation: AppTheme.elevationSm,
       child: ListTile(
         leading: CircleAvatar(
-          backgroundColor: Colors.green.withValues(alpha: 0.1),
+          backgroundColor: AppTheme.materialGreen.withValues(alpha: 0.1),
           child: const Icon(
             Icons.check_circle,
-            color: Colors.green,
+            color: AppTheme.materialGreen,
           ),
         ),
         title: Text(studentName),
@@ -824,7 +824,7 @@ class _ExamMonitorScreenState extends ConsumerState<ExamMonitorScreen>
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w600,
                     color: (passed == true || (percentage != null && percentage! >= 70))
-                        ? Colors.green : Colors.orange,
+                        ? AppTheme.materialGreen : AppTheme.materialOrange,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -834,7 +834,7 @@ class _ExamMonitorScreenState extends ConsumerState<ExamMonitorScreen>
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
-                    color: Colors.grey,
+                    color: AppTheme.grey500,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,

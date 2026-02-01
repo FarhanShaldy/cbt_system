@@ -66,7 +66,7 @@ class AppNotification extends StatelessWidget {
         borderRadius: BorderRadius.circular(isMobile ? 12 : 8),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.15),
+            color: AppTheme.materialBlack.withValues(alpha: 0.15),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),

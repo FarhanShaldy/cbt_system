@@ -129,8 +129,8 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen> {
               value.isEmpty || value.toLowerCase() == 'null' ? 'NULL' : value,
               style: TextStyle(
                 color: value.isEmpty || value.toLowerCase() == 'null'
-                    ? Colors.grey
-                    : Colors.black87,
+                    ? AppTheme.grey500
+                    : AppTheme.black87,
                 fontStyle: value.isEmpty || value.toLowerCase() == 'null'
                     ? FontStyle.italic
                     : FontStyle.normal,
@@ -161,7 +161,7 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen> {
               child: Text(
                 _classData!['grade_level']?.toString() ?? '?',
                 style: const TextStyle(
-                  color: Colors.white,
+                  color: AppTheme.pureWhite,
                   fontWeight: FontWeight.bold,
                   fontSize: 20,
                 ),
@@ -207,7 +207,7 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen> {
         label: const Text('Edit Kelas'),
         style: ElevatedButton.styleFrom(
           backgroundColor: AppTheme.primaryBlue,
-          foregroundColor: Colors.white,
+          foregroundColor: AppTheme.pureWhite,
         ),
       ),
     );
@@ -231,7 +231,7 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen> {
                     child: Text(
                       student['student_number']?.toString().substring(0, 2).toUpperCase() ?? 'S',
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: AppTheme.pureWhite,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -376,7 +376,7 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen> {
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(
                   '⚠️ Peringatan: Kelas ini memiliki ${_students.length} siswa. Siswa harus dipindahkan terlebih dahulu.',
-                  style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
+                  style: const TextStyle(color: AppTheme.materialRed, fontWeight: FontWeight.bold),
                 ),
               ),
           ],
@@ -389,8 +389,8 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen> {
           ElevatedButton(
             onPressed: () => Navigator.of(context).pop(true),
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
+              backgroundColor: AppTheme.materialRed,
+              foregroundColor: AppTheme.pureWhite,
             ),
             child: const Text('Hapus'),
           ),
@@ -445,7 +445,7 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen> {
       appBar: AppBar(
         title: const Text('Detail Kelas'),
         backgroundColor: AppTheme.primaryBlue,
-        foregroundColor: Colors.white,
+        foregroundColor: AppTheme.pureWhite,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => context.go('/admin/classes'),
@@ -474,8 +474,8 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen> {
                     icon: const Icon(Icons.delete),
                     label: const Text('Hapus Kelas'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.red,
-                      foregroundColor: Colors.white,
+                      backgroundColor: AppTheme.materialRed,
+                      foregroundColor: AppTheme.pureWhite,
                       minimumSize: const Size(double.infinity, 48), // Full width button
                     ),
                   ),
@@ -490,7 +490,7 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen> {
       appBar: AppBar(
         title: const Text('Detail Kelas'),
         backgroundColor: AppTheme.primaryBlue,
-        foregroundColor: Colors.white,
+        foregroundColor: AppTheme.pureWhite,
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -507,8 +507,8 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen> {
                     icon: const Icon(Icons.delete),
                     label: const Text('Hapus Kelas'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.red,
-                      foregroundColor: Colors.white,
+                      backgroundColor: AppTheme.materialRed,
+                      foregroundColor: AppTheme.pureWhite,
                       minimumSize: const Size(double.infinity, 48), // Full width button
                     ),
                   ),

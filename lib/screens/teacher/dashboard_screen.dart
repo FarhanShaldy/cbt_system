@@ -638,13 +638,13 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
   Color _getActivityColor(String colorName) {
     switch (colorName) {
       case 'green':
-        return Colors.green;
+        return AppTheme.materialGreen;
       case 'orange':
-        return Colors.orange;
+        return AppTheme.materialOrange;
       case 'blue':
         return AppTheme.primaryBlue;
       case 'red':
-        return Colors.red;
+        return AppTheme.materialRed;
       default:
         return AppTheme.primaryBlue;
     }

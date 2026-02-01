@@ -209,11 +209,11 @@ class _StudentSubjectDetailScreenState extends ConsumerState<StudentSubjectDetai
     return Container(
       margin: const EdgeInsets.only(bottom: AppTheme.spacingMd),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.65), // Semi-transparent white
+        color: AppTheme.pureWhite.withValues(alpha: 0.65), // Semi-transparent white
         borderRadius: BorderRadius.circular(AppTheme.radiusMd),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
+            color: AppTheme.materialBlack.withValues(alpha: 0.05),
             blurRadius: 4,
             offset: const Offset(0, 2),
           ),
@@ -345,11 +345,11 @@ class _StudentSubjectDetailScreenState extends ConsumerState<StudentSubjectDetai
     return Container(
       margin: const EdgeInsets.only(bottom: AppTheme.spacingMd),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.65), // Semi-transparent white
+        color: AppTheme.pureWhite.withValues(alpha: 0.65), // Semi-transparent white
         borderRadius: BorderRadius.circular(AppTheme.radiusMd),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
+            color: AppTheme.materialBlack.withValues(alpha: 0.05),
             blurRadius: 4,
             offset: const Offset(0, 2),
           ),
@@ -377,13 +377,13 @@ class _StudentSubjectDetailScreenState extends ConsumerState<StudentSubjectDetai
                     vertical: AppTheme.spacingSm,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.grey.withValues(alpha: 0.1),
+                    color: AppTheme.grey500.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(AppTheme.radiusMd),
                   ),
                   child: Text(
                     'Belum Dikerjakan',
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Colors.grey,
+                      color: AppTheme.grey500,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -430,13 +430,13 @@ class _StudentSubjectDetailScreenState extends ConsumerState<StudentSubjectDetai
                 Icon(
                   Icons.pending_outlined,
                   size: 16,
-                  color: Colors.grey,
+                  color: AppTheme.grey500,
                 ),
                 const SizedBox(width: 4),
                 Text(
                   'Belum dikerjakan',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Colors.grey,
+                    color: AppTheme.grey500,
                   ),
                 ),
               ],

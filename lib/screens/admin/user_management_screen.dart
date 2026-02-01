@@ -359,8 +359,8 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
           ElevatedButton(
             onPressed: () => Navigator.of(context).pop(true),
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
+              backgroundColor: AppTheme.materialRed,
+              foregroundColor: AppTheme.pureWhite,
             ),
             child: const Text('Hapus'),
           ),
@@ -415,7 +415,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                     backgroundColor: roleColor,
                     child: Icon(
                       roleIcon,
-                      color: Colors.white,
+                      color: AppTheme.pureWhite,
                       size: 20,
                     ),
                   ),
@@ -507,7 +507,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                     icon: const Icon(Icons.delete, size: 16),
                     label: const Text('Hapus'),
                     style: TextButton.styleFrom(
-                      foregroundColor: Colors.red,
+                      foregroundColor: AppTheme.materialRed,
                     ),
                   ),
                 ],
@@ -562,7 +562,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
       appBar: AppBar(
         title: const Text('Manajemen User'),
         backgroundColor: AppTheme.primaryBlue,
-        foregroundColor: Colors.white,
+        foregroundColor: AppTheme.pureWhite,
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
@@ -576,7 +576,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
           // Search and Filter Section
           Container(
             padding: const EdgeInsets.all(AppTheme.spacingMd),
-            color: Colors.grey[50],
+            color: AppTheme.grey50,
             child: Column(
               children: [
                 // Search Bar
@@ -589,7 +589,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                       borderRadius: BorderRadius.circular(AppTheme.radiusMd),
                     ),
                     filled: true,
-                    fillColor: Colors.white,
+                    fillColor: AppTheme.pureWhite,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -614,7 +614,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                                     _filterUsers();
                                   });
                                 },
-                                backgroundColor: Colors.white,
+                                backgroundColor: AppTheme.pureWhite,
                                 selectedColor: AppTheme.primaryBlue.withValues(alpha: 0.2),
                                 checkmarkColor: AppTheme.primaryBlue,
                               ),
@@ -673,7 +673,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
       floatingActionButton: FloatingActionButton(
         onPressed: _showAddUserDialog,
         backgroundColor: AppTheme.materialGreen,
-        child: const Icon(Icons.add, color: Colors.white),
+        child: const Icon(Icons.add, color: AppTheme.pureWhite),
       ),
       bottomNavigationBar: AdminBottomNavigation(currentIndex: 1),
     );
@@ -683,14 +683,14 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
       appBar: AppBar(
         title: const Text('Manajemen User'),
         backgroundColor: AppTheme.primaryBlue,
-        foregroundColor: Colors.white,
+        foregroundColor: AppTheme.pureWhite,
       ),
       body: Column(
         children: [
           // Search and Filter Section
           Container(
             padding: const EdgeInsets.all(AppTheme.spacingMd),
-            color: Colors.grey[50],
+            color: AppTheme.grey50,
             child: Column(
               children: [
                 // Search Bar
@@ -703,7 +703,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                       borderRadius: BorderRadius.circular(AppTheme.radiusMd),
                     ),
                     filled: true,
-                    fillColor: Colors.white,
+                    fillColor: AppTheme.pureWhite,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -728,7 +728,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                                     _filterUsers();
                                   });
                                 },
-                                backgroundColor: Colors.white,
+                                backgroundColor: AppTheme.pureWhite,
                                 selectedColor: AppTheme.primaryBlue.withValues(alpha: 0.2),
                                 checkmarkColor: AppTheme.primaryBlue,
                               ),
@@ -787,7 +787,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
       floatingActionButton: FloatingActionButton(
         onPressed: _showAddUserDialog,
         backgroundColor: AppTheme.materialGreen,
-        child: const Icon(Icons.add, color: Colors.white),
+        child: const Icon(Icons.add, color: AppTheme.pureWhite),
       ),
     );
 

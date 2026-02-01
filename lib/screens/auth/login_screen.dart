@@ -81,7 +81,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     });
 
     return Scaffold(
-      backgroundColor: AppTheme.lightGray,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -96,11 +96,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   Container(
                     padding: const EdgeInsets.all(AppTheme.spacingXl),
                     decoration: BoxDecoration(
-                      color: AppTheme.pureWhite,
+                      color: Theme.of(context).cardTheme.color,
                       borderRadius: BorderRadius.circular(AppTheme.radiusLg),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.05),
+                          color: AppTheme.materialBlack.withValues(alpha: 0.05),
                           blurRadius: 10,
                           offset: const Offset(0, 5),
                         ),
@@ -125,7 +125,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         Text(
                           'Computer-Based Test System',
                           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
                         ),
                       ],
@@ -148,7 +148,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           Text(
                             'Masuk',
                             style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                              color: AppTheme.navyDarkGray,
+                              color: Theme.of(context).colorScheme.onSurface,
                               fontWeight: FontWeight.w600,
                             ),
                             textAlign: TextAlign.center,
@@ -243,7 +243,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                     width: 20,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2,
-                                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                      valueColor: AlwaysStoppedAnimation<Color>(AppTheme.pureWhite),
                                     ),
                                   )
                                 : const Text(
@@ -261,10 +261,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           Container(
                             padding: const EdgeInsets.all(AppTheme.spacingMd),
                             decoration: BoxDecoration(
-                              color: AppTheme.primaryBlue.withValues(alpha: 0.05),
+                              color: Theme.of(context).colorScheme.primary.withOpacity(0.05),
                               borderRadius: BorderRadius.circular(AppTheme.radiusMd),
                               border: Border.all(
-                                color: AppTheme.primaryBlue.withValues(alpha: 0.2),
+                                color: Theme.of(context).colorScheme.primary.withOpacity(0.2),
                                 width: 1,
                               ),
                             ),
@@ -293,7 +293,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                           fontWeight: FontWeight.w500,
                                         ),
                                       ),
-                                      backgroundColor: AppTheme.pureWhite,
+                                      backgroundColor: Theme.of(context).cardTheme.color,
                                       side: BorderSide(
                                         color: AppTheme.primaryBlue.withValues(alpha: 0.3),
                                       ),
@@ -307,7 +307,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 Text(
                                   'Password: test123',
                                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                    color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                                     fontSize: 11,
                                   ),
                                   textAlign: TextAlign.center,
@@ -325,7 +325,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               Text(
                                 'Belum punya akun? ',
                                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                  color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                                 ),
                               ),
                               TextButton(
@@ -356,10 +356,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   Container(
                     padding: const EdgeInsets.all(AppTheme.spacingMd),
                     decoration: BoxDecoration(
-                      color: AppTheme.accentYellowOrange.withValues(alpha: 0.1),
+                      color: Theme.of(context).colorScheme.secondary.withOpacity(0.1),
                       borderRadius: BorderRadius.circular(AppTheme.radiusMd),
                       border: Border.all(
-                        color: AppTheme.accentYellowOrange.withValues(alpha: 0.3),
+                        color: Theme.of(context).colorScheme.secondary.withOpacity(0.3),
                       ),
                     ),
                     child: Column(
@@ -367,7 +367,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         Text(
                           'Info Demo',
                           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: AppTheme.navyDarkGray,
+                            color: Theme.of(context).colorScheme.onSurface,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -375,7 +375,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         Text(
                           'Gunakan akun demo untuk mencoba aplikasi',
                           style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: AppTheme.navyDarkGray.withValues(alpha: 0.8),
+                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
                           ),
                           textAlign: TextAlign.center,
                         ),

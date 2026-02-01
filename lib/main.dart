@@ -44,7 +44,7 @@ class MainApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
-      themeMode: ThemeMode.light,
+      themeMode: ThemeMode.system, // ✨ Follow system theme (Light/Dark)
       routerConfig: router,
       builder: (context, child) {
         return MediaQuery(

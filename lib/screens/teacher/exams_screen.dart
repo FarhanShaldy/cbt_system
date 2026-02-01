@@ -479,15 +479,15 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
   Color _getStatusColor(String status) {
     switch (status) {
       case 'Active':
-        return Colors.green;
+        return AppTheme.materialGreen;
       case 'Draft':
-        return Colors.grey;
+        return AppTheme.grey500;
       case 'Completed':
-        return Colors.blue;
+        return AppTheme.materialBlue;
       case 'Scheduled':
-        return Colors.orange;
+        return AppTheme.materialOrange;
       default:
-        return Colors.grey;
+        return AppTheme.grey500;
     }
   }
 
@@ -545,7 +545,7 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
             Icon(
               Icons.error_outline,
               size: 64,
-              color: Colors.red,
+              color: AppTheme.materialRed,
             ),
             const SizedBox(height: 16),
             Text(
@@ -987,7 +987,7 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.withValues(alpha: 0.1),
+            color: AppTheme.grey500.withValues(alpha: 0.1),
             spreadRadius: 1,
             blurRadius: 5,
             offset: const Offset(0, 2),
@@ -1013,14 +1013,14 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
                   : null,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: Colors.grey.shade300),
+                borderSide: BorderSide(color: AppTheme.grey300),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
                 borderSide: const BorderSide(color: AppTheme.primaryBlue),
               ),
               filled: true,
-              fillColor: Colors.grey.shade50,
+              fillColor: AppTheme.grey50,
             ),
           ),
           const SizedBox(height: 16),
@@ -1037,7 +1037,7 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
                     label: Text('Mata Pelajaran: $_selectedSubject'),
                     selected: true,
                     onSelected: (_) => _showSubjectFilterDialog(),
-                    backgroundColor: Colors.grey.shade100,
+                    backgroundColor: AppTheme.grey100,
                     selectedColor: AppTheme.primaryBlue.withValues(alpha: 0.2),
                     checkmarkColor: AppTheme.primaryBlue,
                   ),
@@ -1050,7 +1050,7 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
                     label: Text('Kelas: $_selectedClass'),
                     selected: true,
                     onSelected: (_) => _showClassFilterDialog(),
-                    backgroundColor: Colors.grey.shade100,
+                    backgroundColor: AppTheme.grey100,
                     selectedColor: AppTheme.primaryBlue.withValues(alpha: 0.2),
                     checkmarkColor: AppTheme.primaryBlue,
                   ),
@@ -1063,7 +1063,7 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
                     label: Text('Jenis Ujian: $_selectedExamType'),
                     selected: true,
                     onSelected: (_) => _showExamTypeFilterDialog(),
-                    backgroundColor: Colors.grey.shade100,
+                    backgroundColor: AppTheme.grey100,
                     selectedColor: AppTheme.primaryBlue.withValues(alpha: 0.2),
                     checkmarkColor: AppTheme.primaryBlue,
                   ),
@@ -1074,7 +1074,7 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
                   label: Text('Status: $_selectedStatus'),
                   selected: true,
                   onSelected: (_) => _showStatusFilterDialog(),
-                  backgroundColor: Colors.grey.shade100,
+                  backgroundColor: AppTheme.grey100,
                   selectedColor: AppTheme.primaryBlue.withValues(alpha: 0.2),
                   checkmarkColor: AppTheme.primaryBlue,
                 ),

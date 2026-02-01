@@ -186,8 +186,8 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
               value.isEmpty || value.toLowerCase() == 'null' ? 'NULL' : value,
               style: TextStyle(
                 color: value.isEmpty || value.toLowerCase() == 'null'
-                    ? Colors.grey
-                    : Colors.black87,
+                    ? AppTheme.grey500
+                    : AppTheme.black87,
                 fontStyle: value.isEmpty || value.toLowerCase() == 'null'
                     ? FontStyle.italic
                     : FontStyle.normal,
@@ -219,7 +219,7 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
                   radius: 30,
                   child: Icon(
                     _getRoleIcon(_userData!['role']),
-                    color: Colors.white,
+                    color: AppTheme.pureWhite,
                     size: 30,
                   ),
                 ),
@@ -277,7 +277,7 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
         label: const Text('Edit User'),
         style: ElevatedButton.styleFrom(
           backgroundColor: AppTheme.primaryBlue,
-          foregroundColor: Colors.white,
+          foregroundColor: AppTheme.pureWhite,
         ),
       ),
     );
@@ -299,7 +299,7 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
             label: const Text('Buat Profil Siswa'),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppTheme.materialGreen,
-              foregroundColor: Colors.white,
+              foregroundColor: AppTheme.pureWhite,
             ),
           ),
         );
@@ -332,7 +332,7 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
           label: const Text('Edit Profil Siswa'),
           style: ElevatedButton.styleFrom(
             backgroundColor: AppTheme.materialGreen,
-            foregroundColor: Colors.white,
+            foregroundColor: AppTheme.pureWhite,
           ),
         ) : null,
       );
@@ -378,7 +378,7 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
             '📚 Fitur penugasan kelas akan tersedia di versi mendatang',
             style: TextStyle(
               fontSize: 12,
-              color: Colors.grey,
+              color: AppTheme.grey500,
               fontStyle: FontStyle.italic,
             ),
           ),
@@ -442,7 +442,7 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
                     tooltip: 'Generate Ulang',
                     style: IconButton.styleFrom(
                       backgroundColor: AppTheme.primaryBlue,
-                      foregroundColor: Colors.white,
+                      foregroundColor: AppTheme.pureWhite,
                     ),
                   ),
                 ],
@@ -532,7 +532,7 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
       appBar: AppBar(
         title: const Text('Detail User'),
         backgroundColor: AppTheme.primaryBlue,
-        foregroundColor: Colors.white,
+        foregroundColor: AppTheme.pureWhite,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => context.go('/admin/users'),
@@ -561,8 +561,8 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
                     icon: const Icon(Icons.delete),
                     label: const Text('Hapus User'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.red,
-                      foregroundColor: Colors.white,
+                      backgroundColor: AppTheme.materialRed,
+                      foregroundColor: AppTheme.pureWhite,
                       minimumSize: const Size(double.infinity, 48), // Full width button
                     ),
                   ),
@@ -577,7 +577,7 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
       appBar: AppBar(
         title: const Text('Detail User'),
         backgroundColor: AppTheme.primaryBlue,
-        foregroundColor: Colors.white,
+        foregroundColor: AppTheme.pureWhite,
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -594,8 +594,8 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
                     icon: const Icon(Icons.delete),
                     label: const Text('Hapus User'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.red,
-                      foregroundColor: Colors.white,
+                      backgroundColor: AppTheme.materialRed,
+                      foregroundColor: AppTheme.pureWhite,
                       minimumSize: const Size(double.infinity, 48), // Full width button
                     ),
                   ),
@@ -702,7 +702,7 @@ Future<void> _showEditUserDialog() async {
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(
                   '⚠️ Peringatan: ${_userData?['role'] == 'Teacher' ? 'Data kelas yang diampu' : 'Profil siswa'} juga akan dihapus.',
-                  style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
+                  style: const TextStyle(color: AppTheme.materialRed, fontWeight: FontWeight.bold),
                 ),
               ),
           ],
@@ -715,8 +715,8 @@ Future<void> _showEditUserDialog() async {
           ElevatedButton(
             onPressed: () => Navigator.of(context).pop(true),
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
+              backgroundColor: AppTheme.materialRed,
+              foregroundColor: AppTheme.pureWhite,
             ),
             child: const Text('Hapus'),
           ),
@@ -864,7 +864,7 @@ class _EditUserDialogState extends ConsumerState<_EditUserDialog> {
               ),
               keyboardType: TextInputType.emailAddress,
               readOnly: true,
-              style: const TextStyle(color: Colors.grey),
+              style: const TextStyle(color: AppTheme.grey500),
             ),
             const SizedBox(height: 16),
             TextField(
@@ -906,7 +906,7 @@ class _EditUserDialogState extends ConsumerState<_EditUserDialog> {
           onPressed: _isLoading ? null : _submit,
           style: ElevatedButton.styleFrom(
             backgroundColor: AppTheme.primaryBlue,
-            foregroundColor: Colors.white,
+            foregroundColor: AppTheme.pureWhite,
           ),
           child: _isLoading
               ? const SizedBox(
@@ -914,7 +914,7 @@ class _EditUserDialogState extends ConsumerState<_EditUserDialog> {
                   height: 16,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: Colors.white,
+                    color: AppTheme.pureWhite,
                   ),
                 )
               : const Text('Simpan'),
@@ -1006,7 +1006,7 @@ class _EditStudentDialogState extends ConsumerState<_EditStudentDialog> {
               ),
               keyboardType: TextInputType.number,
               readOnly: true,
-              style: const TextStyle(color: Colors.grey),
+              style: const TextStyle(color: AppTheme.grey500),
             ),
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(
@@ -1044,7 +1044,7 @@ class _EditStudentDialogState extends ConsumerState<_EditStudentDialog> {
           onPressed: _isLoading ? null : _submit,
           style: ElevatedButton.styleFrom(
             backgroundColor: AppTheme.materialGreen,
-            foregroundColor: Colors.white,
+            foregroundColor: AppTheme.pureWhite,
           ),
           child: _isLoading
               ? const SizedBox(
@@ -1052,7 +1052,7 @@ class _EditStudentDialogState extends ConsumerState<_EditStudentDialog> {
                   height: 16,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: Colors.white,
+                    color: AppTheme.pureWhite,
                   ),
                 )
               : const Text('Simpan'),

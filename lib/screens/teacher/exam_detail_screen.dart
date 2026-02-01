@@ -145,15 +145,15 @@ class _TeacherExamDetailScreenState extends ConsumerState<TeacherExamDetailScree
   Color _getStatusColor(String status) {
     switch (status) {
       case 'Active':
-        return Colors.green;
+        return AppTheme.materialGreen;
       case 'Draft':
-        return Colors.grey;
+        return AppTheme.grey500;
       case 'Completed':
-        return Colors.blue;
+        return AppTheme.materialBlue;
       case 'Scheduled':
-        return Colors.orange;
+        return AppTheme.materialOrange;
       default:
-        return Colors.grey;
+        return AppTheme.grey500;
     }
   }
 
@@ -175,15 +175,15 @@ class _TeacherExamDetailScreenState extends ConsumerState<TeacherExamDetailScree
   Color _getSessionStatusColor(String status) {
     switch (status) {
       case 'in_progress':
-        return Colors.orange;
+        return AppTheme.materialOrange;
       case 'completed':
-        return Colors.green;
+        return AppTheme.materialGreen;
       case 'not_started':
-        return Colors.blue;
+        return AppTheme.materialBlue;
       case 'expired':
-        return Colors.red;
+        return AppTheme.materialRed;
       default:
-        return Colors.grey;
+        return AppTheme.grey500;
     }
   }
 
@@ -203,8 +203,8 @@ class _TeacherExamDetailScreenState extends ConsumerState<TeacherExamDetailScree
           ElevatedButton(
             onPressed: () => Navigator.pop(context, true),
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
+              backgroundColor: AppTheme.materialRed,
+              foregroundColor: AppTheme.pureWhite,
             ),
             child: const Text('Hapus'),
           ),
@@ -268,7 +268,7 @@ class _TeacherExamDetailScreenState extends ConsumerState<TeacherExamDetailScree
                 value: 'delete',
                 child: Row(
                   children: [
-                    Icon(Icons.delete, color: Colors.red),
+                    Icon(Icons.delete, color: AppTheme.materialRed),
                     SizedBox(width: 8),
                     Text('Hapus Ujian'),
                   ],
@@ -297,7 +297,7 @@ class _TeacherExamDetailScreenState extends ConsumerState<TeacherExamDetailScree
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.error_outline, size: 64, color: Colors.red),
+            const Icon(Icons.error_outline, size: 64, color: AppTheme.materialRed),
             const SizedBox(height: 16),
             Text('Terjadi Kesalahan', style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 8),
@@ -574,14 +574,14 @@ class _TeacherExamDetailScreenState extends ConsumerState<TeacherExamDetailScree
                     Icon(
                       isCorrect ? Icons.check_circle : Icons.radio_button_unchecked,
                       size: 16,
-                      color: isCorrect ? Colors.green : Colors.grey,
+                      color: isCorrect ? AppTheme.materialGreen : AppTheme.grey500,
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         option['option_text'] ?? 'Tanpa opsi',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: isCorrect ? Colors.green : null,
+                          color: isCorrect ? AppTheme.materialGreen : null,
                           fontWeight: isCorrect ? FontWeight.w500 : null,
                         ),
                       ),
@@ -694,7 +694,7 @@ class _TeacherExamDetailScreenState extends ConsumerState<TeacherExamDetailScree
                   'Skor: $score',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: score >= 70 ? Colors.green : Colors.orange,
+                    color: score >= 70 ? AppTheme.materialGreen : AppTheme.materialOrange,
                   ),
                 ),
               ),

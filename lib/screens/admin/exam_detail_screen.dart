@@ -182,17 +182,17 @@ class _AdminExamDetailScreenState extends ConsumerState<AdminExamDetailScreen> {
   Color _getStatusColor(String status) {
     switch (status) {
       case 'Active':
-        return Colors.green;
+        return AppTheme.materialGreen;
       case 'Draft':
-        return Colors.grey;
+        return AppTheme.grey500;
       case 'Completed':
-        return Colors.blue;
+        return AppTheme.materialBlue;
       case 'Scheduled':
-        return Colors.orange;
+        return AppTheme.materialOrange;
       case 'Inactive':
-        return Colors.red;
+        return AppTheme.materialRed;
       default:
-        return Colors.grey;
+        return AppTheme.grey500;
     }
   }
 
@@ -317,7 +317,7 @@ class _AdminExamDetailScreenState extends ConsumerState<AdminExamDetailScreen> {
             const Icon(
               Icons.error_outline,
               size: 64,
-              color: Colors.red,
+              color: AppTheme.materialRed,
             ),
             const SizedBox(height: 16),
             Text(
@@ -497,7 +497,7 @@ class _AdminExamDetailScreenState extends ConsumerState<AdminExamDetailScreen> {
                     'Rata-rata Persentase',
                     '${(_examStats?['averagePercentage'] ?? 0).toStringAsFixed(1)}%',
                     Icons.assessment,
-                    Colors.purple,
+                    AppTheme.materialPurple,
                   ),
                 ),
               ],
@@ -558,19 +558,19 @@ class _AdminExamDetailScreenState extends ConsumerState<AdminExamDetailScreen> {
                                   decoration: BoxDecoration(
                                     color: isCorrect
                                         ? AppTheme.materialGreen.withValues(alpha: 0.1)
-                                        : Colors.grey.withValues(alpha: 0.05),
+                                        : AppTheme.grey500.withValues(alpha: 0.05),
                                     borderRadius: BorderRadius.circular(8),
                                     border: Border.all(
                                       color: isCorrect
                                           ? AppTheme.materialGreen.withValues(alpha: 0.3)
-                                          : Colors.grey.withValues(alpha: 0.2),
+                                          : AppTheme.grey500.withValues(alpha: 0.2),
                                     ),
                                   ),
                                   child: Row(
                                     children: [
                                       Icon(
                                         isCorrect ? Icons.check_circle : Icons.radio_button_unchecked,
-                                        color: isCorrect ? AppTheme.materialGreen : Colors.grey,
+                                        color: isCorrect ? AppTheme.materialGreen : AppTheme.grey500,
                                         size: 20,
                                       ),
                                       const SizedBox(width: AppTheme.spacingSm),
@@ -619,22 +619,22 @@ class _AdminExamDetailScreenState extends ConsumerState<AdminExamDetailScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(AppTheme.spacingLg),
                 decoration: BoxDecoration(
-                  color: Colors.grey.withValues(alpha: 0.1),
+                  color: AppTheme.grey500.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-                  border: Border.all(color: Colors.grey.withValues(alpha: 0.3)),
+                  border: Border.all(color: AppTheme.grey500.withValues(alpha: 0.3)),
                 ),
                 child: Column(
                   children: [
                     Icon(
                       Icons.person_off_outlined,
                       size: 48,
-                      color: Colors.grey.withValues(alpha: 0.5),
+                      color: AppTheme.grey500.withValues(alpha: 0.5),
                     ),
                     const SizedBox(height: AppTheme.spacingMd),
                     Text(
                       'Belum Ada Sesi Ujian',
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: Colors.grey,
+                        color: AppTheme.grey500,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -642,7 +642,7 @@ class _AdminExamDetailScreenState extends ConsumerState<AdminExamDetailScreen> {
                     Text(
                       'Siswa belum memulai ujian ini',
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Colors.grey.withValues(alpha: 0.7),
+                        color: AppTheme.grey500.withValues(alpha: 0.7),
                       ),
                     ),
                   ],
@@ -658,7 +658,7 @@ class _AdminExamDetailScreenState extends ConsumerState<AdminExamDetailScreen> {
                       ? AppTheme.materialGreen
                       : status == 'In Progress'
                           ? AppTheme.accentYellowOrange
-                          : Colors.grey;
+                          : AppTheme.grey500;
 
                   // Debug logging untuk memeriksa data
                   debugPrint('🕒 [DURATION_DEBUG] Session data: ${session.keys.toList()}');
@@ -717,7 +717,7 @@ class _AdminExamDetailScreenState extends ConsumerState<AdminExamDetailScreen> {
                                       style: const TextStyle(
                                         fontSize: 14,
                                         fontWeight: FontWeight.w600,
-                                        color: Colors.green,
+                                        color: AppTheme.materialGreen,
                                       ),
                                     ),
                                   ],
@@ -730,13 +730,13 @@ class _AdminExamDetailScreenState extends ConsumerState<AdminExamDetailScreen> {
                                     Icon(
                                       Icons.timer_outlined,
                                       size: 16,
-                                      color: Colors.blue,
+                                      color: AppTheme.materialBlue,
                                     ),
                                     const SizedBox(width: 4),
                                     Text(
                                       _calculateDuration(session['start_time'], session['end_time']),
                                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                        color: Colors.blue,
+                                        color: AppTheme.materialBlue,
                                         fontWeight: FontWeight.w600,
                                         fontSize: 14,
                                       ),

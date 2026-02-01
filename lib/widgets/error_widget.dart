@@ -22,7 +22,7 @@ class CustomErrorWidget extends StatelessWidget {
             Icon(
               Icons.error_outline,
               size: 64,
-              color: Colors.red.shade400,
+              color: AppTheme.materialRed,
             ),
             const SizedBox(height: 16),
             Text(
@@ -30,7 +30,7 @@ class CustomErrorWidget extends StatelessWidget {
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
-                color: Colors.red.shade600,
+                color: AppTheme.materialRed,
               ),
             ),
             const SizedBox(height: 8),
@@ -39,7 +39,7 @@ class CustomErrorWidget extends StatelessWidget {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 14,
-                color: Colors.grey.shade600,
+                color: AppTheme.grey500,
               ),
             ),
             if (onRetry != null) ...[
@@ -50,7 +50,7 @@ class CustomErrorWidget extends StatelessWidget {
                 label: const Text('Coba Lagi'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppTheme.primaryBlue,
-                  foregroundColor: Colors.white,
+                  foregroundColor: AppTheme.pureWhite,
                 ),
               ),
             ],

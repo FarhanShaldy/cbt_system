@@ -326,7 +326,7 @@ class _ClassManagementScreenState extends ConsumerState<ClassManagementScreen> {
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(
                   '⚠️ Peringatan: ${cls['student_count']} siswa terdaftar di kelas ini.',
-                  style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
+                  style: const TextStyle(color: AppTheme.materialRed, fontWeight: FontWeight.bold),
                 ),
               ),
           ],
@@ -339,8 +339,8 @@ class _ClassManagementScreenState extends ConsumerState<ClassManagementScreen> {
           ElevatedButton(
             onPressed: () => Navigator.of(context).pop(true),
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
+              backgroundColor: AppTheme.materialRed,
+              foregroundColor: AppTheme.pureWhite,
             ),
             child: const Text('Hapus'),
           ),
@@ -397,7 +397,7 @@ class _ClassManagementScreenState extends ConsumerState<ClassManagementScreen> {
                   child: Text(
                     gradeLevel,
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: AppTheme.pureWhite,
                       fontWeight: FontWeight.bold,
                       fontSize: 16,
                     ),
@@ -487,7 +487,7 @@ class _ClassManagementScreenState extends ConsumerState<ClassManagementScreen> {
                   icon: const Icon(Icons.delete, size: 16),
                   label: const Text('Hapus'),
                   style: TextButton.styleFrom(
-                    foregroundColor: Colors.red,
+                    foregroundColor: AppTheme.materialRed,
                   ),
                 ),
               ],
@@ -516,7 +516,7 @@ class _ClassManagementScreenState extends ConsumerState<ClassManagementScreen> {
       appBar: AppBar(
         title: const Text('Manajemen Kelas'),
         backgroundColor: AppTheme.primaryBlue,
-        foregroundColor: Colors.white,
+        foregroundColor: AppTheme.pureWhite,
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
@@ -530,7 +530,7 @@ class _ClassManagementScreenState extends ConsumerState<ClassManagementScreen> {
           // Search Section
           Container(
             padding: const EdgeInsets.all(AppTheme.spacingMd),
-            color: Colors.grey[50],
+            color: AppTheme.grey50,
             child: TextField(
               controller: _searchController,
               decoration: InputDecoration(
@@ -540,7 +540,7 @@ class _ClassManagementScreenState extends ConsumerState<ClassManagementScreen> {
                   borderRadius: BorderRadius.circular(AppTheme.radiusMd),
                 ),
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: AppTheme.pureWhite,
               ),
             ),
           ),
@@ -591,7 +591,7 @@ class _ClassManagementScreenState extends ConsumerState<ClassManagementScreen> {
       floatingActionButton: FloatingActionButton(
         onPressed: _showAddClassDialog,
         backgroundColor: AppTheme.materialGreen,
-        child: const Icon(Icons.add, color: Colors.white),
+        child: const Icon(Icons.add, color: AppTheme.pureWhite),
       ),
       bottomNavigationBar: AdminBottomNavigation(currentIndex: 2),
     );
@@ -601,14 +601,14 @@ class _ClassManagementScreenState extends ConsumerState<ClassManagementScreen> {
       appBar: AppBar(
         title: const Text('Manajemen Kelas'),
         backgroundColor: AppTheme.primaryBlue,
-        foregroundColor: Colors.white,
+        foregroundColor: AppTheme.pureWhite,
       ),
       body: Column(
         children: [
           // Search Section
           Container(
             padding: const EdgeInsets.all(AppTheme.spacingMd),
-            color: Colors.grey[50],
+            color: AppTheme.grey50,
             child: TextField(
               controller: _searchController,
               decoration: InputDecoration(
@@ -618,7 +618,7 @@ class _ClassManagementScreenState extends ConsumerState<ClassManagementScreen> {
                   borderRadius: BorderRadius.circular(AppTheme.radiusMd),
                 ),
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: AppTheme.pureWhite,
               ),
             ),
           ),
@@ -669,7 +669,7 @@ class _ClassManagementScreenState extends ConsumerState<ClassManagementScreen> {
       floatingActionButton: FloatingActionButton(
         onPressed: _showAddClassDialog,
         backgroundColor: AppTheme.materialGreen,
-        child: const Icon(Icons.add, color: Colors.white),
+        child: const Icon(Icons.add, color: AppTheme.pureWhite),
       ),
     );
 

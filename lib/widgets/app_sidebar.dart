@@ -183,7 +183,7 @@ class AppSidebar extends ConsumerWidget {
             child: Material(
               color: currentRoute.endsWith('/profile')
                   ? AppTheme.primaryBlue.withValues(alpha: 0.2)
-                  : Colors.transparent,
+                  : AppTheme.transparent,
               borderRadius: BorderRadius.circular(AppTheme.radiusMd),
               child: Container(
                 padding: const EdgeInsets.symmetric(
@@ -366,7 +366,7 @@ class _SidebarMenuItemWidget extends StatelessWidget {
       child: Material(
         color: isActive
             ? AppTheme.primaryBlue.withValues(alpha: 0.2)
-            : Colors.transparent,
+            : AppTheme.transparent,
         borderRadius: BorderRadius.circular(AppTheme.radiusMd),
         child: InkWell(
           onTap: () => context.go(item.route),
