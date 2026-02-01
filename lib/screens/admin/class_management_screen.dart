@@ -326,7 +326,7 @@ class _ClassManagementScreenState extends ConsumerState<ClassManagementScreen> {
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(
                   '⚠️ Peringatan: ${cls['student_count']} siswa terdaftar di kelas ini.',
-                  style: const TextStyle(color: AppTheme.materialRed, fontWeight: FontWeight.bold),
+                  style: TextStyle(color: Theme.of(context).colorScheme.error, fontWeight: FontWeight.bold),
                 ),
               ),
           ],
@@ -339,8 +339,8 @@ class _ClassManagementScreenState extends ConsumerState<ClassManagementScreen> {
           ElevatedButton(
             onPressed: () => Navigator.of(context).pop(true),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.materialRed,
-              foregroundColor: AppTheme.pureWhite,
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
             ),
             child: const Text('Hapus'),
           ),
@@ -385,6 +385,7 @@ class _ClassManagementScreenState extends ConsumerState<ClassManagementScreen> {
       borderRadius: BorderRadius.circular(12),
       child: Card(
         elevation: AppTheme.elevationSm,
+        color: Theme.of(context).colorScheme.surfaceContainer,
         child: Padding(
         padding: const EdgeInsets.all(AppTheme.spacingMd),
         child: Column(
@@ -418,7 +419,7 @@ class _ClassManagementScreenState extends ConsumerState<ClassManagementScreen> {
                         Text(
                           cls['description'].toString(),
                           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
@@ -449,7 +450,7 @@ class _ClassManagementScreenState extends ConsumerState<ClassManagementScreen> {
                 Icon(
                   Icons.grade,
                   size: 16,
-                  color: AppTheme.navyDarkGray,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
                 const SizedBox(width: 4),
                 Text(
@@ -478,7 +479,7 @@ class _ClassManagementScreenState extends ConsumerState<ClassManagementScreen> {
                   icon: const Icon(Icons.edit, size: 16),
                   label: const Text('Edit'),
                   style: TextButton.styleFrom(
-                    foregroundColor: AppTheme.primaryBlue,
+                    foregroundColor: Theme.of(context).colorScheme.primary,
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -487,7 +488,7 @@ class _ClassManagementScreenState extends ConsumerState<ClassManagementScreen> {
                   icon: const Icon(Icons.delete, size: 16),
                   label: const Text('Hapus'),
                   style: TextButton.styleFrom(
-                    foregroundColor: AppTheme.materialRed,
+                    foregroundColor: Theme.of(context).colorScheme.error,
                   ),
                 ),
               ],
@@ -530,17 +531,29 @@ class _ClassManagementScreenState extends ConsumerState<ClassManagementScreen> {
           // Search Section
           Container(
             padding: const EdgeInsets.all(AppTheme.spacingMd),
-            color: AppTheme.grey50,
+            decoration: BoxDecoration(
+              color: Theme.of(context).cardTheme.color,
+              boxShadow: [
+                BoxShadow(
+                  color: AppTheme.grey500.withValues(alpha: 0.1),
+                  spreadRadius: 1,
+                  blurRadius: 5,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
             child: TextField(
               controller: _searchController,
               decoration: InputDecoration(
                 hintText: 'Cari kelas berdasarkan nama, deskripsi, atau tingkat...',
-                prefixIcon: const Icon(Icons.search),
+                hintStyle: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                prefixIcon: Icon(Icons.search, color: Theme.of(context).colorScheme.primary),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                  borderSide: BorderSide(color: Theme.of(context).colorScheme.outline),
                 ),
                 filled: true,
-                fillColor: AppTheme.pureWhite,
+                fillColor: Theme.of(context).colorScheme.surface,
               ),
             ),
           ),
@@ -556,7 +569,7 @@ class _ClassManagementScreenState extends ConsumerState<ClassManagementScreen> {
                             Icon(
                               Icons.class_outlined,
                               size: 64,
-                              color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+                              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
                             ),
                             const SizedBox(height: 16),
                             Text(
@@ -564,7 +577,7 @@ class _ClassManagementScreenState extends ConsumerState<ClassManagementScreen> {
                                   ? 'Tidak ada data kelas'
                                   : 'Tidak ada kelas yang cocok dengan pencarian',
                               style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                                color: Theme.of(context).colorScheme.onSurfaceVariant,
                               ),
                             ),
                             if (_allClasses.isEmpty)
@@ -608,17 +621,19 @@ class _ClassManagementScreenState extends ConsumerState<ClassManagementScreen> {
           // Search Section
           Container(
             padding: const EdgeInsets.all(AppTheme.spacingMd),
-            color: AppTheme.grey50,
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
             child: TextField(
               controller: _searchController,
               decoration: InputDecoration(
                 hintText: 'Cari kelas berdasarkan nama, deskripsi, atau tingkat...',
-                prefixIcon: const Icon(Icons.search),
+                hintStyle: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                prefixIcon: Icon(Icons.search, color: Theme.of(context).colorScheme.primary),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                  borderSide: BorderSide(color: Theme.of(context).colorScheme.outline),
                 ),
                 filled: true,
-                fillColor: AppTheme.pureWhite,
+                fillColor: Theme.of(context).colorScheme.surface,
               ),
             ),
           ),
@@ -634,7 +649,7 @@ class _ClassManagementScreenState extends ConsumerState<ClassManagementScreen> {
                             Icon(
                               Icons.class_outlined,
                               size: 64,
-                              color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+                              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
                             ),
                             const SizedBox(height: 16),
                             Text(
@@ -642,7 +657,7 @@ class _ClassManagementScreenState extends ConsumerState<ClassManagementScreen> {
                                   ? 'Tidak ada data kelas'
                                   : 'Tidak ada kelas yang cocok dengan pencarian',
                               style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                                color: Theme.of(context).colorScheme.onSurfaceVariant,
                               ),
                             ),
                             if (_allClasses.isEmpty)

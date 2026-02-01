@@ -453,7 +453,7 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
                             correctOption == index
                                 ? Icons.radio_button_checked
                                 : Icons.radio_button_unchecked,
-                            color: AppTheme.primaryBlue,
+                            color: Theme.of(context).colorScheme.primary,
                           ),
                           onPressed: () {
                             setState(() {
@@ -588,7 +588,7 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
                             correctOption == index
                                 ? Icons.radio_button_checked
                                 : Icons.radio_button_unchecked,
-                            color: AppTheme.primaryBlue,
+                            color: Theme.of(context).colorScheme.primary,
                           ),
                           onPressed: () {
                             setState(() {
@@ -978,25 +978,23 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(AppTheme.spacingLg),
                       decoration: BoxDecoration(
-                        color: AppTheme.lightGray,
+                        color: Theme.of(context).colorScheme.surfaceContainer,
                         borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-                        border: Border.all(color: AppTheme.grey500),
+                        border: Border.all(color: Theme.of(context).colorScheme.outline),
                       ),
                       child: Column(
                         children: [
                           Icon(
                             Icons.quiz_outlined,
                             size: 48,
-                            color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
                           ),
                           const SizedBox(height: AppTheme.spacingMd),
                           Text(
                             'Belum Ada Soal',
                             style: Theme.of(context).textTheme.bodyLarge
                                 ?.copyWith(
-                                  color: AppTheme.navyDarkGray.withValues(
-                                    alpha: 0.7,
-                                  ),
+                                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                                 ),
                           ),
                           const SizedBox(height: AppTheme.spacingSm),
@@ -1004,9 +1002,7 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
                             'Tambahkan soal untuk ujian ini',
                             style: Theme.of(context).textTheme.bodyMedium
                                 ?.copyWith(
-                                  color: AppTheme.navyDarkGray.withValues(
-                                    alpha: 0.5,
-                                  ),
+                                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                                 ),
                           ),
                           const SizedBox(height: AppTheme.spacingLg),
@@ -1027,6 +1023,7 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
                           margin: const EdgeInsets.only(
                             bottom: AppTheme.spacingMd,
                           ),
+                          color: Theme.of(context).colorScheme.surfaceContainer,
                           child: ListTile(
                             title: Text('Soal ${index + 1}'),
                             subtitle: Text(
@@ -1101,7 +1098,7 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
                         Text(
                           _getStatusDescription(),
                           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: AppTheme.navyDarkGray.withValues(alpha: 0.8),
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
                         ),
                       ],
@@ -1128,6 +1125,7 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
 
     return Card(
       elevation: AppTheme.elevationSm,
+      color: Theme.of(context).colorScheme.surfaceContainer,
       child: Padding(
         padding: EdgeInsets.all(isSmallScreen ? 12.0 : AppTheme.spacingLg),
         child: Column(
@@ -1136,7 +1134,7 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
             Text(
               title,
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                color: AppTheme.navyDarkGray,
+                color: Theme.of(context).colorScheme.onSurface,
                 fontWeight: FontWeight.w600,
                 fontSize: isSmallScreen ? 16 : 18,
               ),
@@ -1307,7 +1305,7 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
             onPressed: () => Navigator.pop(context, true),
             child: Text(
               'Kembali',
-              style: TextStyle(color: AppTheme.materialRed),
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
           ),
         ],

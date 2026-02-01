@@ -201,20 +201,20 @@ class _AdminExamDetailScreenState extends ConsumerState<AdminExamDetailScreen> {
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
-          Icon(icon, size: 20, color: AppTheme.navyDarkGray.withValues(alpha: 0.7)),
+          Icon(icon, size: 20, color: Theme.of(context).colorScheme.onSurfaceVariant),
           const SizedBox(width: 12),
           Text(
             '$label: ',
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w500,
-              color: AppTheme.navyDarkGray,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
           Expanded(
             child: Text(
               value,
               style: TextStyle(
-                color: AppTheme.primaryBlue,
+                color: Theme.of(context).colorScheme.primary,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -227,6 +227,7 @@ class _AdminExamDetailScreenState extends ConsumerState<AdminExamDetailScreen> {
   Widget _buildSection(String title, List<Widget> children) {
     return Card(
       elevation: AppTheme.elevationSm,
+      color: Theme.of(context).colorScheme.surfaceContainer,
       child: Padding(
         padding: const EdgeInsets.all(AppTheme.spacingLg),
         child: Column(
@@ -235,7 +236,7 @@ class _AdminExamDetailScreenState extends ConsumerState<AdminExamDetailScreen> {
             Text(
               title,
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                color: AppTheme.navyDarkGray,
+                color: Theme.of(context).colorScheme.onSurface,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -314,10 +315,10 @@ class _AdminExamDetailScreenState extends ConsumerState<AdminExamDetailScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
+            Icon(
               Icons.error_outline,
               size: 64,
-              color: AppTheme.materialRed,
+              color: Theme.of(context).colorScheme.error,
             ),
             const SizedBox(height: 16),
             Text(
@@ -354,6 +355,7 @@ class _AdminExamDetailScreenState extends ConsumerState<AdminExamDetailScreen> {
           // Header dengan status
           Card(
             elevation: AppTheme.elevationMd,
+            color: Theme.of(context).colorScheme.surfaceContainer,
             child: Padding(
               padding: const EdgeInsets.all(AppTheme.spacingLg),
               child: Column(
@@ -366,7 +368,7 @@ class _AdminExamDetailScreenState extends ConsumerState<AdminExamDetailScreen> {
                           _exam!['title'] ?? 'Tanpa Judul',
                           style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                             fontWeight: FontWeight.bold,
-                            color: AppTheme.navyDarkGray,
+                            color: Theme.of(context).colorScheme.onSurface,
                           ),
                         ),
                       ),
@@ -395,7 +397,7 @@ class _AdminExamDetailScreenState extends ConsumerState<AdminExamDetailScreen> {
                     Text(
                       _exam!['description'],
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: AppTheme.navyDarkGray.withValues(alpha: 0.8),
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                 ],
@@ -513,6 +515,7 @@ class _AdminExamDetailScreenState extends ConsumerState<AdminExamDetailScreen> {
               final question = entry.value;
               return Card(
                 margin: const EdgeInsets.only(bottom: AppTheme.spacingSm),
+                color: Theme.of(context).colorScheme.surfaceContainer,
                 child: ExpansionTile(
                   title: Text(
                     'Soal ${index + 1}',
@@ -619,22 +622,22 @@ class _AdminExamDetailScreenState extends ConsumerState<AdminExamDetailScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(AppTheme.spacingLg),
                 decoration: BoxDecoration(
-                  color: AppTheme.grey500.withValues(alpha: 0.1),
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-                  border: Border.all(color: AppTheme.grey500.withValues(alpha: 0.3)),
+                  border: Border.all(color: Theme.of(context).colorScheme.outline),
                 ),
                 child: Column(
                   children: [
                     Icon(
                       Icons.person_off_outlined,
                       size: 48,
-                      color: AppTheme.grey500.withValues(alpha: 0.5),
+                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
                     ),
                     const SizedBox(height: AppTheme.spacingMd),
                     Text(
                       'Belum Ada Sesi Ujian',
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: AppTheme.grey500,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -642,7 +645,7 @@ class _AdminExamDetailScreenState extends ConsumerState<AdminExamDetailScreen> {
                     Text(
                       'Siswa belum memulai ujian ini',
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: AppTheme.grey500.withValues(alpha: 0.7),
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -674,6 +677,7 @@ class _AdminExamDetailScreenState extends ConsumerState<AdminExamDetailScreen> {
 
                       return Card(
                         margin: const EdgeInsets.only(bottom: AppTheme.spacingSm),
+                        color: Theme.of(context).colorScheme.surfaceContainer,
                         child: ListTile(
                           leading: CircleAvatar(
                             backgroundColor: statusColor,
@@ -788,7 +792,7 @@ class _AdminExamDetailScreenState extends ConsumerState<AdminExamDetailScreen> {
           Text(
             title,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: AppTheme.navyDarkGray,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               fontWeight: FontWeight.w500,
             ),
             textAlign: TextAlign.center,

@@ -138,6 +138,7 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
   Widget _buildInfoCard(String title, List<Widget> children, {Widget? action}) {
     return Card(
       elevation: AppTheme.elevationSm,
+      color: Theme.of(context).colorScheme.surfaceContainer,
       child: Padding(
         padding: const EdgeInsets.all(AppTheme.spacingMd),
         child: Column(
@@ -150,7 +151,7 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
                   title,
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.primaryBlue,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
                 if (action != null) action,
@@ -174,9 +175,9 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
             width: 120,
             child: Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w600,
-                color: AppTheme.navyDarkGray,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ),
@@ -186,8 +187,8 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
               value.isEmpty || value.toLowerCase() == 'null' ? 'NULL' : value,
               style: TextStyle(
                 color: value.isEmpty || value.toLowerCase() == 'null'
-                    ? AppTheme.grey500
-                    : AppTheme.black87,
+                    ? Theme.of(context).colorScheme.onSurfaceVariant
+                    : Theme.of(context).colorScheme.onSurface,
                 fontStyle: value.isEmpty || value.toLowerCase() == 'null'
                     ? FontStyle.italic
                     : FontStyle.normal,
@@ -237,7 +238,7 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
                       Text(
                         _userData!['email'] ?? 'NULL',
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                       Container(
@@ -352,20 +353,20 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppTheme.primaryBlue.withValues(alpha: 0.1),
+                color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: AppTheme.primaryBlue.withValues(alpha: 0.3)),
+                border: Border.all(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.3)),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.info_outline, color: AppTheme.primaryBlue, size: 20),
+                  Icon(Icons.info_outline, color: Theme.of(context).colorScheme.primary, size: 20),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       info,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
-                        color: AppTheme.primaryBlue,
+                        color: Theme.of(context).colorScheme.primary,
                         fontStyle: FontStyle.italic,
                       ),
                     ),
@@ -374,11 +375,11 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
               ),
             ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             '📚 Fitur penugasan kelas akan tersedia di versi mendatang',
             style: TextStyle(
               fontSize: 12,
-              color: AppTheme.grey500,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               fontStyle: FontStyle.italic,
             ),
           ),
@@ -441,8 +442,8 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
                     icon: const Icon(Icons.refresh),
                     tooltip: 'Generate Ulang',
                     style: IconButton.styleFrom(
-                      backgroundColor: AppTheme.primaryBlue,
-                      foregroundColor: AppTheme.pureWhite,
+                      backgroundColor: Theme.of(context).colorScheme.primary,
+                      foregroundColor: Theme.of(context).colorScheme.onPrimary,
                     ),
                   ),
                 ],
@@ -561,8 +562,8 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
                     icon: const Icon(Icons.delete),
                     label: const Text('Hapus User'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.materialRed,
-                      foregroundColor: AppTheme.pureWhite,
+                      backgroundColor: Theme.of(context).colorScheme.error,
+                      foregroundColor: Theme.of(context).colorScheme.onError,
                       minimumSize: const Size(double.infinity, 48), // Full width button
                     ),
                   ),
@@ -594,8 +595,8 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
                     icon: const Icon(Icons.delete),
                     label: const Text('Hapus User'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.materialRed,
-                      foregroundColor: AppTheme.pureWhite,
+                      backgroundColor: Theme.of(context).colorScheme.error,
+                      foregroundColor: Theme.of(context).colorScheme.onError,
                       minimumSize: const Size(double.infinity, 48), // Full width button
                     ),
                   ),
@@ -702,7 +703,7 @@ Future<void> _showEditUserDialog() async {
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(
                   '⚠️ Peringatan: ${_userData?['role'] == 'Teacher' ? 'Data kelas yang diampu' : 'Profil siswa'} juga akan dihapus.',
-                  style: const TextStyle(color: AppTheme.materialRed, fontWeight: FontWeight.bold),
+                  style: TextStyle(color: Theme.of(context).colorScheme.error, fontWeight: FontWeight.bold),
                 ),
               ),
           ],
@@ -715,8 +716,8 @@ Future<void> _showEditUserDialog() async {
           ElevatedButton(
             onPressed: () => Navigator.of(context).pop(true),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.materialRed,
-              foregroundColor: AppTheme.pureWhite,
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
             ),
             child: const Text('Hapus'),
           ),
@@ -864,7 +865,7 @@ class _EditUserDialogState extends ConsumerState<_EditUserDialog> {
               ),
               keyboardType: TextInputType.emailAddress,
               readOnly: true,
-              style: const TextStyle(color: AppTheme.grey500),
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
             const SizedBox(height: 16),
             TextField(
@@ -905,16 +906,16 @@ class _EditUserDialogState extends ConsumerState<_EditUserDialog> {
         ElevatedButton(
           onPressed: _isLoading ? null : _submit,
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppTheme.primaryBlue,
-            foregroundColor: AppTheme.pureWhite,
+            backgroundColor: Theme.of(context).colorScheme.primary,
+            foregroundColor: Theme.of(context).colorScheme.onPrimary,
           ),
           child: _isLoading
-              ? const SizedBox(
+              ? SizedBox(
                   width: 16,
                   height: 16,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: AppTheme.pureWhite,
+                    color: Theme.of(context).colorScheme.onPrimary,
                   ),
                 )
               : const Text('Simpan'),
@@ -1006,7 +1007,7 @@ class _EditStudentDialogState extends ConsumerState<_EditStudentDialog> {
               ),
               keyboardType: TextInputType.number,
               readOnly: true,
-              style: const TextStyle(color: AppTheme.grey500),
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(
@@ -1047,12 +1048,12 @@ class _EditStudentDialogState extends ConsumerState<_EditStudentDialog> {
             foregroundColor: AppTheme.pureWhite,
           ),
           child: _isLoading
-              ? const SizedBox(
+              ? SizedBox(
                   width: 16,
                   height: 16,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: AppTheme.pureWhite,
+                    color: Theme.of(context).colorScheme.onPrimary,
                   ),
                 )
               : const Text('Simpan'),

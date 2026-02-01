@@ -38,8 +38,8 @@ class _AdminBottomNavigationState extends State<AdminBottomNavigation> {
     return BottomNavigationBar(
       currentIndex: _currentIndex,
       type: BottomNavigationBarType.fixed,
-      selectedItemColor: AppTheme.primaryBlue,
-      unselectedItemColor: AppTheme.grey500,
+      selectedItemColor: Theme.of(context).colorScheme.primary,
+      unselectedItemColor: Theme.of(context).colorScheme.onSurfaceVariant,
       onTap: (index) {
         if (index != _currentIndex) {
           setState(() {

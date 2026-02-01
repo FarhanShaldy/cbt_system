@@ -338,7 +338,7 @@ class _AdminExamEditScreenState extends ConsumerState<AdminExamEditScreen> {
                             correctOption == index
                                 ? Icons.radio_button_checked
                                 : Icons.radio_button_unchecked,
-                            color: AppTheme.primaryBlue,
+                            color: Theme.of(context).colorScheme.primary,
                           ),
                           onPressed: () {
                             setState(() {
@@ -460,7 +460,7 @@ class _AdminExamEditScreenState extends ConsumerState<AdminExamEditScreen> {
                             correctOption == index
                                 ? Icons.radio_button_checked
                                 : Icons.radio_button_unchecked,
-                            color: AppTheme.primaryBlue,
+                            color: Theme.of(context).colorScheme.primary,
                           ),
                           onPressed: () {
                             setState(() {
@@ -642,7 +642,7 @@ class _AdminExamEditScreenState extends ConsumerState<AdminExamEditScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.error_outline, size: 64, color: AppTheme.materialRed),
+            Icon(Icons.error_outline, size: 64, color: Theme.of(context).colorScheme.error),
             const SizedBox(height: 16),
             Text('Terjadi Kesalahan', style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 8),
@@ -873,29 +873,29 @@ class _AdminExamEditScreenState extends ConsumerState<AdminExamEditScreen> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(AppTheme.spacingLg),
                   decoration: BoxDecoration(
-                    color: AppTheme.lightGray,
+                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-                    border: Border.all(color: AppTheme.grey500),
+                    border: Border.all(color: Theme.of(context).colorScheme.outline),
                   ),
                   child: Column(
                     children: [
                       Icon(
                         Icons.quiz_outlined,
                         size: 48,
-                        color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
                       ),
                       const SizedBox(height: AppTheme.spacingMd),
                       Text(
                         'Belum Ada Soal',
                         style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                       const SizedBox(height: AppTheme.spacingSm),
                       Text(
                         'Tambahkan soal untuk ujian ini',
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                       const SizedBox(height: AppTheme.spacingLg),
@@ -914,6 +914,7 @@ class _AdminExamEditScreenState extends ConsumerState<AdminExamEditScreen> {
                     final question = entry.value;
                     return Card(
                       margin: const EdgeInsets.only(bottom: AppTheme.spacingMd),
+                      color: Theme.of(context).colorScheme.surfaceContainer,
                       child: ListTile(
                         title: Text('Soal ${index + 1}'),
                         subtitle: Text(
@@ -988,7 +989,7 @@ class _AdminExamEditScreenState extends ConsumerState<AdminExamEditScreen> {
                     Text(
                       _getStatusDescription(),
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: AppTheme.navyDarkGray.withValues(alpha: 0.8),
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -1004,6 +1005,7 @@ class _AdminExamEditScreenState extends ConsumerState<AdminExamEditScreen> {
   Widget _buildSection(String title, List<Widget> children) {
     return Card(
       elevation: AppTheme.elevationSm,
+      color: Theme.of(context).colorScheme.surfaceContainer,
       child: Padding(
         padding: const EdgeInsets.all(AppTheme.spacingLg),
         child: Column(
@@ -1012,7 +1014,7 @@ class _AdminExamEditScreenState extends ConsumerState<AdminExamEditScreen> {
             Text(
               title,
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                color: AppTheme.navyDarkGray,
+                color: Theme.of(context).colorScheme.onSurface,
                 fontWeight: FontWeight.w600,
               ),
             ),

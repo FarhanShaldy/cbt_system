@@ -298,8 +298,8 @@ class _ExamMonitorScreenState extends ConsumerState<ExamMonitorScreen>
           ElevatedButton(
             onPressed: () => Navigator.pop(context, true),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.materialRed,
-              foregroundColor: AppTheme.pureWhite,
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
             ),
             child: const Text('Akhiri'),
           ),
@@ -405,9 +405,11 @@ class _ExamMonitorScreenState extends ConsumerState<ExamMonitorScreen>
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.error_outline, size: 64, color: AppTheme.materialRed),
+            Icon(Icons.error_outline, size: 64, color: Theme.of(context).colorScheme.error),
             const SizedBox(height: 16),
-            Text('Terjadi Kesalahan', style: Theme.of(context).textTheme.headlineSmall),
+            Text('Terjadi Kesalahan', style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+              color: Theme.of(context).colorScheme.error,
+            )),
             const SizedBox(height: 8),
             Text(_error!, textAlign: TextAlign.center),
             const SizedBox(height: 16),
@@ -452,7 +454,7 @@ class _ExamMonitorScreenState extends ConsumerState<ExamMonitorScreen>
 
     return Container(
       padding: const EdgeInsets.all(AppTheme.spacingLg),
-      color: AppTheme.primaryBlue.withValues(alpha: 0.05),
+      color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.05),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -472,7 +474,7 @@ class _ExamMonitorScreenState extends ConsumerState<ExamMonitorScreen>
                     Text(
                       '${_exam!['subjects']?['name'] ?? 'N/A'} - ${_exam!['classes']?['name'] ?? 'N/A'}',
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: AppTheme.navyDarkGray.withValues(alpha: 0.8),
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -509,30 +511,30 @@ class _ExamMonitorScreenState extends ConsumerState<ExamMonitorScreen>
     );
   }
 
-  Widget _buildStatCard(String label, String value, IconData icon, [Color color = AppTheme.primaryBlue]) {
+  Widget _buildStatCard(String label, String value, IconData icon, [Color? color]) {
     return Expanded(
       child: Container(
         padding: const EdgeInsets.all(AppTheme.spacingMd),
         decoration: BoxDecoration(
-          color: AppTheme.pureWhite,
+          color: Theme.of(context).colorScheme.surfaceContainer,
           borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-          border: Border.all(color: color.withValues(alpha: 0.2)),
+          border: Border.all(color: (color ?? Theme.of(context).colorScheme.primary).withValues(alpha: 0.2)),
         ),
         child: Column(
           children: [
-            Icon(icon, color: color, size: 24),
+            Icon(icon, color: color ?? Theme.of(context).colorScheme.primary, size: 24),
             const SizedBox(height: 4),
             Text(
               value,
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                 fontWeight: FontWeight.w600,
-                color: color,
+                color: color ?? Theme.of(context).colorScheme.primary,
               ),
             ),
             Text(
               label,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
               textAlign: TextAlign.center,
             ),
@@ -599,13 +601,13 @@ class _ExamMonitorScreenState extends ConsumerState<ExamMonitorScreen>
           Icon(
             Icons.hourglass_empty,
             size: 64,
-            color: AppTheme.navyDarkGray.withValues(alpha: 0.3),
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
           ),
           const SizedBox(height: 16),
           Text(
             message,
             style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-              color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
             textAlign: TextAlign.center,
           ),
@@ -663,6 +665,7 @@ class _ExamMonitorScreenState extends ConsumerState<ExamMonitorScreen>
     return Card(
       margin: const EdgeInsets.only(bottom: AppTheme.spacingMd),
       elevation: AppTheme.elevationSm,
+      color: Theme.of(context).colorScheme.surfaceContainer,
       child: Padding(
         padding: const EdgeInsets.all(AppTheme.spacingLg),
         child: Column(
@@ -691,7 +694,7 @@ class _ExamMonitorScreenState extends ConsumerState<ExamMonitorScreen>
                       Text(
                         session['users']?['email'] ?? '',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -797,10 +800,11 @@ class _ExamMonitorScreenState extends ConsumerState<ExamMonitorScreen>
     return Card(
       margin: const EdgeInsets.only(bottom: AppTheme.spacingMd),
       elevation: AppTheme.elevationSm,
+      color: Theme.of(context).colorScheme.surfaceContainer,
       child: ListTile(
         leading: CircleAvatar(
           backgroundColor: AppTheme.materialGreen.withValues(alpha: 0.1),
-          child: const Icon(
+          child: Icon(
             Icons.check_circle,
             color: AppTheme.materialGreen,
           ),
@@ -829,12 +833,12 @@ class _ExamMonitorScreenState extends ConsumerState<ExamMonitorScreen>
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 )
-              : const Text(
+              : Text(
                   'Belum',
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
-                    color: AppTheme.grey500,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -847,7 +851,7 @@ class _ExamMonitorScreenState extends ConsumerState<ExamMonitorScreen>
   Widget _buildSessionInfo(IconData icon, String label, String value) {
     return Column(
       children: [
-        Icon(icon, size: 20, color: AppTheme.primaryBlue),
+        Icon(icon, size: 20, color: Theme.of(context).colorScheme.primary),
         const SizedBox(height: 4),
         Text(
           value,
@@ -858,7 +862,7 @@ class _ExamMonitorScreenState extends ConsumerState<ExamMonitorScreen>
         Text(
           label,
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
       ],

@@ -359,8 +359,8 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
           ElevatedButton(
             onPressed: () => Navigator.of(context).pop(true),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.materialRed,
-              foregroundColor: AppTheme.pureWhite,
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
             ),
             child: const Text('Hapus'),
           ),
@@ -404,6 +404,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
       borderRadius: BorderRadius.circular(AppTheme.radiusMd),
       child: Card(
         elevation: AppTheme.elevationSm,
+        color: Theme.of(context).colorScheme.surfaceContainer,
         child: Padding(
           padding: const EdgeInsets.all(AppTheme.spacingMd),
           child: Column(
@@ -433,7 +434,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                         Text(
                           user['email']?.toString() ?? 'No email',
                           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
                         ),
                       ],
@@ -466,7 +467,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
               if (user['phone']?.toString().isNotEmpty == true)
                 Row(
                   children: [
-                    const Icon(Icons.phone, size: 16, color: AppTheme.navyDarkGray),
+                    Icon(Icons.phone, size: 16, color: Theme.of(context).colorScheme.onSurfaceVariant),
                     const SizedBox(width: 4),
                     Text(
                       user['phone'].toString(),
@@ -477,7 +478,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
               const SizedBox(height: 8),
               Row(
                 children: [
-                  const Icon(Icons.calendar_today, size: 16, color: AppTheme.navyDarkGray),
+                  Icon(Icons.calendar_today, size: 16, color: Theme.of(context).colorScheme.onSurfaceVariant),
                   const SizedBox(width: 4),
                   Text(
                     'Dibuat: ${_formatDate(user['created_at'])}',
@@ -576,54 +577,72 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
           // Search and Filter Section
           Container(
             padding: const EdgeInsets.all(AppTheme.spacingMd),
-            color: AppTheme.grey50,
+            decoration: BoxDecoration(
+              color: Theme.of(context).cardTheme.color,
+              boxShadow: [
+                BoxShadow(
+                  color: AppTheme.grey500.withValues(alpha: 0.1),
+                  spreadRadius: 1,
+                  blurRadius: 5,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Search Bar
                 TextField(
                   controller: _searchController,
                   decoration: InputDecoration(
                     hintText: 'Cari user berdasarkan nama atau email...',
-                    prefixIcon: const Icon(Icons.search),
+                    hintStyle: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                    prefixIcon: Icon(Icons.search, color: Theme.of(context).colorScheme.primary),
+                    suffixIcon: _searchController.text.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.clear),
+                            onPressed: () {
+                              _searchController.clear();
+                            },
+                          )
+                        : null,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                      borderSide: BorderSide(color: AppTheme.grey300),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                      borderSide: const BorderSide(color: AppTheme.primaryBlue),
                     ),
                     filled: true,
-                    fillColor: AppTheme.pureWhite,
+                    fillColor: Theme.of(context).colorScheme.surfaceContainer,
                   ),
                 ),
                 const SizedBox(height: 16),
                 // Role Filter
-                Row(
-                  children: [
-                    const Text('Filter Role: ', style: TextStyle(fontWeight: FontWeight.bold)),
-                    Expanded(
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: ['All', 'Admin', 'Teacher', 'Student'].map((role) {
-                            final isSelected = _selectedRole == role;
-                            return Padding(
-                              padding: const EdgeInsets.only(right: 8),
-                              child: FilterChip(
-                                label: Text(role),
-                                selected: isSelected,
-                                onSelected: (selected) {
-                                  setState(() {
-                                    _selectedRole = role;
-                                    _filterUsers();
-                                  });
-                                },
-                                backgroundColor: AppTheme.pureWhite,
-                                selectedColor: AppTheme.primaryBlue.withValues(alpha: 0.2),
-                                checkmarkColor: AppTheme.primaryBlue,
-                              ),
-                            );
-                          }).toList(),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: ['All', 'Admin', 'Teacher', 'Student'].map((role) {
+                      final isSelected = _selectedRole == role;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: FilterChip(
+                          label: Text(role),
+                          selected: isSelected,
+                          onSelected: (selected) {
+                            setState(() {
+                              _selectedRole = role;
+                              _filterUsers();
+                            });
+                          },
+                          backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
+                          selectedColor: AppTheme.primaryBlue.withValues(alpha: 0.2),
+                          checkmarkColor: AppTheme.primaryBlue,
                         ),
-                      ),
-                    ),
-                  ],
+                      );
+                    }).toList(),
+                  ),
                 ),
               ],
             ),
@@ -638,7 +657,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                         Icon(
                           Icons.people_outline,
                           size: 64,
-                          color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
                         ),
                         const SizedBox(height: 16),
                         Text(
@@ -646,7 +665,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                               ? 'Tidak ada data user'
                               : 'Tidak ada user yang cocok dengan filter',
                           style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
                         ),
                         if (_allUsers.isEmpty)
@@ -690,54 +709,72 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
           // Search and Filter Section
           Container(
             padding: const EdgeInsets.all(AppTheme.spacingMd),
-            color: AppTheme.grey50,
+            decoration: BoxDecoration(
+              color: Theme.of(context).cardTheme.color,
+              boxShadow: [
+                BoxShadow(
+                  color: AppTheme.grey500.withValues(alpha: 0.1),
+                  spreadRadius: 1,
+                  blurRadius: 5,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Search Bar
                 TextField(
                   controller: _searchController,
                   decoration: InputDecoration(
                     hintText: 'Cari user berdasarkan nama atau email...',
-                    prefixIcon: const Icon(Icons.search),
+                    hintStyle: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                    prefixIcon: Icon(Icons.search, color: Theme.of(context).colorScheme.primary),
+                    suffixIcon: _searchController.text.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.clear),
+                            onPressed: () {
+                              _searchController.clear();
+                            },
+                          )
+                        : null,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                      borderSide: BorderSide(color: AppTheme.grey300),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                      borderSide: const BorderSide(color: AppTheme.primaryBlue),
                     ),
                     filled: true,
-                    fillColor: AppTheme.pureWhite,
+                    fillColor: Theme.of(context).colorScheme.surfaceContainer,
                   ),
                 ),
                 const SizedBox(height: 16),
                 // Role Filter
-                Row(
-                  children: [
-                    const Text('Filter Role: ', style: TextStyle(fontWeight: FontWeight.bold)),
-                    Expanded(
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: ['All', 'Admin', 'Teacher', 'Student'].map((role) {
-                            final isSelected = _selectedRole == role;
-                            return Padding(
-                              padding: const EdgeInsets.only(right: 8),
-                              child: FilterChip(
-                                label: Text(role),
-                                selected: isSelected,
-                                onSelected: (selected) {
-                                  setState(() {
-                                    _selectedRole = role;
-                                    _filterUsers();
-                                  });
-                                },
-                                backgroundColor: AppTheme.pureWhite,
-                                selectedColor: AppTheme.primaryBlue.withValues(alpha: 0.2),
-                                checkmarkColor: AppTheme.primaryBlue,
-                              ),
-                            );
-                          }).toList(),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: ['All', 'Admin', 'Teacher', 'Student'].map((role) {
+                      final isSelected = _selectedRole == role;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: FilterChip(
+                          label: Text(role),
+                          selected: isSelected,
+                          onSelected: (selected) {
+                            setState(() {
+                              _selectedRole = role;
+                              _filterUsers();
+                            });
+                          },
+                          backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
+                          selectedColor: AppTheme.primaryBlue.withValues(alpha: 0.2),
+                          checkmarkColor: AppTheme.primaryBlue,
                         ),
-                      ),
-                    ),
-                  ],
+                      );
+                    }).toList(),
+                  ),
                 ),
               ],
             ),
@@ -752,7 +789,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                         Icon(
                           Icons.people_outline,
                           size: 64,
-                          color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
                         ),
                         const SizedBox(height: 16),
                         Text(
@@ -760,7 +797,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                               ? 'Tidak ada data user'
                               : 'Tidak ada user yang cocok dengan filter',
                           style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
                         ),
                         if (_allUsers.isEmpty)

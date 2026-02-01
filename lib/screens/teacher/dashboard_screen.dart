@@ -92,9 +92,7 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
 
     if (_isLoading) {
       return const Center(
-        child: CircularProgressIndicator(
-          valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryBlue),
-        ),
+        child: CircularProgressIndicator(),
       );
     }
 
@@ -185,7 +183,7 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
         Text(
           'Statistik Overview',
           style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-            color: AppTheme.navyDarkGray,
+            color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.w600,
             fontSize: isSmallScreen ? 16 : 18,
           ),
@@ -250,6 +248,7 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
   Widget _buildStatCard(String title, String value, IconData icon, Color color, bool isSmallScreen) {
     return Card(
       elevation: AppTheme.elevationSm,
+      color: Theme.of(context).colorScheme.surfaceContainer,
       child: Padding(
         padding: EdgeInsets.all(isSmallScreen ? AppTheme.spacingSm : AppTheme.spacingMd),
         child: Column(
@@ -272,7 +271,7 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
             Text(
               title,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 fontSize: isSmallScreen ? 11 : 12,
               ),
               textAlign: TextAlign.center,
@@ -290,7 +289,7 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
         Text(
           'Aksi Cepat',
           style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-            color: AppTheme.navyDarkGray,
+            color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.w600,
             fontSize: isSmallScreen ? 16 : 18,
           ),
@@ -332,7 +331,7 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
         Text(
           'Aktivitas Terkini',
           style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-            color: AppTheme.navyDarkGray,
+            color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.w600,
             fontSize: isSmallScreen ? 16 : 18,
           ),
@@ -340,6 +339,7 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
         SizedBox(height: isSmallScreen ? 8.0 : AppTheme.spacingMd),
         Card(
           elevation: AppTheme.elevationSm,
+          color: Theme.of(context).colorScheme.surfaceContainer,
           child: _recentActivities.isEmpty
               ? Padding(
                   padding: EdgeInsets.all(isSmallScreen ? 16.0 : AppTheme.spacingLg),
@@ -348,13 +348,13 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
                       Icon(
                         Icons.history,
                         size: isSmallScreen ? 36 : 48,
-                        color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
                       ),
                       SizedBox(height: isSmallScreen ? 12.0 : AppTheme.spacingMd),
                       Text(
                         'Belum Ada Aktivitas',
                         style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                           fontSize: isSmallScreen ? 14 : 16,
                         ),
                       ),
@@ -362,7 +362,7 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
                       Text(
                         'Aktivitas siswa akan muncul di sini',
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                           fontSize: isSmallScreen ? 12 : 14,
                         ),
                       ),
@@ -414,13 +414,13 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
             Icon(
               Icons.error_outline,
               size: 64,
-              color: AppTheme.materialRed,
+              color: Theme.of(context).colorScheme.error,
             ),
             const SizedBox(height: AppTheme.spacingMd),
             Text(
               'Terjadi Kesalahan',
               style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                color: AppTheme.materialRed,
+                color: Theme.of(context).colorScheme.error,
               ),
             ),
             const SizedBox(height: AppTheme.spacingSm),
@@ -451,20 +451,20 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
             Icon(
               Icons.dashboard_outlined,
               size: 64,
-              color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
             ),
             const SizedBox(height: AppTheme.spacingMd),
             Text(
               'Belum Ada Data',
               style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: AppTheme.spacingSm),
             Text(
               'Mulai dengan membuat ujian pertama Anda',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: AppTheme.spacingLg),
@@ -489,6 +489,7 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
   ) {
     return Card(
       elevation: AppTheme.elevationSm,
+      color: Theme.of(context).colorScheme.surfaceContainer,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppTheme.radiusMd),
@@ -506,7 +507,7 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
               Text(
                 title,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: AppTheme.navyDarkGray,
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontWeight: FontWeight.w600,
                   fontSize: isSmallScreen ? 12 : 14,
                 ),
@@ -542,7 +543,7 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
         title,
         style: TextStyle(
           fontWeight: FontWeight.w500,
-          color: AppTheme.navyDarkGray,
+          color: Theme.of(context).colorScheme.onSurface,
           fontSize: isSmallScreen ? 12 : 14,
         ),
         maxLines: 2,
@@ -551,7 +552,7 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
       subtitle: Text(
         subtitle,
         style: TextStyle(
-          color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
           fontSize: isSmallScreen ? 10 : 12,
         ),
         maxLines: 2,

@@ -81,6 +81,7 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen> {
   Widget _buildInfoCard(String title, List<Widget> children, {Widget? action}) {
     return Card(
       elevation: AppTheme.elevationSm,
+      color: Theme.of(context).colorScheme.surfaceContainer,
       child: Padding(
         padding: const EdgeInsets.all(AppTheme.spacingMd),
         child: Column(
@@ -93,7 +94,7 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen> {
                   title,
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.primaryBlue,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
                 if (action != null) action,
@@ -117,9 +118,9 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen> {
             width: 120,
             child: Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w600,
-                color: AppTheme.navyDarkGray,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ),
@@ -129,8 +130,8 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen> {
               value.isEmpty || value.toLowerCase() == 'null' ? 'NULL' : value,
               style: TextStyle(
                 color: value.isEmpty || value.toLowerCase() == 'null'
-                    ? AppTheme.grey500
-                    : AppTheme.black87,
+                    ? Theme.of(context).colorScheme.onSurfaceVariant
+                    : Theme.of(context).colorScheme.onSurface,
                 fontStyle: value.isEmpty || value.toLowerCase() == 'null'
                     ? FontStyle.italic
                     : FontStyle.normal,
@@ -182,7 +183,7 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen> {
                     Text(
                       _classData!['description'].toString(),
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                 ],
@@ -206,8 +207,8 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen> {
         icon: const Icon(Icons.edit),
         label: const Text('Edit Kelas'),
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppTheme.primaryBlue,
-          foregroundColor: AppTheme.pureWhite,
+          backgroundColor: Theme.of(context).colorScheme.primary,
+          foregroundColor: Theme.of(context).colorScheme.onPrimary,
         ),
       ),
     );
@@ -225,6 +226,7 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen> {
               return Card(
                 elevation: 2,
                 margin: const EdgeInsets.only(bottom: 8),
+                color: Theme.of(context).colorScheme.surfaceContainer,
                 child: ListTile(
                   leading: CircleAvatar(
                     backgroundColor: AppTheme.primaryBlue,
@@ -376,7 +378,7 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen> {
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(
                   '⚠️ Peringatan: Kelas ini memiliki ${_students.length} siswa. Siswa harus dipindahkan terlebih dahulu.',
-                  style: const TextStyle(color: AppTheme.materialRed, fontWeight: FontWeight.bold),
+                  style: TextStyle(color: Theme.of(context).colorScheme.error, fontWeight: FontWeight.bold),
                 ),
               ),
           ],
@@ -389,8 +391,8 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen> {
           ElevatedButton(
             onPressed: () => Navigator.of(context).pop(true),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.materialRed,
-              foregroundColor: AppTheme.pureWhite,
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
             ),
             child: const Text('Hapus'),
           ),
@@ -474,8 +476,8 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen> {
                     icon: const Icon(Icons.delete),
                     label: const Text('Hapus Kelas'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.materialRed,
-                      foregroundColor: AppTheme.pureWhite,
+                      backgroundColor: Theme.of(context).colorScheme.error,
+                      foregroundColor: Theme.of(context).colorScheme.onError,
                       minimumSize: const Size(double.infinity, 48), // Full width button
                     ),
                   ),
@@ -507,8 +509,8 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen> {
                     icon: const Icon(Icons.delete),
                     label: const Text('Hapus Kelas'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.materialRed,
-                      foregroundColor: AppTheme.pureWhite,
+                      backgroundColor: Theme.of(context).colorScheme.error,
+                      foregroundColor: Theme.of(context).colorScheme.onError,
                       minimumSize: const Size(double.infinity, 48), // Full width button
                     ),
                   ),

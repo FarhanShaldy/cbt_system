@@ -194,7 +194,7 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
             Text(
               authProvider.displayName,
               style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                color: Theme.of(context).colorScheme.onError,
+                //color: Theme.of(context).colorScheme.onError,
                 fontWeight: FontWeight.bold,
               ),
             ),

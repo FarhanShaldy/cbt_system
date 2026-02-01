@@ -297,9 +297,11 @@ class _TeacherExamDetailScreenState extends ConsumerState<TeacherExamDetailScree
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.error_outline, size: 64, color: AppTheme.materialRed),
+            Icon(Icons.error_outline, size: 64, color: Theme.of(context).colorScheme.error),
             const SizedBox(height: 16),
-            Text('Terjadi Kesalahan', style: Theme.of(context).textTheme.headlineSmall),
+            Text('Terjadi Kesalahan', style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+              color: Theme.of(context).colorScheme.error,
+            )),
             const SizedBox(height: 8),
             Text(_error!, textAlign: TextAlign.center),
             const SizedBox(height: 16),
@@ -337,6 +339,7 @@ class _TeacherExamDetailScreenState extends ConsumerState<TeacherExamDetailScree
   Widget _buildExamInfo() {
     return Card(
       elevation: AppTheme.elevationSm,
+      color: Theme.of(context).colorScheme.surfaceContainer,
       child: Padding(
         padding: const EdgeInsets.all(AppTheme.spacingLg),
         child: Column(
@@ -376,7 +379,7 @@ class _TeacherExamDetailScreenState extends ConsumerState<TeacherExamDetailScree
               Text(
                 _exam!['description'],
                 style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: AppTheme.navyDarkGray.withValues(alpha: 0.8),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
             const SizedBox(height: AppTheme.spacingMd),
@@ -449,7 +452,7 @@ class _TeacherExamDetailScreenState extends ConsumerState<TeacherExamDetailScree
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
-          Icon(icon, size: 20, color: AppTheme.primaryBlue),
+          Icon(icon, size: 20, color: Theme.of(context).colorScheme.primary),
           const SizedBox(width: 12),
           SizedBox(
             width: 120,
@@ -464,7 +467,7 @@ class _TeacherExamDetailScreenState extends ConsumerState<TeacherExamDetailScree
             child: Text(
               value,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: AppTheme.navyDarkGray.withValues(alpha: 0.8),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ),
@@ -476,6 +479,7 @@ class _TeacherExamDetailScreenState extends ConsumerState<TeacherExamDetailScree
   Widget _buildQuestionsSection() {
     return Card(
       elevation: AppTheme.elevationSm,
+      color: Theme.of(context).colorScheme.surfaceContainer,
       child: Padding(
         padding: const EdgeInsets.all(AppTheme.spacingLg),
         child: Column(
@@ -483,7 +487,7 @@ class _TeacherExamDetailScreenState extends ConsumerState<TeacherExamDetailScree
           children: [
             Row(
               children: [
-                const Icon(Icons.help_outline, color: AppTheme.primaryBlue),
+                Icon(Icons.help_outline, color: Theme.of(context).colorScheme.primary),
                 const SizedBox(width: 8),
                 Text(
                   'Daftar Soal (${_questions.length})',
@@ -521,6 +525,7 @@ class _TeacherExamDetailScreenState extends ConsumerState<TeacherExamDetailScree
     final options = question['options'] as List? ?? [];
     return Card(
       margin: const EdgeInsets.only(bottom: AppTheme.spacingSm),
+      color: Theme.of(context).colorScheme.surfaceContainer,
       child: Padding(
         padding: const EdgeInsets.all(AppTheme.spacingMd),
         child: Column(
@@ -558,7 +563,7 @@ class _TeacherExamDetailScreenState extends ConsumerState<TeacherExamDetailScree
                 Text(
                   '${question['points'] ?? 1} poin',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppTheme.primaryBlue,
+                    color: Theme.of(context).colorScheme.primary,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -599,6 +604,7 @@ class _TeacherExamDetailScreenState extends ConsumerState<TeacherExamDetailScree
   Widget _buildSessionsSection() {
     return Card(
       elevation: AppTheme.elevationSm,
+      color: Theme.of(context).colorScheme.surfaceContainer,
       child: Padding(
         padding: const EdgeInsets.all(AppTheme.spacingLg),
         child: Column(
@@ -606,7 +612,7 @@ class _TeacherExamDetailScreenState extends ConsumerState<TeacherExamDetailScree
           children: [
             Row(
               children: [
-                const Icon(Icons.people_outline, color: AppTheme.primaryBlue),
+                Icon(Icons.people_outline, color: Theme.of(context).colorScheme.primary),
                 const SizedBox(width: 8),
                 Text(
                   'Sesi Ujian (${_examSessions.length})',
@@ -648,13 +654,14 @@ class _TeacherExamDetailScreenState extends ConsumerState<TeacherExamDetailScree
 
     return Card(
       margin: const EdgeInsets.only(bottom: AppTheme.spacingSm),
+      color: Theme.of(context).colorScheme.surfaceContainer,
       child: ListTile(
         leading: CircleAvatar(
-          backgroundColor: AppTheme.primaryBlue.withValues(alpha: 0.1),
+          backgroundColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
           child: Text(
             studentName.isNotEmpty ? studentName[0].toUpperCase() : 'S',
             style: TextStyle(
-              color: AppTheme.primaryBlue,
+              color: Theme.of(context).colorScheme.primary,
               fontWeight: FontWeight.w600,
             ),
           ),

@@ -545,12 +545,14 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
             Icon(
               Icons.error_outline,
               size: 64,
-              color: AppTheme.materialRed,
+              color: Theme.of(context).colorScheme.error,
             ),
             const SizedBox(height: 16),
             Text(
               'Terjadi Kesalahan',
-              style: Theme.of(context).textTheme.headlineSmall,
+              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                color: Theme.of(context).colorScheme.error,
+              ),
             ),
             const SizedBox(height: 8),
             Text(
@@ -583,13 +585,13 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
                   Icon(
                     _exams.isEmpty ? Icons.quiz_outlined : Icons.search_off,
                     size: 64,
-                    color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
                   ),
                   const SizedBox(height: 16),
                   Text(
                     _exams.isEmpty ? 'Belum Ada Ujian' : 'Tidak Ada Ujian Ditemukan',
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      color: AppTheme.navyDarkGray,
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -599,7 +601,7 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
                         ? 'Buat ujian pertama Anda untuk memulai'
                         : 'Coba ubah filter atau kata kunci pencarian',
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                   if (_exams.isEmpty) ...[
@@ -663,6 +665,7 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
     return Card(
       margin: EdgeInsets.only(bottom: isSmallScreen ? 8.0 : AppTheme.spacingMd),
       elevation: AppTheme.elevationSm,
+      color: Theme.of(context).colorScheme.surfaceContainer,
       child: InkWell(
         onTap: () {
           _navigateToDetails(exam);
@@ -714,7 +717,7 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
                   child: Text(
                     exam['description'],
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                       fontSize: isSmallScreen ? 12 : 14,
                     ),
                     maxLines: 2,
@@ -728,14 +731,14 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
                   Icon(
                     Icons.book_outlined,
                     size: isSmallScreen ? 14 : 16,
-                    color: AppTheme.navyDarkGray.withValues(alpha: 0.6),
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                   SizedBox(width: isSmallScreen ? 3 : 4),
                   Flexible(
                     child: Text(
                       subject,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppTheme.navyDarkGray.withValues(alpha: 0.8),
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                         fontSize: isSmallScreen ? 10 : 12,
                       ),
                       maxLines: 1,
@@ -746,14 +749,14 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
                   Icon(
                     Icons.people_outline,
                     size: isSmallScreen ? 14 : 16,
-                    color: AppTheme.navyDarkGray.withValues(alpha: 0.6),
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                   SizedBox(width: isSmallScreen ? 3 : 4),
                   Flexible(
                     child: Text(
                       '$className (Kelas $gradeLevel)',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppTheme.navyDarkGray.withValues(alpha: 0.8),
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                         fontSize: isSmallScreen ? 10 : 12,
                       ),
                       maxLines: 1,
@@ -775,14 +778,14 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
                             Icon(
                               Icons.category_outlined,
                               size: 14,
-                              color: AppTheme.navyDarkGray.withValues(alpha: 0.6),
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                             ),
                             const SizedBox(width: 4),
                             Flexible(
                               child: Text(
                                 examType,
                                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                  color: AppTheme.navyDarkGray.withValues(alpha: 0.8),
+                                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                                   fontSize: 10,
                                 ),
                                 maxLines: 1,
@@ -793,13 +796,13 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
                             Icon(
                               Icons.help_outline,
                               size: 14,
-                              color: AppTheme.navyDarkGray.withValues(alpha: 0.6),
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                             ),
                             const SizedBox(width: 4),
                             Text(
                               '$questionCount soal',
                               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                color: AppTheme.navyDarkGray.withValues(alpha: 0.8),
+                                color: Theme.of(context).colorScheme.onSurfaceVariant,
                                 fontSize: 10,
                               ),
                             ),
@@ -812,14 +815,14 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
                             Icon(
                               Icons.schedule_outlined,
                               size: 14,
-                              color: AppTheme.navyDarkGray.withValues(alpha: 0.6),
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                             ),
                             const SizedBox(width: 4),
                             Flexible(
                               child: Text(
                                 _formatDateTime(exam['start_time'], isSmallScreen),
                                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                  color: AppTheme.navyDarkGray.withValues(alpha: 0.8),
+                                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                                   fontSize: 10,
                                 ),
                                 maxLines: 1,
@@ -835,14 +838,14 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
                         Icon(
                           Icons.category_outlined,
                           size: 16,
-                          color: AppTheme.navyDarkGray.withValues(alpha: 0.6),
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                         const SizedBox(width: 4),
                         Flexible(
                           child: Text(
                             examType,
                             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: AppTheme.navyDarkGray.withValues(alpha: 0.8),
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                               fontSize: 12,
                             ),
                             maxLines: 1,
@@ -853,13 +856,13 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
                         Icon(
                           Icons.help_outline,
                           size: 16,
-                          color: AppTheme.navyDarkGray.withValues(alpha: 0.6),
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                         const SizedBox(width: 4),
                         Text(
                           '$questionCount soal',
                           style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: AppTheme.navyDarkGray.withValues(alpha: 0.8),
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                             fontSize: 12,
                           ),
                         ),
@@ -867,14 +870,14 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
                         Icon(
                           Icons.schedule_outlined,
                           size: 16,
-                          color: AppTheme.navyDarkGray.withValues(alpha: 0.6),
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                         const SizedBox(width: 4),
                         Flexible(
                           child: Text(
                             _formatDateTime(exam['start_time'], isSmallScreen),
                             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: AppTheme.navyDarkGray.withValues(alpha: 0.8),
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                               fontSize: 12,
                             ),
                             maxLines: 1,
@@ -980,11 +983,9 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
 
   Widget _buildSearchAndFilterSection() {
     return Container(
-      margin: const EdgeInsets.all(AppTheme.spacingMd),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppTheme.spacingMd),
       decoration: BoxDecoration(
-        color: AppTheme.pureWhite,
-        borderRadius: BorderRadius.circular(12),
+        color: Theme.of(context).cardTheme.color,
         boxShadow: [
           BoxShadow(
             color: AppTheme.grey500.withValues(alpha: 0.1),
@@ -1002,7 +1003,8 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
             controller: _searchController,
             decoration: InputDecoration(
               hintText: 'Cari ujian berdasarkan nama, mata pelajaran, kelas, atau jenis ujian...',
-              prefixIcon: const Icon(Icons.search, color: AppTheme.primaryBlue),
+              hintStyle: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+              prefixIcon: Icon(Icons.search, color: Theme.of(context).colorScheme.primary),
               suffixIcon: _searchController.text.isNotEmpty
                   ? IconButton(
                       icon: const Icon(Icons.clear),
@@ -1020,7 +1022,7 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
                 borderSide: const BorderSide(color: AppTheme.primaryBlue),
               ),
               filled: true,
-              fillColor: AppTheme.grey50,
+              fillColor: Theme.of(context).colorScheme.surfaceContainer,
             ),
           ),
           const SizedBox(height: 16),
@@ -1037,9 +1039,9 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
                     label: Text('Mata Pelajaran: $_selectedSubject'),
                     selected: true,
                     onSelected: (_) => _showSubjectFilterDialog(),
-                    backgroundColor: AppTheme.grey100,
-                    selectedColor: AppTheme.primaryBlue.withValues(alpha: 0.2),
-                    checkmarkColor: AppTheme.primaryBlue,
+                    backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
+                    selectedColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.2),
+                    checkmarkColor: Theme.of(context).colorScheme.primary,
                   ),
                 ),
 
@@ -1050,9 +1052,9 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
                     label: Text('Kelas: $_selectedClass'),
                     selected: true,
                     onSelected: (_) => _showClassFilterDialog(),
-                    backgroundColor: AppTheme.grey100,
-                    selectedColor: AppTheme.primaryBlue.withValues(alpha: 0.2),
-                    checkmarkColor: AppTheme.primaryBlue,
+                    backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
+                    selectedColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.2),
+                    checkmarkColor: Theme.of(context).colorScheme.primary,
                   ),
                 ),
 
@@ -1063,9 +1065,9 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
                     label: Text('Jenis Ujian: $_selectedExamType'),
                     selected: true,
                     onSelected: (_) => _showExamTypeFilterDialog(),
-                    backgroundColor: AppTheme.grey100,
-                    selectedColor: AppTheme.primaryBlue.withValues(alpha: 0.2),
-                    checkmarkColor: AppTheme.primaryBlue,
+                    backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
+                    selectedColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.2),
+                    checkmarkColor: Theme.of(context).colorScheme.primary,
                   ),
                 ),
 
@@ -1074,9 +1076,9 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
                   label: Text('Status: $_selectedStatus'),
                   selected: true,
                   onSelected: (_) => _showStatusFilterDialog(),
-                  backgroundColor: AppTheme.grey100,
-                  selectedColor: AppTheme.primaryBlue.withValues(alpha: 0.2),
-                  checkmarkColor: AppTheme.primaryBlue,
+                  backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
+                  selectedColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.2),
+                  checkmarkColor: Theme.of(context).colorScheme.primary,
                 ),
               ],
             ),

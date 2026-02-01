@@ -120,7 +120,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
         Text(
           'Statistik Sistem',
           style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-            color: AppTheme.navyDarkGray,
+            color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -143,7 +143,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
         Text(
           'Pengelolaan Sistem',
           style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-            color: AppTheme.navyDarkGray,
+            color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -196,7 +196,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
         Text(
           'Aktivitas Sistem Terkini',
           style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-            color: AppTheme.navyDarkGray,
+            color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -204,6 +204,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
 
         Card(
           elevation: AppTheme.elevationSm,
+          color: Theme.of(context).colorScheme.surfaceContainer,
           child: Padding(
             padding: const EdgeInsets.all(AppTheme.spacingLg),
             child: Column(
@@ -213,7 +214,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                   error: (error, stack) => Text(
                     'Tidak dapat memuat aktivitas terkini',
                     style: TextStyle(
-                      color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                      color: Theme.of(context).colorScheme.error,
                     ),
                   ),
                   data: (activities) {
@@ -221,7 +222,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                       return Text(
                         'Belum ada aktivitas terkini',
                         style: TextStyle(
-                          color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       );
                     }
@@ -288,6 +289,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
   Widget _buildStatCard(String title, String value, IconData icon, Color color) {
     return Card(
       elevation: AppTheme.elevationSm,
+      color: Theme.of(context).colorScheme.surfaceContainer,
       child: Padding(
         padding: const EdgeInsets.all(AppTheme.spacingMd),
         child: Column(
@@ -309,8 +311,8 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             const SizedBox(height: AppTheme.spacingSm),
             Text(
               title,
-              style: const TextStyle(
-                color: AppTheme.navyDarkGray,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 fontSize: 12,
               ),
               textAlign: TextAlign.center,
@@ -367,6 +369,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
   ) {
     return Card(
       elevation: AppTheme.elevationSm,
+      color: Theme.of(context).colorScheme.surfaceContainer,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppTheme.radiusMd),
@@ -384,7 +387,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               Text(
                 title,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: AppTheme.navyDarkGray,
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontWeight: FontWeight.w600,
                 ),
                 textAlign: TextAlign.center,
@@ -409,15 +412,15 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
       ),
       title: Text(
         title,
-        style: const TextStyle(
+        style: TextStyle(
           fontWeight: FontWeight.w500,
-          color: AppTheme.navyDarkGray,
+          color: Theme.of(context).colorScheme.onSurface,
         ),
       ),
       subtitle: Text(
         subtitle,
         style: TextStyle(
-          color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
       ),
     );

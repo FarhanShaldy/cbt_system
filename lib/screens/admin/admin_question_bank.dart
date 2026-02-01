@@ -248,7 +248,7 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
     if (_isLoading) {
       return const Center(
         child: CircularProgressIndicator(
-          valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryBlue),
+          valueColor: AlwaysStoppedAnimation<Color>(Colors.blue),
         ),
       );
     }
@@ -293,7 +293,8 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
             controller: _searchController,
             decoration: InputDecoration(
               hintText: 'Cari soal berdasarkan konten...',
-              prefixIcon: const Icon(Icons.search, color: AppTheme.primaryBlue),
+              hintStyle: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+              prefixIcon: Icon(Icons.search, color: Theme.of(context).colorScheme.primary),
               suffixIcon: _searchController.text.isNotEmpty
                   ? IconButton(
                       icon: const Icon(Icons.clear),
@@ -304,14 +305,14 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
                   : null,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: AppTheme.grey300),
+                borderSide: BorderSide(color: Theme.of(context).colorScheme.outline),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: AppTheme.primaryBlue),
+                borderSide: BorderSide(color: Theme.of(context).colorScheme.primary),
               ),
               filled: true,
-              fillColor: AppTheme.grey50,
+              fillColor: Theme.of(context).colorScheme.surface,
             ),
           ),
           const SizedBox(height: 16),
@@ -328,9 +329,9 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
                     label: Text('Mata Pelajaran: $_selectedSubject'),
                     selected: true,
                     onSelected: (_) => _showSubjectFilterDialog(),
-                    backgroundColor: AppTheme.grey100,
-                    selectedColor: AppTheme.primaryBlue.withValues(alpha: 0.2),
-                    checkmarkColor: AppTheme.primaryBlue,
+                    backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                    selectedColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.2),
+                    checkmarkColor: Theme.of(context).colorScheme.primary,
                   ),
                 ),
 
@@ -341,9 +342,9 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
                     label: Text('Jenis Ujian: $_selectedExamType'),
                     selected: true,
                     onSelected: (_) => _showExamTypeFilterDialog(),
-                    backgroundColor: AppTheme.grey100,
-                    selectedColor: AppTheme.primaryBlue.withValues(alpha: 0.2),
-                    checkmarkColor: AppTheme.primaryBlue,
+                    backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                    selectedColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.2),
+                    checkmarkColor: Theme.of(context).colorScheme.primary,
                   ),
                 ),
               ],
@@ -383,6 +384,7 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
     return Card(
       margin: const EdgeInsets.only(bottom: AppTheme.spacingMd),
       elevation: AppTheme.elevationSm,
+      color: Theme.of(context).colorScheme.surfaceContainer,
       child: Column(
         children: [
           // Exam Header Card (Always Visible)
@@ -392,7 +394,7 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
             child: Container(
               padding: const EdgeInsets.all(AppTheme.spacingLg),
               decoration: BoxDecoration(
-                color: AppTheme.grey50,
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
               ),
               child: Row(
@@ -401,12 +403,12 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppTheme.primaryBlue.withValues(alpha: 0.1),
+                      color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Icon(
                       Icons.quiz,
-                      color: AppTheme.primaryBlue,
+                      color: Theme.of(context).colorScheme.primary,
                       size: 24,
                     ),
                   ),
@@ -421,7 +423,7 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
                           examTitle,
                           style: Theme.of(context).textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w600,
-                            color: AppTheme.navyDarkGray,
+                            color: Theme.of(context).colorScheme.onSurface,
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -430,13 +432,13 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                               decoration: BoxDecoration(
-                                color: AppTheme.primaryBlue.withValues(alpha: 0.1),
+                                color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(
                                 subjectName,
                                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                  color: AppTheme.primaryBlue,
+                                  color: Theme.of(context).colorScheme.primary,
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
@@ -445,13 +447,13 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                               decoration: BoxDecoration(
-                                color: const Color.fromARGB(255, 150, 150, 150).withValues(alpha: 0.1),
+                                color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.1),
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(
                                 examTypeName,
                                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                  color: const Color.fromARGB(255, 0, 0, 0),
+                                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
@@ -462,7 +464,7 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
                         Text(
                           '${questions.length} soal',
                           style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: AppTheme.grey600,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
                         ),
                       ],
@@ -475,7 +477,7 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
                     duration: const Duration(milliseconds: 200),
                     child: Icon(
                       Icons.expand_more,
-                      color: AppTheme.grey600,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                       size: 24,
                     ),
                   ),
@@ -489,9 +491,9 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
             Container(
               padding: const EdgeInsets.all(AppTheme.spacingLg),
               decoration: BoxDecoration(
-                color: AppTheme.pureWhite,
+                color: Theme.of(context).colorScheme.surface,
                 border: Border(
-                  top: BorderSide(color: AppTheme.grey200, width: 1),
+                  top: BorderSide(color: Theme.of(context).colorScheme.outline, width: 1),
                 ),
               ),
               child: Column(
@@ -500,7 +502,7 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
                   // Divider
                   Container(
                     height: 1,
-                    color: AppTheme.grey200,
+                    color: Theme.of(context).colorScheme.outline,
                     margin: const EdgeInsets.only(bottom: AppTheme.spacingMd),
                   ),
 
@@ -524,9 +526,9 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
       margin: const EdgeInsets.only(bottom: AppTheme.spacingMd),
       padding: const EdgeInsets.all(AppTheme.spacingMd),
       decoration: BoxDecoration(
-        color: AppTheme.pureWhite,
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppTheme.grey200),
+        border: Border.all(color: Theme.of(context).colorScheme.outline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -537,13 +539,13 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
               Container(
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color: AppTheme.primaryBlue.withValues(alpha: 0.1),
+                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
                   '$questionNumber',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppTheme.primaryBlue,
+                    color: Theme.of(context).colorScheme.primary,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -554,7 +556,7 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
                   'Soal $questionNumber',
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: AppTheme.navyDarkGray,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ),
@@ -570,7 +572,8 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
                     tooltip: 'Edit Soal',
                   ),
                   IconButton(
-                    icon: const Icon(Icons.delete, size: 18, color: AppTheme.materialRed),
+                    icon: const Icon(Icons.delete, size: 18),
+                    color: Theme.of(context).colorScheme.error,
                     onPressed: () {
                       // TODO: Delete question
                     },
@@ -587,7 +590,7 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
           Text(
             question['question_text'] ?? 'No question text',
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: AppTheme.navyDarkGray,
+              color: Theme.of(context).colorScheme.onSurface,
               height: 1.5,
             ),
           ),
@@ -610,14 +613,14 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
                           size: 16,
                           color: option['is_correct'] == true
                               ? AppTheme.materialGreen
-                              : AppTheme.grey500,
+                              : Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             '${option['option_letter']}. ${option['option_text'] ?? ''}',
                             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: AppTheme.grey700,
+                              color: Theme.of(context).colorScheme.onSurface,
                             ),
                           ),
                         ),
@@ -636,6 +639,7 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
     return Card(
       margin: const EdgeInsets.only(bottom: AppTheme.spacingMd),
       elevation: AppTheme.elevationSm,
+      color: Theme.of(context).colorScheme.surfaceContainer,
       child: Padding(
         padding: const EdgeInsets.all(AppTheme.spacingLg),
         child: Column(
@@ -648,7 +652,7 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
                   child: Text(
                     'Soal ${index + 1}',
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      color: AppTheme.primaryBlue,
+                      color: Theme.of(context).colorScheme.primary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -665,7 +669,8 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
                       tooltip: 'Edit Soal',
                     ),
                     IconButton(
-                      icon: const Icon(Icons.delete, size: 18, color: AppTheme.materialRed),
+                      icon: const Icon(Icons.delete, size: 18),
+                      color: Theme.of(context).colorScheme.error,
                       onPressed: () {
                         // TODO: Delete question
                       },
@@ -691,12 +696,12 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Pilihan Jawaban:',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: AppTheme.navyDarkGray,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -747,15 +752,15 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
             Icon(
               isFiltered ? Icons.search_off : Icons.quiz_outlined,
               size: 64,
-              color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
             ),
             const SizedBox(height: AppTheme.spacingMd),
             Text(
               isFiltered ? 'Tidak Ada Soal yang Cocok' : 'Belum Ada Soal',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
-                color: AppTheme.grey500,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
             const SizedBox(height: AppTheme.spacingSm),
@@ -763,9 +768,9 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
               isFiltered
                   ? 'Coba ubah filter atau kata kunci pencarian'
                   : 'Tambahkan soal untuk mata pelajaran dan jenis ujian',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
-                color: AppTheme.grey500,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
               textAlign: TextAlign.center,
             ),
@@ -782,10 +787,10 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
+            Icon(
               Icons.error_outline,
               size: 64,
-              color: AppTheme.materialRed,
+              color: Theme.of(context).colorScheme.error,
             ),
             const SizedBox(height: AppTheme.spacingMd),
             Text(
@@ -824,7 +829,7 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
               ListTile(
                 title: const Text('Semua'),
                 trailing: _selectedSubject == 'Semua'
-                    ? const Icon(Icons.check, color: AppTheme.primaryBlue)
+                    ? Icon(Icons.check, color: Theme.of(context).colorScheme.primary)
                     : null,
                 onTap: () {
                   if (mounted) {
@@ -839,7 +844,7 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
               ..._subjects.map((subject) => ListTile(
                 title: Text(subject['name'] ?? 'No Name'),
                 trailing: _selectedSubject == subject['name']
-                    ? const Icon(Icons.check, color: AppTheme.primaryBlue)
+                    ? Icon(Icons.check, color: Theme.of(context).colorScheme.primary)
                     : null,
                 onTap: () {
                   if (mounted) {
@@ -871,7 +876,7 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
               ListTile(
                 title: const Text('Semua'),
                 trailing: _selectedExamType == 'Semua'
-                    ? const Icon(Icons.check, color: AppTheme.primaryBlue)
+                    ? Icon(Icons.check, color: Theme.of(context).colorScheme.primary)
                     : null,
                 onTap: () {
                   if (mounted) {
@@ -886,7 +891,7 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
               ..._examTypes.map((examType) => ListTile(
                 title: Text(examType['name'] ?? 'Unknown'),
                 trailing: _selectedExamType == examType['name']
-                    ? const Icon(Icons.check, color: AppTheme.primaryBlue)
+                    ? Icon(Icons.check, color: Theme.of(context).colorScheme.primary)
                     : null,
                 onTap: () {
                   if (mounted) {
