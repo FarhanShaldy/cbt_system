@@ -178,6 +178,7 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
 
     return Card(
       elevation: AppTheme.elevationMd,
+      color: Theme.of(context).colorScheme.surfaceContainer,
       child: Container(
         width: double.infinity,
         padding: EdgeInsets.all(isSmallScreen ? 16.0 : AppTheme.spacingXl),
@@ -197,7 +198,7 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
             Text(
               'Nilai Anda',
               style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                color: AppTheme.navyDarkGray.withValues(alpha: 0.8),
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
                 fontSize: isSmallScreen ? 16 : 18,
               ),
             ),
@@ -233,7 +234,7 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
         Text(
           'Detail Ujian',
           style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-            color: AppTheme.navyDarkGray,
+            color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.w600,
             fontSize: isSmallScreen ? 16 : 18,
           ),
@@ -241,6 +242,7 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
         SizedBox(height: isSmallScreen ? 8.0 : AppTheme.spacingMd),
         Card(
           elevation: AppTheme.elevationSm,
+          color: Theme.of(context).colorScheme.surfaceContainer,
           child: Padding(
             padding: EdgeInsets.all(isSmallScreen ? 12.0 : AppTheme.spacingLg),
             child: Column(
@@ -286,7 +288,7 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
             child: Text(
               label,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 fontSize: isSmallScreen ? 11 : 14,
               ),
             ),
@@ -298,7 +300,7 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
             child: Text(
               value,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: AppTheme.navyDarkGray,
+                color: Theme.of(context).colorScheme.onSurface,
                 fontWeight: FontWeight.w500,
                 fontSize: isSmallScreen ? 11 : 14,
               ),
@@ -325,7 +327,7 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
         Text(
           'Analisis Performa',
           style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-            color: AppTheme.navyDarkGray,
+            color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.w600,
             fontSize: isSmallScreen ? 16 : 18,
           ),
@@ -333,6 +335,7 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
         SizedBox(height: isSmallScreen ? 8.0 : AppTheme.spacingMd),
         Card(
           elevation: AppTheme.elevationSm,
+          color: Theme.of(context).colorScheme.surfaceContainer,
           child: Padding(
             padding: EdgeInsets.all(isSmallScreen ? 12.0 : AppTheme.spacingLg),
             child: Column(
@@ -365,7 +368,7 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
                   width: double.infinity,
                   height: isSmallScreen ? 6 : 8,
                   decoration: BoxDecoration(
-                    color: AppTheme.lightGray,
+                    color: Theme.of(context).scaffoldBackgroundColor,
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: FractionallySizedBox(
@@ -384,7 +387,7 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
                 Text(
                   'Tingkat Keberhasilan: ${percentage.toStringAsFixed(1)}%',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppTheme.navyDarkGray,
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontWeight: FontWeight.w500,
                     fontSize: isSmallScreen ? 11 : 14,
                   ),
@@ -401,6 +404,7 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
   Widget _buildPerformanceCard(String title, String value, IconData icon, Color color, bool isSmallScreen) {
     return Card(
       elevation: 0,
+      color: Theme.of(context).colorScheme.surfaceContainer,
       child: Padding(
         padding: EdgeInsets.all(isSmallScreen ? 8.0 : AppTheme.spacingMd),
         child: Column(
@@ -423,7 +427,7 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
             Text(
               title,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 fontSize: isSmallScreen ? 9 : 12,
               ),
               textAlign: TextAlign.center,
@@ -441,7 +445,7 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
         Text(
           'Review Jawaban',
           style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-            color: AppTheme.navyDarkGray,
+            color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.w600,
             fontSize: isSmallScreen ? 16 : 18,
           ),
@@ -449,6 +453,7 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
         SizedBox(height: isSmallScreen ? 8.0 : AppTheme.spacingMd),
         Card(
           elevation: AppTheme.elevationSm,
+          color: Theme.of(context).colorScheme.surfaceContainer,
           child: Padding(
             padding: EdgeInsets.all(isSmallScreen ? 12.0 : AppTheme.spacingLg),
             child: Column(
@@ -456,7 +461,7 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
                 Text(
                   'Review lengkap jawaban akan tersedia setelah periode review ujian berakhir.',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     fontSize: isSmallScreen ? 12 : 14,
                   ),
                   textAlign: TextAlign.center,
@@ -536,14 +541,14 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
             Text(
               'Hasil Tidak Ditemukan',
               style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: AppTheme.spacingSm),
             Text(
               'Hasil ujian yang Anda cari tidak ditemukan.',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
               ),
               textAlign: TextAlign.center,
             ),

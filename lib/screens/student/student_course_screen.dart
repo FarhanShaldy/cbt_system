@@ -140,6 +140,7 @@ class _StudentCourseScreenState extends ConsumerState<StudentCourseScreen> {
     return Card(
       elevation: AppTheme.elevationSm,
       clipBehavior: Clip.antiAlias, // Prevent icon overflow
+      color: Theme.of(context).colorScheme.surfaceContainer,
       child: InkWell(
         onTap: () {
           final subjectId = subject['id'];
@@ -170,7 +171,7 @@ class _StudentCourseScreenState extends ConsumerState<StudentCourseScreen> {
                       child: Icon(
                         subjectIcon,
                         size: iconSize,
-                        color: AppTheme.primaryBlue,
+                        color: Theme.of(context).colorScheme.primary,
                       ),
                     ),
                   ),
@@ -180,7 +181,7 @@ class _StudentCourseScreenState extends ConsumerState<StudentCourseScreen> {
                     child: Text(
                       subject['name'] ?? 'Tanpa Nama',
                       style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        color: AppTheme.navyDarkGray,
+                        color: Theme.of(context).colorScheme.onSurface,
                         fontWeight: FontWeight.w600,
                         fontSize: clampedFontSize,
                       ),
@@ -209,20 +210,20 @@ class _StudentCourseScreenState extends ConsumerState<StudentCourseScreen> {
             Icon(
               Icons.menu_book_outlined,
               size: 64,
-              color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
             ),
             const SizedBox(height: AppTheme.spacingMd),
             Text(
               'Belum Ada Mata Pelajaran',
               style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: AppTheme.spacingSm),
             Text(
               'Silakan hubungi administrator',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
               ),
             ),
           ],
@@ -241,13 +242,13 @@ class _StudentCourseScreenState extends ConsumerState<StudentCourseScreen> {
             Icon(
               Icons.error_outline,
               size: 64,
-              color: AppTheme.materialRed,
+              color: Theme.of(context).colorScheme.error,
             ),
             const SizedBox(height: AppTheme.spacingMd),
             Text(
               'Terjadi Kesalahan',
               style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                color: AppTheme.materialRed,
+                color: Theme.of(context).colorScheme.error,
               ),
             ),
             const SizedBox(height: AppTheme.spacingSm),

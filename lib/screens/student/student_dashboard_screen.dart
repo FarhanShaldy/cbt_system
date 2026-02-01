@@ -187,14 +187,14 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
             Text(
               greeting,
               style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                color: AppTheme.pureWhite.withValues(alpha: 0.9),
+                color: Theme.of(context).colorScheme.onError.withValues(alpha: 0.9),
               ),
             ),
             const SizedBox(height: AppTheme.spacingXs),
             Text(
               authProvider.displayName,
               style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                color: AppTheme.pureWhite,
+                color: Theme.of(context).colorScheme.onError,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -202,7 +202,7 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
             Text(
               'Kelas: ${_getUserClass()}',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: AppTheme.pureWhite.withValues(alpha: 0.8),
+                color: Theme.of(context).colorScheme.onError.withValues(alpha: 0.8),
               ),
             ),
           ],
@@ -242,7 +242,7 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
         Text(
           'Statistik Cepat',
           style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-            color: AppTheme.navyDarkGray,
+            color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -276,7 +276,7 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
                 'Total Ujian',
                 _recentResults.length.toString(),
                 Icons.quiz_outlined,
-                AppTheme.primaryBlue,
+                Theme.of(context).colorScheme.primary,
               ),
             ),
             const SizedBox(width: AppTheme.spacingMd),
@@ -285,7 +285,7 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
                 'Rata-rata Nilai',
                 _calculateAverageScore(),
                 Icons.assessment_outlined,
-                AppTheme.navyDarkGray,
+                Theme.of(context).colorScheme.onSurface,
               ),
             ),
           ],
@@ -297,6 +297,7 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
   Widget _buildStatCard(String title, String value, IconData icon, Color color) {
     return Card(
       elevation: AppTheme.elevationSm,
+      color: Theme.of(context).colorScheme.surfaceContainer,
       child: Padding(
         padding: const EdgeInsets.all(AppTheme.spacingMd),
         child: Column(
@@ -318,7 +319,7 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
             Text(
               title,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
               textAlign: TextAlign.center,
             ),
@@ -338,7 +339,7 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
             Text(
               'Ujian Tersedia',
               style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                color: AppTheme.navyDarkGray,
+                color: Theme.of(context).colorScheme.onSurface,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -347,13 +348,13 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                 decoration: BoxDecoration(
-                  color: AppTheme.primaryBlue.withValues(alpha: 0.1),
+                  color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
                   '${_availableExams.length} Ujian',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppTheme.primaryBlue,
+                    color: Theme.of(context).colorScheme.primary,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -393,6 +394,7 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
 
     return Card(
       elevation: AppTheme.elevationSm,
+      color: Theme.of(context).colorScheme.surfaceContainer,
       child: Padding(
         padding: const EdgeInsets.all(AppTheme.spacingLg),
         child: Column(
@@ -400,13 +402,13 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
             Icon(
               hasClass ? Icons.quiz_outlined : Icons.class_outlined,
               size: 48,
-              color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
             ),
             const SizedBox(height: AppTheme.spacingMd),
             Text(
               hasClass ? 'Tidak Ada Ujian' : 'Belum Ada Kelas',
               style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: AppTheme.spacingSm),
@@ -415,7 +417,7 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
                 ? 'Belum ada ujian yang tersedia saat ini'
                 : 'Anda belum ditugaskan ke kelas mana pun. Silakan hubungi administrator untuk penugasan kelas.',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
               ),
               textAlign: TextAlign.center,
             ),
@@ -470,7 +472,7 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
           statusColor = AppTheme.accentYellowOrange;
         } else if (now.isAfter(endTime)) {
           status = 'Telah Berakhir';
-          statusColor = AppTheme.navyDarkGray;
+          statusColor = Theme.of(context).colorScheme.onSurface;
         } else {
           status = 'Sedang Berlangsung';
           statusColor = AppTheme.primaryBlue;
@@ -481,6 +483,7 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
         return Card(
           margin: const EdgeInsets.only(bottom: AppTheme.spacingMd),
           elevation: AppTheme.elevationSm,
+          color: Theme.of(context).colorScheme.surfaceContainer,
           child: InkWell(
             onTap: () async {
               // Use the cached hasCompleted value from FutureBuilder
@@ -508,7 +511,7 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
                     Text(
                       exam['title'] ?? 'Ujian Tanpa Judul',
                       style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: AppTheme.navyDarkGray,
+                        color: Theme.of(context).colorScheme.onSurface,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -518,26 +521,26 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
                         Icon(
                           Icons.menu_book,
                           size: 16,
-                          color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                         const SizedBox(width: 4),
                         Text(
                           exam['subjects']['name'] ?? 'Tidak Ada Mata Pelajaran',
                           style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
                         ),
                         const SizedBox(width: AppTheme.spacingMd),
                         Icon(
                           Icons.timer_outlined,
                           size: 16,
-                          color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                         const SizedBox(width: 4),
                         Text(
                           '${exam['exam_types']['duration_minutes'] ?? 0} menit',
                           style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
                         ),
                       ],
@@ -576,13 +579,13 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
                   else if (canStart)
                     Icon(
                       Icons.play_circle,
-                      color: AppTheme.primaryBlue,
+                      color: Theme.of(context).colorScheme.primary,
                       size: 24,
                     )
                   else
                     Icon(
                       status == 'Telah Berakhir' ? Icons.lock_clock : Icons.schedule,
-                      color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
                       size: 24,
                     ),
                 ],
@@ -606,7 +609,7 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
             Text(
               'Hasil Terkini',
               style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                color: AppTheme.navyDarkGray,
+                color: Theme.of(context).colorScheme.onSurface,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -615,13 +618,13 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                 decoration: BoxDecoration(
-                  color: AppTheme.primaryBlue.withValues(alpha: 0.1),
+                  color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
                   '${_recentResults.length} Hasil',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppTheme.primaryBlue,
+                    color: Theme.of(context).colorScheme.primary,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -658,6 +661,7 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
   Widget _buildEmptyResultsWidget() {
     return Card(
       elevation: AppTheme.elevationSm,
+      color: Theme.of(context).colorScheme.surfaceContainer,
       child: Padding(
         padding: const EdgeInsets.all(AppTheme.spacingLg),
         child: Column(
@@ -665,20 +669,20 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
             Icon(
               Icons.assessment_outlined,
               size: 48,
-              color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
             ),
             const SizedBox(height: AppTheme.spacingMd),
             Text(
               'Belum Ada Hasil',
               style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: AppTheme.spacingSm),
             Text(
               'Kerjakan ujian untuk melihat hasil di sini',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
               ),
             ),
           ],
@@ -704,6 +708,7 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
     return Card(
       margin: const EdgeInsets.only(bottom: AppTheme.spacingMd),
       elevation: AppTheme.elevationSm,
+      color: Theme.of(context).colorScheme.surfaceContainer,
       child: InkWell(
         onTap: () => context.go('/student/result/${result['id']}'),
         borderRadius: BorderRadius.circular(AppTheme.radiusMd),
@@ -718,7 +723,7 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
                     Text(
                       result['exam_title'] ?? 'Ujian Tanpa Judul',
                       style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: AppTheme.navyDarkGray,
+                        color: Theme.of(context).colorScheme.onSurface,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -726,7 +731,7 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
                     Text(
                       'Dikerjakan: ${_formatDate(result['completion_time'])}',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -778,13 +783,13 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
             Icon(
               Icons.error_outline,
               size: 64,
-              color: AppTheme.materialRed,
+              color: Theme.of(context).colorScheme.error,
             ),
             const SizedBox(height: AppTheme.spacingMd),
             Text(
               'Terjadi Kesalahan',
               style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                color: AppTheme.materialRed,
+                color: Theme.of(context).colorScheme.error,
               ),
             ),
             const SizedBox(height: AppTheme.spacingSm),

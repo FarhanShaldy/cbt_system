@@ -26,8 +26,6 @@ class ProfileScreen extends ConsumerWidget {
       bottomNavigationBar: BottomNavigationBar(
         type: BottomNavigationBarType.fixed,
         currentIndex: _getCurrentTabIndex(authProvider.role),
-        selectedItemColor: AppTheme.primaryBlue,
-        unselectedItemColor: AppTheme.grey500,
         onTap: (index) => _handleBottomNavTap(index, authProvider, context, ref),
         items: _buildBottomNavItems(authProvider.role),
       ),
@@ -56,6 +54,7 @@ class ProfileScreen extends ConsumerWidget {
         // Profile header
         Card(
           elevation: AppTheme.elevationSm,
+          color: Theme.of(context).colorScheme.surfaceContainer,
           child: Padding(
             padding: const EdgeInsets.all(AppTheme.spacingXl),
             child: Column(
@@ -80,7 +79,7 @@ class ProfileScreen extends ConsumerWidget {
                 Text(
                   authProvider.displayName,
                   style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                    color: AppTheme.navyDarkGray,
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -89,7 +88,7 @@ class ProfileScreen extends ConsumerWidget {
                 Text(
                   authProvider.email,
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
                 const SizedBox(height: AppTheme.spacingSm),
@@ -109,7 +108,7 @@ class ProfileScreen extends ConsumerWidget {
                   child: Text(
                     _getRoleDisplayName(authProvider.role),
                     style: TextStyle(
-                      color: AppTheme.primaryBlue,
+                      color: Theme.of(context).colorScheme.primary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -124,6 +123,7 @@ class ProfileScreen extends ConsumerWidget {
         // Profile information
         Card(
           elevation: AppTheme.elevationSm,
+          color: Theme.of(context).colorScheme.surfaceContainer,
           child: Padding(
             padding: const EdgeInsets.all(AppTheme.spacingLg),
             child: Column(
@@ -132,30 +132,34 @@ class ProfileScreen extends ConsumerWidget {
                 Text(
                   'Informasi Profil',
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    color: AppTheme.navyDarkGray,
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: AppTheme.spacingLg),
                 _buildInfoItem(
+                  context,
                   'Nama Lengkap',
                   authProvider.displayName,
                   Icons.person,
                 ),
                 const Divider(),
                 _buildInfoItem(
+                  context,
                   'Email',
                   authProvider.email,
                   Icons.email,
                 ),
                 const Divider(),
                 _buildInfoItem(
+                  context,
                   'Peran',
                   _getRoleDisplayName(authProvider.role),
                   Icons.school,
                 ),
                 const Divider(),
                 _buildInfoItem(
+                  context,
                   'Status Akun',
                   'Aktif',
                   Icons.verified_user,
@@ -171,6 +175,7 @@ class ProfileScreen extends ConsumerWidget {
         // Actions
         Card(
           elevation: AppTheme.elevationSm,
+          color: Theme.of(context).colorScheme.surfaceContainer,
           child: Padding(
             padding: const EdgeInsets.all(AppTheme.spacingLg),
             child: Column(
@@ -179,20 +184,20 @@ class ProfileScreen extends ConsumerWidget {
                 Text(
                   'Aksi',
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    color: AppTheme.navyDarkGray,
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: AppTheme.spacingLg),
                 ListTile(
-                  leading: const Icon(Icons.edit, color: AppTheme.primaryBlue),
+                  leading: Icon(Icons.edit, color: Theme.of(context).colorScheme.primary),
                   title: const Text('Edit Profil'),
                   trailing: const Icon(Icons.arrow_forward_ios),
                   onTap: () => _showEditProfileDialog(context, ref, authProvider),
                 ),
                 const Divider(),
                 ListTile(
-                  leading: const Icon(Icons.lock, color: AppTheme.primaryBlue),
+                  leading: Icon(Icons.lock, color: Theme.of(context).colorScheme.primary),
                   title: const Text('Ubah Password'),
                   trailing: const Icon(Icons.arrow_forward_ios),
                   onTap: () {
@@ -204,7 +209,7 @@ class ProfileScreen extends ConsumerWidget {
                 ),
                 const Divider(),
                 ListTile(
-                  leading: const Icon(Icons.notifications, color: AppTheme.primaryBlue),
+                  leading: Icon(Icons.notifications, color: Theme.of(context).colorScheme.primary),
                   title: const Text('Notifikasi'),
                   trailing: const Icon(Icons.arrow_forward_ios),
                   onTap: () {
@@ -296,7 +301,7 @@ class ProfileScreen extends ConsumerWidget {
     }
   }
 
-  Widget _buildInfoItem(String label, String value, IconData icon, {Color? textColor}) {
+  Widget _buildInfoItem(BuildContext context, String label, String value, IconData icon, {Color? textColor}) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppTheme.spacingSm),
       child: Row(
@@ -304,7 +309,7 @@ class ProfileScreen extends ConsumerWidget {
           Icon(
             icon,
             size: 20,
-            color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+            color: Theme.of(context).colorScheme.primary,
           ),
           const SizedBox(width: AppTheme.spacingMd),
           Expanded(
@@ -313,8 +318,8 @@ class ProfileScreen extends ConsumerWidget {
               children: [
                 Text(
                   label,
-                  style: const TextStyle(
-                    color: AppTheme.navyDarkGray,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     fontSize: 12,
                   ),
                 ),
@@ -322,7 +327,7 @@ class ProfileScreen extends ConsumerWidget {
                 Text(
                   value,
                   style: TextStyle(
-                    color: textColor ?? AppTheme.navyDarkGray,
+                    color: textColor ?? Theme.of(context).colorScheme.onSurface,
                     fontWeight: FontWeight.w500,
                     fontSize: 14,
                   ),

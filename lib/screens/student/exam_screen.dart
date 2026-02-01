@@ -564,7 +564,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
               const Text(
                 'Memuat ujian...',
                 style: TextStyle(
-                  color: AppTheme.pureWhite,
+                  color: AppTheme.primaryBlue,
                   fontSize: 16,
                 ),
               ),
@@ -586,12 +586,12 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
     }
 
     return Scaffold(
-      backgroundColor: AppTheme.lightGray,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: KeyboardListener(
         focusNode: _focusNode,
         onKeyEvent: _handleKeyPress,
         child: Scaffold(
-          backgroundColor: AppTheme.lightGray,
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           appBar: AppBar(
         backgroundColor: AppTheme.primaryBlue,
         foregroundColor: AppTheme.pureWhite,
@@ -647,7 +647,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
                 Text(
                   'Soal ${_currentQuestionIndex + 1}/${_questions.length}',
                   style: const TextStyle(
-                    color: AppTheme.pureWhite,
+                    color: AppTheme.primaryBlue,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -687,8 +687,8 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
           // Navigation buttons
           Container(
             padding: const EdgeInsets.all(16),
-            decoration: const BoxDecoration(
-              color: AppTheme.pureWhite,
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surface,
               boxShadow: [
                 BoxShadow(
                   color: AppTheme.black12,
@@ -749,30 +749,25 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
       ),
         ),
       ),
-      floatingActionButton: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Question count FAB
-          FloatingActionButton.extended(
-            heroTag: "question_count",
-            onPressed: _showQuestionNavigator,
-            backgroundColor: AppTheme.primaryBlue,
-            icon: const Icon(Icons.grid_view, size: 20),
-            label: Text(
-              '${_getAnsweredCount()}/${_questions.length}',
-              style: const TextStyle(fontSize: 12),
+      floatingActionButton: Padding(
+        padding: const EdgeInsets.only(bottom: 80),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Question count FAB
+            FloatingActionButton.extended(
+              heroTag: "question_count",
+              onPressed: _showQuestionNavigator,
+              backgroundColor: AppTheme.primaryBlue,
+              foregroundColor: AppTheme.pureWhite,
+              icon: const Icon(Icons.grid_view, size: 20),
+              label: Text(
+                '${_getAnsweredCount()}/${_questions.length}',
+                style: const TextStyle(fontSize: 12),
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
-          // Keyboard shortcuts hint FAB
-          FloatingActionButton(
-            heroTag: "keyboard_hint",
-            mini: true,
-            onPressed: _showKeyboardShortcuts,
-            backgroundColor: AppTheme.navyDarkGray.withValues(alpha: 0.8),
-            child: const Icon(Icons.keyboard, size: 18),
-          ),
-        ],
+          ],
+        ),
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
     );
@@ -790,7 +785,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: AppTheme.pureWhite,
+              color: Theme.of(context).colorScheme.surface,
               borderRadius: BorderRadius.circular(12),
               boxShadow: [
                 BoxShadow(
@@ -814,7 +809,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
                 Text(
                   question['question_text'] ?? 'Teks soal tidak tersedia',
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: AppTheme.navyDarkGray,
+                    color: Theme.of(context).colorScheme.onSurface,
                     height: 1.5,
                   ),
                 ),
@@ -847,9 +842,13 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: isSelected ? AppTheme.primaryBlue.withValues(alpha: 0.1) : AppTheme.pureWhite,
+          color: isSelected
+            ? Theme.of(context).colorScheme.primary.withOpacity(0.1)
+            : Theme.of(context).colorScheme.surfaceContainer,
           border: Border.all(
-            color: isSelected ? AppTheme.primaryBlue : AppTheme.grey500.withValues(alpha: 0.3),
+            color: isSelected
+              ? Theme.of(context).colorScheme.primary
+              : Theme.of(context).colorScheme.outline.withOpacity(0.3),
             width: isSelected ? 2 : 1,
           ),
           borderRadius: BorderRadius.circular(12),
@@ -868,17 +867,23 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
               width: 32,
               height: 32,
               decoration: BoxDecoration(
-                color: isSelected ? AppTheme.primaryBlue : AppTheme.lightGray,
+                color: isSelected
+                  ? Theme.of(context).colorScheme.primary
+                  : Theme.of(context).colorScheme.surface,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                  color: isSelected ? AppTheme.primaryBlue : AppTheme.grey500,
+                  color: isSelected
+                    ? Theme.of(context).colorScheme.primary
+                    : Theme.of(context).colorScheme.outline,
                 ),
               ),
               child: Center(
                 child: Text(
                   String.fromCharCode(65 + optionNumber - 1), // A, B, C, D
                   style: TextStyle(
-                    color: isSelected ? AppTheme.pureWhite : AppTheme.navyDarkGray,
+                    color: isSelected
+                      ? Theme.of(context).colorScheme.onPrimary
+                      : Theme.of(context).colorScheme.onSurface,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -892,7 +897,9 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
               child: Text(
                 option['option_text'] ?? 'Opsi tidak tersedia',
                 style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: isSelected ? AppTheme.primaryBlue : AppTheme.navyDarkGray,
+                  color: isSelected
+                    ? Theme.of(context).colorScheme.primary
+                    : Theme.of(context).colorScheme.onSurface,
                   fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
                 ),
               ),
@@ -900,9 +907,9 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
 
             // Selected indicator
             if (isSelected)
-              const Icon(
+              Icon(
                 Icons.check_circle,
-                color: AppTheme.primaryBlue,
+                color: Theme.of(context).colorScheme.primary,
                 size: 24,
               ),
           ],
@@ -923,7 +930,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
               Text(
                 'Navigasi Soal',
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  color: AppTheme.navyDarkGray,
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -954,14 +961,14 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
                             ? AppTheme.primaryBlue
                             : hasAnswer
                                 ? AppTheme.materialGreen
-                                : AppTheme.lightGray,
+                                : Theme.of(context).scaffoldBackgroundColor,
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
                           color: isCurrent
                               ? AppTheme.primaryBlue
                               : hasAnswer
                                   ? AppTheme.materialGreen
-                                  : AppTheme.grey500,
+                                  : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
                         ),
                       ),
                       child: Center(
@@ -970,7 +977,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
                           style: TextStyle(
                             color: isCurrent || hasAnswer
                                 ? AppTheme.pureWhite
-                                : AppTheme.navyDarkGray,
+                                : Theme.of(context).colorScheme.onSurface,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -1038,9 +1045,9 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
-              color: AppTheme.lightGray,
+              color: Theme.of(context).scaffoldBackgroundColor,
               borderRadius: BorderRadius.circular(4),
-              border: Border.all(color: AppTheme.grey500),
+              border: Border.all(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3)),
             ),
             child: Text(
               keys,

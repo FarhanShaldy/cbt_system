@@ -131,7 +131,7 @@ class _StudentSubjectDetailScreenState extends ConsumerState<StudentSubjectDetai
                 child: Icon(
                   SubjectIconMapper.getIconFromName(_subjectIcon),
                   size: _getBackgroundIconSize(context),
-                  color: AppTheme.primaryBlue,
+                  color: Theme.of(context).colorScheme.primary,
                 ),
               ),
             ),
@@ -209,7 +209,7 @@ class _StudentSubjectDetailScreenState extends ConsumerState<StudentSubjectDetai
     return Container(
       margin: const EdgeInsets.only(bottom: AppTheme.spacingMd),
       decoration: BoxDecoration(
-        color: AppTheme.pureWhite.withValues(alpha: 0.65), // Semi-transparent white
+        color: Theme.of(context).colorScheme.surfaceContainer,
         borderRadius: BorderRadius.circular(AppTheme.radiusMd),
         boxShadow: [
           BoxShadow(
@@ -237,7 +237,7 @@ class _StudentSubjectDetailScreenState extends ConsumerState<StudentSubjectDetai
                     child: Text(
                       exam['title'] ?? 'Ujian Tanpa Judul',
                       style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        color: AppTheme.navyDarkGray,
+                        color: Theme.of(context).colorScheme.onSurface,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -267,13 +267,13 @@ class _StudentSubjectDetailScreenState extends ConsumerState<StudentSubjectDetai
                   Icon(
                     Icons.menu_book,
                     size: 16,
-                    color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                   const SizedBox(width: 4),
                   Text(
                     subject?['name'] ?? 'Tidak Ada Mata Pelajaran',
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: AppTheme.navyDarkGray.withValues(alpha: 0.8),
+                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
                     ),
                   ),
                 ],
@@ -284,13 +284,13 @@ class _StudentSubjectDetailScreenState extends ConsumerState<StudentSubjectDetai
                   Icon(
                     Icons.timer_outlined,
                     size: 16,
-                    color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                   const SizedBox(width: 4),
                   Text(
                     '${examType?['duration_minutes'] ?? 0} menit',
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: AppTheme.navyDarkGray.withValues(alpha: 0.8),
+                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
                     ),
                   ),
                 ],
@@ -301,13 +301,13 @@ class _StudentSubjectDetailScreenState extends ConsumerState<StudentSubjectDetai
                   Icon(
                     Icons.calendar_today,
                     size: 16,
-                    color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                   const SizedBox(width: 4),
                   Text(
                     'Dikerjakan: ${_formatDate(result['completion_time'])}',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ],
@@ -345,7 +345,7 @@ class _StudentSubjectDetailScreenState extends ConsumerState<StudentSubjectDetai
     return Container(
       margin: const EdgeInsets.only(bottom: AppTheme.spacingMd),
       decoration: BoxDecoration(
-        color: AppTheme.pureWhite.withValues(alpha: 0.65), // Semi-transparent white
+        color: Theme.of(context).colorScheme.surfaceContainer,
         borderRadius: BorderRadius.circular(AppTheme.radiusMd),
         boxShadow: [
           BoxShadow(
@@ -366,7 +366,7 @@ class _StudentSubjectDetailScreenState extends ConsumerState<StudentSubjectDetai
                   child: Text(
                     exam['title'] ?? 'Ujian Tanpa Judul',
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      color: AppTheme.navyDarkGray,
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -383,7 +383,7 @@ class _StudentSubjectDetailScreenState extends ConsumerState<StudentSubjectDetai
                   child: Text(
                     'Belum Dikerjakan',
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: AppTheme.grey500,
+                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -396,13 +396,13 @@ class _StudentSubjectDetailScreenState extends ConsumerState<StudentSubjectDetai
                 Icon(
                   Icons.menu_book,
                   size: 16,
-                  color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
                 const SizedBox(width: 4),
                 Text(
                   subject?['name'] ?? 'Tidak Ada Mata Pelajaran',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppTheme.navyDarkGray.withValues(alpha: 0.8),
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
                   ),
                 ),
               ],
@@ -413,13 +413,13 @@ class _StudentSubjectDetailScreenState extends ConsumerState<StudentSubjectDetai
                 Icon(
                   Icons.timer_outlined,
                   size: 16,
-                  color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
                 const SizedBox(width: 4),
                 Text(
                   '${examType?['duration_minutes'] ?? 0} menit',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppTheme.navyDarkGray.withValues(alpha: 0.8),
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
                   ),
                 ),
               ],
@@ -430,13 +430,13 @@ class _StudentSubjectDetailScreenState extends ConsumerState<StudentSubjectDetai
                 Icon(
                   Icons.pending_outlined,
                   size: 16,
-                  color: AppTheme.grey500,
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
                 ),
                 const SizedBox(width: 4),
                 Text(
                   'Belum dikerjakan',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppTheme.grey500,
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
                   ),
                 ),
               ],
@@ -457,20 +457,20 @@ class _StudentSubjectDetailScreenState extends ConsumerState<StudentSubjectDetai
             Icon(
               Icons.quiz_outlined,
               size: 64,
-              color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
             ),
             const SizedBox(height: AppTheme.spacingMd),
             Text(
               'Belum Ada Ujian',
               style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: AppTheme.spacingSm),
             Text(
               'Tidak ada ujian untuk $_subjectName',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
               ),
             ),
           ],

@@ -228,7 +228,7 @@ class _StudentResultsScreenState extends ConsumerState<StudentResultsScreen> {
     return Container(
       padding: const EdgeInsets.all(AppTheme.spacingMd),
       decoration: BoxDecoration(
-        color: AppTheme.pureWhite,
+        color: Theme.of(context).cardTheme.color,
         boxShadow: [
           BoxShadow(
             color: AppTheme.grey500.withValues(alpha: 0.1),
@@ -246,7 +246,10 @@ class _StudentResultsScreenState extends ConsumerState<StudentResultsScreen> {
             controller: _searchController,
             decoration: InputDecoration(
               hintText: 'Cari ujian berdasarkan nama, mata pelajaran, atau jenis ujian...',
-              prefixIcon: const Icon(Icons.search, color: AppTheme.primaryBlue),
+              hintStyle: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+              prefixIcon: Icon(Icons.search, color: Theme.of(context).colorScheme.primary),
               suffixIcon: _searchController.text.isNotEmpty
                   ? IconButton(
                       icon: const Icon(Icons.clear),
@@ -264,7 +267,7 @@ class _StudentResultsScreenState extends ConsumerState<StudentResultsScreen> {
                 borderSide: const BorderSide(color: AppTheme.primaryBlue),
               ),
               filled: true,
-              fillColor: AppTheme.grey50,
+              fillColor: Theme.of(context).colorScheme.surfaceContainer,
             ),
           ),
           const SizedBox(height: 16),
@@ -420,6 +423,7 @@ class _StudentResultsScreenState extends ConsumerState<StudentResultsScreen> {
     return Card(
       margin: const EdgeInsets.only(bottom: AppTheme.spacingMd),
       elevation: AppTheme.elevationSm,
+      color: Theme.of(context).colorScheme.surfaceContainer,
       child: InkWell(
         onTap: () => context.go('/student/result/${result['id']}'),
         borderRadius: BorderRadius.circular(AppTheme.radiusMd),
@@ -434,7 +438,7 @@ class _StudentResultsScreenState extends ConsumerState<StudentResultsScreen> {
                     child: Text(
                       result['exam_title'] ?? 'Ujian Tanpa Judul',
                       style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        color: AppTheme.navyDarkGray,
+                        color: Theme.of(context).colorScheme.onSurface,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -464,13 +468,13 @@ class _StudentResultsScreenState extends ConsumerState<StudentResultsScreen> {
                   Icon(
                     Icons.menu_book,
                     size: 16,
-                    color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                   const SizedBox(width: 4),
                   Text(
                     result['subject_name'] ?? 'Tidak Ada Mata Pelajaran',
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: AppTheme.navyDarkGray.withValues(alpha: 0.8),
+                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
                     ),
                   ),
                 ],
@@ -481,13 +485,13 @@ class _StudentResultsScreenState extends ConsumerState<StudentResultsScreen> {
                   Icon(
                     Icons.calendar_today,
                     size: 16,
-                    color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                   const SizedBox(width: 4),
                   Text(
                     'Dikerjakan: ${_formatDate(result['completion_time'])}',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ],
@@ -553,7 +557,7 @@ class _StudentResultsScreenState extends ConsumerState<StudentResultsScreen> {
             Icon(
               isFiltered ? Icons.search_off : Icons.assessment_outlined,
               size: 64,
-              color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
             ),
             const SizedBox(height: AppTheme.spacingMd),
             Text(
@@ -561,7 +565,7 @@ class _StudentResultsScreenState extends ConsumerState<StudentResultsScreen> {
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
-                color: AppTheme.grey600,
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
               ),
             ),
             const SizedBox(height: AppTheme.spacingSm),
@@ -569,7 +573,7 @@ class _StudentResultsScreenState extends ConsumerState<StudentResultsScreen> {
               subMessage,
               style: TextStyle(
                 fontSize: 14,
-                color: AppTheme.grey500,
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
               ),
               textAlign: TextAlign.center,
             ),

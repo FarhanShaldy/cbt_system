@@ -78,20 +78,20 @@ class _ExamResultScreenState extends ConsumerState<ExamResultScreen> {
             Icon(
               Icons.quiz_outlined,
               size: 64,
-              color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
             ),
             const SizedBox(height: AppTheme.spacingMd),
             Text(
               'Hasil Tidak Tersedia',
               style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: AppTheme.spacingSm),
             Text(
               'Hasil ujian belum tersedia. Silakan periksa kembali nanti.',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: AppTheme.navyDarkGray.withValues(alpha: 0.6),
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
               ),
               textAlign: TextAlign.center,
             ),
@@ -123,6 +123,7 @@ class _ExamResultScreenState extends ConsumerState<ExamResultScreen> {
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppTheme.radiusLg),
             ),
+            color: Theme.of(context).colorScheme.surfaceContainer,
             child: Padding(
               padding: const EdgeInsets.all(AppTheme.spacingXl),
               child: Column(
@@ -130,7 +131,7 @@ class _ExamResultScreenState extends ConsumerState<ExamResultScreen> {
                   Text(
                     'Nilai Anda',
                     style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                      color: AppTheme.navyDarkGray,
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -176,7 +177,7 @@ class _ExamResultScreenState extends ConsumerState<ExamResultScreen> {
                   Text(
                     _getScoreMessage(score),
                     style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: AppTheme.navyDarkGray,
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontWeight: FontWeight.w500,
                     ),
                     textAlign: TextAlign.center,
@@ -259,6 +260,7 @@ class _ExamResultScreenState extends ConsumerState<ExamResultScreen> {
   Widget _buildStatCard(String title, String value, IconData icon, Color color) {
     return Card(
       elevation: AppTheme.elevationSm,
+      color: Theme.of(context).colorScheme.surfaceContainer,
       child: Padding(
         padding: const EdgeInsets.all(AppTheme.spacingLg),
         child: Column(
@@ -280,7 +282,7 @@ class _ExamResultScreenState extends ConsumerState<ExamResultScreen> {
             Text(
               title,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: AppTheme.navyDarkGray.withValues(alpha: 0.8),
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
               ),
               textAlign: TextAlign.center,
             ),

@@ -255,7 +255,7 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
               Icon(
                 Icons.class_outlined,
                 size: 64,
-                color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
               ),
               const SizedBox(height: AppTheme.spacingMd),
               Text(
@@ -263,7 +263,7 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w600,
-                  color: AppTheme.grey600,
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
                 ),
               ),
               const SizedBox(height: AppTheme.spacingSm),
@@ -271,7 +271,7 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
                 'Anda belum ditugaskan ke kelas mana pun.\nSilakan hubungi administrator untuk penugasan kelas.',
                 style: TextStyle(
                   fontSize: 14,
-                  color: AppTheme.grey500,
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -312,7 +312,7 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
               Icon(
                 Icons.search_off,
                 size: 64,
-                color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
               ),
               const SizedBox(height: AppTheme.spacingMd),
               Text(
@@ -320,7 +320,7 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w600,
-                  color: AppTheme.grey600,
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
                 ),
               ),
               const SizedBox(height: AppTheme.spacingSm),
@@ -328,7 +328,7 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
                 subMessage,
                 style: TextStyle(
                   fontSize: 14,
-                  color: AppTheme.grey500,
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -364,7 +364,7 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
             Icon(
               Icons.quiz_outlined,
               size: 64,
-              color: AppTheme.navyDarkGray.withValues(alpha: 0.5),
+              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
             ),
             const SizedBox(height: AppTheme.spacingMd),
             Text(
@@ -372,7 +372,7 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
-                color: AppTheme.grey600,
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
               ),
             ),
             const SizedBox(height: AppTheme.spacingSm),
@@ -380,7 +380,7 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
               'Belum ada ujian yang tersedia saat ini.\nSilakan periksa kembali nanti.',
               style: TextStyle(
                 fontSize: 14,
-                color: AppTheme.grey500,
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
               ),
               textAlign: TextAlign.center,
             ),
@@ -400,7 +400,7 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
     return Container(
       padding: const EdgeInsets.all(AppTheme.spacingMd),
       decoration: BoxDecoration(
-        color: AppTheme.pureWhite,
+        color: Theme.of(context).cardTheme.color,
         boxShadow: [
           BoxShadow(
             color: AppTheme.grey500.withValues(alpha: 0.1),
@@ -418,7 +418,10 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
             controller: _searchController,
             decoration: InputDecoration(
               hintText: 'Cari ujian berdasarkan nama, mata pelajaran, atau jenis ujian...',
-              prefixIcon: const Icon(Icons.search, color: AppTheme.primaryBlue),
+              hintStyle: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+              prefixIcon: Icon(Icons.search, color: Theme.of(context).colorScheme.primary),
               suffixIcon: _searchController.text.isNotEmpty
                   ? IconButton(
                       icon: const Icon(Icons.clear),
@@ -436,7 +439,7 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
                 borderSide: const BorderSide(color: AppTheme.primaryBlue),
               ),
               filled: true,
-              fillColor: AppTheme.grey50,
+              fillColor: Theme.of(context).colorScheme.surfaceContainer,
             ),
           ),
           const SizedBox(height: 16),
@@ -520,7 +523,7 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
           statusIcon = Icons.schedule;
         } else if (now.isAfter(endTime)) {
           status = 'Telah Berakhir';
-          statusColor = AppTheme.navyDarkGray;
+          statusColor = Theme.of(context).colorScheme.onSurface;
           statusIcon = Icons.check_circle_outline;
         } else {
           status = 'Sedang Berlangsung';
@@ -533,6 +536,7 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
     return Card(
       margin: const EdgeInsets.only(bottom: AppTheme.spacingMd),
       elevation: AppTheme.elevationSm,
+      color: Theme.of(context).colorScheme.surfaceContainer,
       child: Padding(
         padding: const EdgeInsets.all(AppTheme.spacingLg),
         child: Column(
@@ -544,7 +548,7 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
                   child: Text(
                     exam['title'] ?? 'Ujian Tanpa Judul',
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      color: AppTheme.navyDarkGray,
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -589,26 +593,26 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
                 Icon(
                   Icons.menu_book,
                   size: 16,
-                  color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
                 const SizedBox(width: AppTheme.spacingXs),
                 Text(
                   exam['subjects']['name'] ?? 'Tidak Ada Mata Pelajaran',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppTheme.navyDarkGray.withValues(alpha: 0.8),
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
                   ),
                 ),
                 const Spacer(),
                 Icon(
                   Icons.timer_outlined,
                   size: 16,
-                  color: AppTheme.navyDarkGray.withValues(alpha: 0.7),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
                 const SizedBox(width: AppTheme.spacingXs),
                 Text(
                   '${exam['exam_types']['duration_minutes'] ?? 0} menit',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppTheme.navyDarkGray.withValues(alpha: 0.8),
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
                   ),
                 ),
               ],
@@ -620,7 +624,7 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
             Container(
               padding: const EdgeInsets.all(AppTheme.spacingMd),
               decoration: BoxDecoration(
-                color: AppTheme.lightGray,
+                color: Theme.of(context).scaffoldBackgroundColor,
                 borderRadius: BorderRadius.circular(AppTheme.radiusMd),
               ),
               child: Column(
@@ -637,7 +641,7 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
                       Text(
                         'Mulai: ${_formatDateTime(startTime)}',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: AppTheme.navyDarkGray,
+                          color: Theme.of(context).colorScheme.onSurface,
                         ),
                       ),
                     ],
@@ -654,7 +658,7 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
                       Text(
                         'Selesai: ${_formatDateTime(endTime)}',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: AppTheme.navyDarkGray,
+                          color: Theme.of(context).colorScheme.onSurface,
                         ),
                       ),
                     ],
@@ -685,8 +689,8 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: (hasCompleted || canStart)
                       ? (hasCompleted ? AppTheme.materialGreen : AppTheme.primaryBlue)
-                      : AppTheme.navyDarkGray.withValues(alpha: 0.3),
-                  foregroundColor: (hasCompleted || canStart) ? AppTheme.pureWhite : AppTheme.navyDarkGray,
+                      : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+                  foregroundColor: (hasCompleted || canStart) ? AppTheme.pureWhite : Theme.of(context).colorScheme.onSurface,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
                 child: Text(
