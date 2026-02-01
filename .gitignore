@@ -36,6 +36,9 @@ migrate_working_dir/
 # Git worktrees
 .worktrees/
 
+# Documentation plans (working drafts - keep locally but don't commit)
+docs/plans/
+
 # Symbolication related
 app.*.symbols
 
