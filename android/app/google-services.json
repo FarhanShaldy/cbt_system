@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1021414684119",
+    "project_id": "cbt-system-a426d",
+    "storage_bucket": "cbt-system-a426d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1021414684119:android:52044dd25cc336e2a14792",
+        "android_client_info": {
+          "package_name": "com.example.cbt_system"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBzBTmXy93MGRjDgSE2PL6icap7xbGFKRI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
