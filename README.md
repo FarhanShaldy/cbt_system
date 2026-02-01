@@ -77,6 +77,137 @@ A minimalist Flutter application for computer-based testing with Supabase backen
    flutter run -d <device-id>
    ```
 
+---
+
+## ⚠️ Security Notice & Disclaimer
+
+### Project Context
+This project was developed for **academic purposes (skripsi)** with the following characteristics:
+- **Private repository** - Accessible only to supervisors and campus staff
+- **Dummy data** - All data in the database is sample/test data, not production data
+- **Academic use** - Developed for educational assessment and demonstration
+
+### Current Implementation
+
+For the purpose of this academic project, credentials are **hardcoded in the source code**:
+
+**File:** `lib/services/auth_service.dart`
+- Supabase URL
+- Anonymous key
+- Service role key (for administrative operations)
+
+### ⚠️ Security Warning
+
+**This approach is NOT suitable for production deployment.**
+
+For production or public deployment, the following security measures MUST be implemented:
+
+#### 1. Environment Variables
+Never hardcode credentials in source code. Use environment variables:
+
+**Example:**
+```dart
+// lib/config/app_config.dart
+class AppConfig {
+  static String get supabaseUrl =>
+    const String.fromEnvironment('SUPABASE_URL');
+
+  static String get supabaseAnonKey =>
+    const String.fromEnvironment('SUPABASE_ANON_KEY');
+}
+```
+
+**.env file (do not commit to git):**
+```
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_ANON_KEY=your-anon-key-here
+```
+
+**Update .gitignore:**
+```
+.env
+.env.local
+.env.*.local
+```
+
+#### 2. Service Role Key Protection
+- Service role key should NEVER be exposed in client-side code
+- Use service role only in server-side (Edge Functions, cloud functions)
+- Implement proper backend for administrative operations
+
+#### 3. Access Control
+- Enable Row Level Security (RLS) properly
+- Implement proper authentication flow
+- Use JWT tokens with proper expiration
+- Implement rate limiting
+
+#### 4. Credential Rotation
+- Rotate API keys regularly
+- Revoke compromised keys immediately
+- Use different credentials for development, staging, and production
+
+#### 5. Code Security
+- Never commit `.env` files or credentials to version control
+- Use secrets management tools (AWS Secrets Manager, HashiCorp Vault, etc.)
+- Implement proper audit logging
+- Regular security audits
+
+### Production Deployment Checklist
+
+Before deploying to production:
+
+- [ ] Remove all hardcoded credentials from source code
+- [ ] Implement environment variable configuration
+- [ ] Use different Supabase project for production
+- [ ] Generate new API keys
+- [ ] Configure proper RLS policies
+- [ ] Implement SSL/TLS for all communications
+- [ ] Set up monitoring and alerting
+- [ ] Implement backup strategy
+- [ ] Conduct security testing
+- [ ] Enable two-factor authentication (if applicable)
+- [ ] Review and update dependencies regularly
+
+### Academic Use Notes
+
+For **thesis/skripsi evaluation**:
+
+**Current approach (hardcoded credentials) is acceptable for this academic project** because:
+- ✅ Repository is private and access is limited
+- ✅ Data is dummy/test data, not real user information
+- ✅ Purpose is educational demonstration, not commercial use
+- ✅ Stakeholders (supervisors, staff) are trusted individuals
+- ✅ Simplifies setup for academic evaluation
+
+**Recommended documentation for thesis:**
+- Explain the security considerations
+- Document production deployment requirements
+- Show awareness of security best practices
+- Include this in "Future Work" or "Recommendations" chapter
+
+### Disclaimer
+
+This software is provided as-is for academic purposes. The developer is not responsible for:
+- Unauthorized access to Supabase project
+- Data breaches or security incidents
+- misuse of credentials exposed in the code
+- Any damages resulting from production deployment without proper security measures
+
+Users of this codebase must:
+- Obtain their own Supabase project and Firebase project
+- Generate their own API keys and credentials
+- Implement proper security measures for production use
+- Comply with their institution's security policies
+
+### Contact
+
+For questions about security implementation or deployment guidance, consult:
+- Supabase documentation: https://supabase.com/docs
+- Firebase documentation: https://firebase.google.com/docs
+- OWASP security guidelines: https://owasp.org/
+
+---
+
 ## Database Schema
 
 The application requires the following Supabase tables:
