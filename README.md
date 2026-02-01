@@ -2,81 +2,6 @@
 
 A minimalist Flutter application for computer-based testing with Supabase backend, designed for educational institutions with role-based access control.
 
-## Features
-
-### Student Features
-- 📝 Exam taking interface with question navigation
-- ⏱️ Real-time exam timer with color-coded warnings
-- 🔒 CBT security features (app lifecycle monitoring)
-- 📊 Exam results and performance analytics
-
-### Teacher Features
-- 📊 Dashboard with exam statistics
-- ✏️ Create and manage exams
-- 👥 Real-time exam monitoring
-- 📈 View student results and analytics
-
-### Admin Features
-- 👥 User management (students, teachers, admins)
-- 🏫 Class management
-- ⚙️ System settings and configuration
-- 📈 System-wide statistics and reports
-
-## Technical Architecture
-
-- **Frontend**: Flutter (Dart) - Cross-platform mobile and web
-- **Backend**: Supabase - PostgreSQL database, authentication, realtime, and API
-- **Design**: Minimalist blue theme with clean aesthetics
-- **State Management**: Riverpod
-- **Navigation**: Go Router
-- **Security**: Row Level Security (RLS) and CBT monitoring
-
-## Getting Started
-
-### Prerequisites
-
-- Flutter SDK (>=3.9.2)
-- Dart SDK
-- Supabase account and project
-
-### Installation
-
-1. **Clone the repository**
-   ```bash
-   git clone <repository-url>
-   cd cbt_system
-   ```
-
-2. **Install dependencies**
-   ```bash
-   flutter pub get
-   ```
-
-3. **Configure Supabase**
-
-   Create a Supabase project and update the following in `lib/services/auth_service.dart`:
-   ```dart
-   await Supabase.initialize(
-     url: 'YOUR_SUPABASE_URL', // Replace with your Supabase URL
-     anonKey: 'YOUR_SUPABASE_ANON_KEY', // Replace with your Supabase anon key
-   );
-   ```
-
-4. **Run the application**
-   ```bash
-   flutter run
-   ```
-
-   For web:
-   ```bash
-   flutter run -d chrome
-   ```
-
-   For mobile:
-   ```bash
-   flutter run -d <device-id>
-   ```
-
 ---
 
 ## ⚠️ Security Notice & Disclaimer
@@ -190,7 +115,7 @@ For **thesis/skripsi evaluation**:
 This software is provided as-is for academic purposes. The developer is not responsible for:
 - Unauthorized access to Supabase project
 - Data breaches or security incidents
-- misuse of credentials exposed in the code
+- Misuse of credentials exposed in the code
 - Any damages resulting from production deployment without proper security measures
 
 Users of this codebase must:
@@ -205,6 +130,83 @@ For questions about security implementation or deployment guidance, consult:
 - Supabase documentation: https://supabase.com/docs
 - Firebase documentation: https://firebase.google.com/docs
 - OWASP security guidelines: https://owasp.org/
+
+---
+
+## Features
+
+### Student Features
+- 📝 Exam taking interface with question navigation
+- ⏱️ Real-time exam timer with color-coded warnings
+- 🔒 CBT security features (app lifecycle monitoring)
+- 📊 Exam results and performance analytics
+
+### Teacher Features
+- 📊 Dashboard with exam statistics
+- ✏️ Create and manage exams
+- 👥 Real-time exam monitoring
+- 📈 View student results and analytics
+
+### Admin Features
+- 👥 User management (students, teachers, admins)
+- 🏫 Class management
+- ⚙️ System settings and configuration
+- 📈 System-wide statistics and reports
+
+## Technical Architecture
+
+- **Frontend**: Flutter (Dart) - Cross-platform mobile and web
+- **Backend**: Supabase - PostgreSQL database, authentication, realtime, and API
+- **Design**: Minimalist blue theme with clean aesthetics
+- **State Management**: Riverpod
+- **Navigation**: Go Router
+- **Security**: Row Level Security (RLS) and CBT monitoring
+
+## Getting Started
+
+### Prerequisites
+
+- Flutter SDK (>=3.9.2)
+- Dart SDK
+- Supabase account and project
+
+### Installation
+
+1. **Clone the repository**
+   ```bash
+   git clone <repository-url>
+   cd cbt_system
+   ```
+
+2. **Install dependencies**
+   ```bash
+   flutter pub get
+   ```
+
+3. **Configure Supabase**
+
+   Create a Supabase project and update the following in `lib/services/auth_service.dart`:
+   ```dart
+   await Supabase.initialize(
+     url: 'YOUR_SUPABASE_URL', // Replace with your Supabase URL
+     anonKey: 'YOUR_SUPABASE_ANON_KEY', // Replace with your Supabase anon key
+   );
+   ```
+
+4. **Run the application**
+   ```bash
+   flutter run
+   ```
+
+   For web:
+   ```bash
+   flutter run -d chrome
+   ```
+
+   For mobile:
+   ```bash
+   flutter run -d <device-id>
+   ```
 
 ---
 
