@@ -1,344 +1,1040 @@
 # CBT SYSTEM - AI CONTEXT FILE
 
-## PROJECT OVERVIEW
-**Nama Project**: Computer-Based Test (CBT) System
-**Teknologi**: Flutter (Dart) + Supabase Backend
-**Platform**: Cross-platform (Mobile, Web, Desktop)
-**Tema**: Minimalist Blue Theme
+## PROJECT CONTEXT & PURPOSE
+
+### Academic Context
+**Project Type**: Skripsi (Thesis) Project for Academic Institution
+**Language**: Indonesian (Bahasa Indonesia)
+**Purpose**: Computer-Based Test (CBT) system for educational assessment with role-based access control
+**Repository Status**: Private repository - Access limited to thesis supervisors and campus staff
+**Data Nature**: All data in database is dummy/test data for demonstration purposes
+
+### Project Overview
+This is a **minimalist blue-themed Flutter application** with Supabase backend, designed for educational institutions. The system supports three user roles (Students, Teachers, Administrators) with different interfaces and permissions for exam creation, administration, and taking.
+
+**Target Platforms**:
+- **Mobile (Android)**: Primary focus for students taking exams
+- **Web**: Primary focus for teachers and administrators managing exams
+- **Desktop**: Available but not optimized
+
+**Design Philosophy**: Minimalist design with clean aesthetics, high legibility, and intuitive user experience
+
+---
+
+## SECURITY & DEPLOYMENT CONTEXT
+
+### ⚠️ CRITICAL SECURITY NOTICE
+
+**Current Implementation Status**: This is an **academic/thesis project** with the following characteristics:
+
+#### Acceptable for Academic Context
+- ✅ Private repository with limited access
+- ✅ Dummy/test data only - no real user information
+- ✅ Educational demonstration purpose
+- ✅ Trusted stakeholders (supervisors, campus staff)
+- ✅ Simplified setup for thesis evaluation
+
+#### NOT Suitable for Production
+- ❌ Hardcoded credentials in source code (`lib/services/auth_service.dart`)
+- ❌ Service role key exposed in client-side code
+- ❌ No environment variable configuration
+- ❌ Firebase service account private key in Edge Functions
+
+### Production Deployment Requirements
+
+Before deploying to production, the following MUST be implemented:
+
+1. **Environment Variables**: Never hardcode credentials
+   ```dart
+   // Use environment variables instead
+   class AppConfig {
+     static String get supabaseUrl =>
+       const String.fromEnvironment('SUPABASE_URL');
+     static String get supabaseAnonKey =>
+       const String.fromEnvironment('SUPABASE_ANON_KEY');
+   }
+   ```
+
+2. **Service Role Key Protection**: Service role key should only be used in server-side code (Edge Functions, cloud functions), never in client-side Flutter app
+
+3. **Credential Rotation**: Generate new API keys for production environment
+
+4. **Access Control**: Enable proper RLS policies, implement rate limiting, use JWT with expiration
+
+5. **Security Audits**: Regular security reviews, implement monitoring and alerting
+
+**Reference**: See README.md for comprehensive security notice and deployment checklist
+
+---
 
 ## ARCHITECTURE & TECHNOLOGY STACK
 
-### Frontend
-- **Framework**: Flutter 3.x dengan Dart
-- **State Management**: Riverpod 2.4.9
-- **Navigation**: Go Router 12.1.3 dengan role-based routing
-- **Security**: flutter_secure_storage 9.0.0
-- **Theme**: Custom minimalist blue theme
+### Frontend Stack
+- **Framework**: Flutter 3.x with Dart SDK
+- **State Management**: Riverpod 2.4.9 - Reactive state management
+- **Navigation**: Go Router 12.1.3 - Declarative routing with role-based protection
+- **Local Storage**: flutter_secure_storage 9.0.0 - Secure token storage
+- **Theme**: Custom minimalist blue theme (#0077B6 primary, #FFB703 accent)
+- **Text Scaling**: Locked to 1.0 to maintain UI consistency
 
-### Backend
-- **Database**: Supabase (PostgreSQL)
-- **Authentication**: Supabase Auth dengan role-based access
-- **Realtime**: Supabase Realtime untuk live monitoring
-- **Storage**: Supabase Storage untuk file management
+### Backend Stack
+- **Backend-as-a-Service**: Supabase (PostgreSQL database)
+- **Authentication**: Supabase Auth with role-based access control
+- **Realtime**: Supabase Realtime for live exam monitoring
+- **API**: Supabase REST API with PostgREST
+- **Edge Functions**: Deno-based serverless functions for push notifications
+
+### Push Notification System (Firebase FCM)
+- **Service**: Firebase Cloud Messaging (HTTP v1 API)
+- **Approach**: Direct token-based (not topics) for personalized notifications
+- **Platform**: Android (primary), iOS possible but not implemented due to Apple Developer fee
+- **Trigger**: Automatic notification when teachers create new exams
+- **Token Management**: Auto-upload on sign-in, refresh handling, invalid token cleanup
+- **Edge Function**: `supabase/functions/on-exam-created/index.ts` handles notification logic
 
 ### Key Dependencies
-- `supabase_flutter: ^2.3.4` - Backend integration
-- `flutter_riverpod: ^2.4.9` - State management
-- `go_router: ^12.1.3` - Navigation
-- `table_calendar: ^3.0.9` - Calendar components
-- `data_table_2: ^2.5.8` - Enhanced data tables
+```yaml
+dependencies:
+  supabase_flutter: ^2.3.4      # Backend integration
+  flutter_riverpod: ^2.4.9       # State management
+  go_router: ^12.1.3             # Navigation
+  flutter_secure_storage: ^9.0.0 # Secure storage
+  table_calendar: ^3.0.9         # Calendar components
+  data_table_2: ^2.5.8           # Enhanced data tables
+  firebase_core: ^3.0.0          # Firebase core
+  firebase_messaging: ^15.0.0    # FCM push notifications
+  flutter_local_notifications: ^17.0.0  # Local notifications
+  http: ^1.2.0                   # HTTP client
+```
 
-## USER ROLES & ACCESS
+---
+
+## USER ROLES & ACCESS CONTROL
 
 ### 1. Students (Mobile-focused)
-- Exam list and availability viewing
-- Exam taking interface dengan timer
-- Question navigation dan answer submission
-- Results viewing dan performance analytics
+**Primary Platform**: Android mobile app
+
+**Features**:
+- Dashboard with quick stats and available exams
+- Course/subject grid view with exam listings
+- Exam list filtered by availability
+- Exam taking interface with:
+  - Real-time timer with color-coded warnings (green → orange → red)
+  - Question navigation grid
+  - Answer selection and modification
+  - CBT security monitoring (app lifecycle detection)
+- Results viewing with:
+  - Score display and percentage
+  - Answer review
+  - Performance analytics
 - Profile management
 
+**Security Restrictions**:
+- Can only view exams for their enrolled classes
+- CBT security logs suspicious activity (app backgrounding)
+- Cannot modify or delete exam data
+- Read-only access to results
+
 ### 2. Teachers (Web-focused)
-- Dashboard dengan exam statistics
-- Exam creation dan management
-- Real-time exam monitoring
-- Question bank management
-- Student results dan analytics
+**Primary Platform**: Web browser
+
+**Features**:
+- Dashboard with exam statistics:
+  - Total exams created
+  - Active exams
+  - Upcoming exams
+  - Student completion rates
+- Exam creation and management:
+  - Create new exams with questions
+  - Schedule exam start/end times
+  - Assign to classes
+  - Manage question bank
+- Real-time exam monitoring:
+  - View active exam sessions
+  - Monitor student progress
+  - Detect suspicious activity
+- Student results and analytics:
+  - View student scores
+  - Export results
+  - Performance analysis
+- Profile management
+
+**Permissions**:
+- Can create exams for their assigned classes
+- Can view results for their students
+- Can monitor active exam sessions
+- Cannot manage users or system settings
 
 ### 3. Administrators (Web-focused)
-- User management dan role assignment
-- Class dan subject management
-- System-wide statistics dan reports
-- Settings configuration
-- Audit log monitoring
+**Primary Platform**: Web browser
 
-## SECURITY FEATURES
+**Features**:
+- Complete system dashboard:
+  - Total users, exams, sessions
+  - System-wide statistics
+  - Recent activities
+- User management:
+  - Create users (students, teachers, admins)
+  - Assign roles and permissions
+  - View user profiles
+  - Manage user status
+- Class management:
+  - Create/edit/delete classes
+  - Assign students to classes
+  - Assign teachers to classes
+- Subject and exam type management
+- Settings configuration:
+  - System settings
+  - View audit logs
+  - Database management
+- Profile management
 
-### CBT Security Implementation
-- **App Lifecycle Monitoring**: Deteksi backgrounding/minimization app
-- **Suspicious Activity Detection**: Log saat navigasi away dari exam interface
-- **Time Enforcement**: Timer control strict dengan auto submission
-- **Session Isolation**: Setiap exam session tracked independently
+**Permissions**:
+- Full system access
+- Can manage all users, classes, subjects
+- Can view all exam results and sessions
+- Can modify system settings
 
-### Authentication Security
-- **Real-time Auth State**: Supabase auth state streaming
-- **Secure Token Storage**: flutter_secure_storage
-- **Role-based Route Protection**: GoRouter redirect logic
-- **Profile Synchronization**: Database triggers untuk auto profile creation
+---
 
 ## PROJECT STRUCTURE
 
+### Directory Layout
 ```
 lib/
-├── app_router.dart           # Navigation dengan role-based routing
-├── main.dart                 # App entry point dengan Riverpod setup
-├── providers/                # State management providers
-│   └── auth_provider.dart
-├── services/                 # Business logic dan API calls
-│   ├── auth_service.dart    # Supabase authentication
-│   ├── exam_service.dart    # Exam operations & teacher activities
-│   └── admin_service.dart   # Admin-specific operations
-├── screens/                  # UI screens organized by role
-│   ├── auth/                # Login & registration
-│   ├── student/             # Student-specific screens
-│   ├── teacher/             # Teacher-specific screens
-│   ├── admin/               # Admin-specific screens
-│   └── profile/             # Shared profile screens
-├── theme/                    # App theming
-│   └── app_theme.dart       # Minimalist blue theme
-└── widgets/                  # Reusable UI components
+├── main.dart                    # App entry point, Firebase/Supabase init
+├── app_router.dart              # Go Router configuration with role-based routing
+├── providers/
+│   └── auth_provider.dart       # Riverpod authentication state provider
+├── services/
+│   ├── auth_service.dart        # Supabase authentication, user management
+│   ├── exam_service.dart        # Exam CRUD, teacher operations
+│   ├── admin_service.dart       # Admin operations, system activities
+│   ├── fcm_service.dart         # FCM initialization, token management
+│   └── edge_function_service.dart # Edge Function HTTP client
+├── screens/
+│   ├── auth/
+│   │   ├── login_screen.dart
+│   │   └── register_screen.dart
+│   ├── student/
+│   │   ├── dashboard_screen.dart
+│   │   ├── course_screen.dart
+│   │   ├── subject_detail_screen.dart
+│   │   ├── exam_list_screen.dart
+│   │   ├── exam_screen.dart           # Exam taking with CBT security
+│   │   ├── results_screen.dart
+│   │   └── profile_screen.dart
+│   ├── teacher/
+│   │   ├── dashboard_screen.dart
+│   │   ├── exam_list_screen.dart
+│   │   ├── exam_detail_screen.dart
+│   │   ├── exam_create_screen.dart
+│   │   ├── exam_monitor_screen.dart
+│   │   ├── results_screen.dart
+│   │   └── profile_screen.dart
+│   ├── admin/
+│   │   ├── dashboard_screen.dart
+│   │   ├── user_management_screen.dart
+│   │   ├── user_detail_screen.dart
+│   │   ├── class_management_screen.dart
+│   │   ├── class_detail_screen.dart
+│   │   ├── classes_screen.dart
+│   │   ├── subjects_screen.dart
+│   │   └── settings_screen.dart
+│   └── profile/
+│       └── edit_profile_dialog.dart
+├── theme/
+│   └── app_theme.dart           # Minimalist blue theme configuration
+└── widgets/
+    └── [reusable UI components]
+
+supabase/
+├── migrations/                  # Database migration scripts
+│   ├── 20250201_add_fcm_tokens_table.sql
+│   └── [future migrations]
+└── functions/
+    └── on-exam-created/
+        └── index.ts             # FCM notification Edge Function
+
+docs/
+├── AI Related/
+│   ├── AI_CONTEXT.md            # This file
+│   └── CLAUDE.md                # Additional AI context
+├── firebase-push-notification-guide.md  # FCM implementation guide
+└── [other documentation]
 ```
 
-## DATABASE SCHEMA (Supabase)
+---
 
-### Main Tables
-- `users` - Authentication dan role management
-- `subjects`, `classes`, `exam_types` - System config
-- `exams` - Exam scheduling dan configuration
-- `questions`, `options` - Question dan answer management
-- `student_exam_sessions` - Exam session tracking
-- `student_answers` - Student answer tracking
-- `student_results` - Computed exam results
-- `teacher_courses` - Teacher-class assignments
-- `students` - Student-class enrollments
-- `settings` - Application configuration
-- `audit_log` - Action tracking
+## DATABASE ARCHITECTURE (Supabase)
 
-### Security Features
-- **Row Level Security (RLS)**: Database-level access control
-- **Database Triggers**: Auto profile creation
-- **Audit Logging**: Track semua important actions
+### Database Tables
 
-## CURRENT IMPLEMENTATION STATUS
+#### Core Tables
+- **users** - User authentication and profile data
+  - id (UUID, primary key)
+  - email (unique)
+  - full_name
+  - role ('Student', 'Teacher', 'Admin')
+  - phone
+  - created_at, updated_at
 
-### ✅ COMPLETED FEATURES
-- Complete Authentication System dengan Supabase
-- Navigation System dengan GoRouter role-based routing
-- All major UI screens untuk Student, Teacher, Admin roles
-- Theme System (minimalist blue theme)
-- CBT Security Features (app lifecycle monitoring)
-- Complete Database Schema dengan RLS policies
-- Real-time monitoring untuk teachers
-- Exam creation dan management system
-- Student exam taking interface
-- Results viewing dan analytics
+- **user_fcm_tokens** - FCM push notification tokens
+  - user_id (references users.id)
+  - fcm_token (unique)
+  - device_info
+  - updated_at
+  - RLS: Users can only manage their own tokens
 
-### 🔄 RECENT CHANGES (Major Update - Nov 2025)
-- **Advanced Activity System**: Implemented comprehensive system activities tracking
-  - Admin dashboard: Complete system-wide activities (exams, users, sessions)
-  - Teacher dashboard: Student-focused activities (exam starts & completions)
-  - Time formatting with UTC timezone handling
-- **Enhanced Management Screens**:
-  - Class management with clickable cards and detail views
-  - User management with detailed user profiles
-  - Class detail screens with student lists and edit/delete functionality
-- **Admin Service Refactoring**:
-  - Separated admin-specific functions from exam operations
-  - Clean architecture with role-based service separation
-- **UI/UX Improvements**:
-  - Percentage-based score display (using student_results.percentage)
-  - Color-coded activity icons (Blue: Start, Green: Completion, Purple: Users)
-  - Clickable navigation cards with proper routing
-- **Database Integration**:
-  - Fixed column references (started_at → created_at)
-  - Proper timezone handling with UTC conversion
-  - Enhanced error handling and null safety
+#### System Configuration
+- **subjects** - Academic subjects/courses
+- **classes** - Student classes/groups
+- **exam_types** - Types of exams (midterm, final, quiz, etc.)
+- **settings** - Application-wide configuration
 
-## PATH DEFAULT
+#### Exam Management
+- **exams** - Exam scheduling and configuration
+  - id, title, description
+  - subject_id, class_id, exam_type_id
+  - start_time, end_time
+  - created_by (references users.id)
+  - status ('Active', 'Inactive', 'Completed')
+  - created_at, updated_at
 
-### Navigasi File System
-**Format Perintah**: `pada path [folder]/[nama_file]`
-**Default Base Path**: `lib\screens\`
+- **questions** - Exam questions
+  - id, exam_id
+  - question_number
+  - question_text
+  - question_type ('MultipleChoice', 'Essay', etc.)
+  - points
+  - created_at
 
-### Contoh Penggunaan:
-- `pada path teacher/exam_monitor_screen.dart` → Membuka `lib\screens\teacher\exam_monitor_screen.dart`
-- `pada path student/exam_screen.dart` → Membuka `lib\screens\student\exam_screen.dart`
-- `pada path admin/dashboard_screen.dart` → Membuka `lib\screens\admin\dashboard_screen.dart`
+- **options** - Multiple choice options
+  - id, question_id
+  - option_text
+  - is_correct (boolean)
+  - created_at
 
-### Struktur Folder yang Tersedia:
+#### Student Exam Data
+- **student_exam_sessions** - Exam session tracking
+  - id, student_id, exam_id
+  - start_time, end_time
+  - status ('In Progress', 'Completed', 'Flagged')
+  - is_flagged (boolean - suspicious activity)
+  - created_at
+
+- **student_answers** - Student answer tracking
+  - id, student_id, exam_id, question_id
+  - selected_option_id
+  - answer_time
+  - UNIQUE constraint on (student_id, exam_id, question_id)
+
+- **student_results** - Computed exam results
+  - id, student_id, exam_id
+  - score, total_questions, correct_answers
+  - percentage (decimal)
+  - completion_time
+  - created_at
+  - UNIQUE constraint on (student_id, exam_id)
+
+#### Teacher & Student Assignments
+- **teacher_courses** - Teacher-class assignments
+  - id, teacher_id, class_id, subject_id
+  - assigned_at
+
+- **students** - Student-class enrollments
+  - id, user_id (references users.id)
+  - class_id
+  - enrolled_at
+
+#### Audit & Security
+- **audit_log** - Action tracking for security
+  - id, user_id, action
+  - table_name, record_id
+  - old_values, new_values (jsonb)
+  - ip_address, user_agent
+  - created_at
+
+### Row Level Security (RLS) Policies
+
+All tables have RLS enabled with policies:
+- **Users**: Can view/update own profile
+- **Exams**: Students can only see exams for their class; teachers can see exams for their assigned classes
+- **Student Data**: Students can only access their own answers, sessions, and results
+- **Admin**: Full access to all data via service role
+
+### Database Triggers
+- **User Profile Creation**: Automatically creates user profile when Supabase Auth user signs up
+- **Timestamp Updates**: Automatically updates updated_at timestamp on row modification
+- **Result Calculation**: Can trigger automatic result calculation after exam completion
+
+---
+
+## PUSH NOTIFICATION SYSTEM (FCM)
+
+### Architecture Overview
+
+The push notification system uses **Firebase Cloud Messaging (HTTP v1 API)** with **Supabase Edge Functions** as the backend orchestrator.
+
+### Flow Diagram
 ```
-lib\screens\
-├── auth/                    # Authentication screens
-│   ├── login_screen.dart
-│   └── register_screen.dart
-├── student/                 # Student-specific screens
-│   ├── dashboard_screen.dart
-│   ├── exam_list_screen.dart
-│   ├── exam_screen.dart
-│   ├── results_screen.dart
-│   └── profile_screen.dart
-├── teacher/                 # Teacher-specific screens
-│   ├── dashboard_screen.dart
-│   ├── exam_list_screen.dart
-│   ├── exam_detail_screen.dart
-│   ├── exam_monitor_screen.dart
-│   ├── results_screen.dart
-│   └── profile_screen.dart
-└── admin/                   # Admin-specific screens
-    ├── dashboard_screen.dart
-    ├── user_management_screen.dart
-    ├── user_detail_screen.dart
-    ├── class_management_screen.dart
-    ├── class_detail_screen.dart
-    ├── classes_screen.dart
-    ├── subjects_screen.dart
-    └── settings_screen.dart
+1. Teacher creates exam → Flutter app
+                        ↓
+2. Exam inserted to database → Supabase PostgreSQL
+                        ↓
+3. Edge Function triggered → exam_service.dart calls EdgeFunctionService
+                        ↓
+4. Edge Function queries students → by class_id
+                        ↓
+5. Fetch FCM tokens → user_fcm_tokens table
+                        ↓
+6. Generate OAuth2 JWT → Firebase service account private key
+                        ↓
+7. Call FCM API → Send notifications to all student devices
+                        ↓
+8. Students receive notification → Android device shows notification
 ```
 
-### Cara Menggunakan:
-1. Sebutkan "pada path" diikuti dengan folder dan nama file
-2. AI akan otomatis menambahkan base path `lib\screens\`
-3. File akan dibaca dan siap untuk diedit atau dianalisis
+### Key Components
 
-### Notes:
-- Gunakan forward slash (`/`) bukan backslash (`\`) dalam perintah
-- Nama file bersifat case-sensitive
-- Pastikan file ada dalam struktur proyek
+#### 1. Flutter Side (lib/services/)
 
-## DEVELOPMENT COMMANDS
+**fcm_service.dart**:
+- Initializes Firebase Messaging on app startup
+- Requests notification permissions
+- Gets FCM token from Firebase
+- Uploads token to Supabase user_fcm_tokens table
+- Sets up auth state listener to upload token when user signs in
+- Handles token refresh automatically
+- Displays foreground notifications using flutter_local_notifications
+- Registers background message handler
+
+**Critical Implementation Details**:
+```dart
+// Auth state listener - KEY FIX for timing issue
+Supabase.instance.client.auth.onAuthStateChange.listen((data) {
+  if (data.event == AuthChangeEvent.signedIn) {
+    // Upload token AFTER user successfully signs in
+    FirebaseMessaging.instance.getToken().then((token) {
+      if (token != null) {
+        _uploadTokenToDatabase(token);
+      }
+    });
+  }
+});
+```
+
+**edge_function_service.dart**:
+- HTTP client for calling Supabase Edge Functions
+- Handles authorization headers
+- Error handling to prevent exam creation failure if notification fails
+
+**exam_service.dart**:
+- Modified to call EdgeFunctionService.notifyExamCreated() after successful exam insertion
+- Graceful degradation: exam creation succeeds even if notification fails
+
+#### 2. Supabase Side (supabase/functions/on-exam-created/)
+
+**index.ts** - Edge Function (Deno):
+- Receives exam data from Flutter app via HTTP POST
+- Queries students by class_id
+- Fetches FCM tokens for all students in the class
+- Generates OAuth2 access token using Firebase service account private key
+- Sends FCM notifications to each student device
+- Handles CORS for web access
+- Timezone conversion: UTC +7 hours for WIB (Indonesia)
+
+**Key Technical Challenges Solved**:
+
+1. **CryptoKey Import Error**:
+   - Problem: TypeError using PEM string with jose library
+   - Solution: Manual PEM to CryptoKey conversion using Deno's native Web Crypto API
+   ```typescript
+   async function importKey(key: string): Promise<CryptoKey> {
+     // Remove PEM headers, decode base64, create Uint8Array
+     return await crypto.subtle.importKey(
+       'pkcs8',
+       binaryDer.buffer,
+       { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+       false,
+       ['sign']
+     );
+   }
+   ```
+
+2. **Request Body Empty Error**:
+   - Problem: CORS preflight OPTIONS request has no body
+   - Solution: Added CORS headers and OPTIONS handler
+   ```typescript
+   if (req.method === 'OPTIONS') {
+     return new Response('ok', { headers: corsHeaders });
+   }
+   ```
+
+3. **Timezone Issue**:
+   - Problem: Notification time showing -7 hours from expected
+   - Solution: Add +7 hours before displaying for WIB timezone
+   ```typescript
+   const examDate = new Date(startTime);
+   examDate.setHours(examDate.getHours() + 7);
+   const notificationBody = `${title} telah dijadwalkan. Mulai: ${examDate.toLocaleString('id-ID')}`;
+   ```
+
+4. **Auth Timing Issue**:
+   - Problem: FCM initializes before Supabase auth state, token not uploaded
+   - Solution: Added auth state change listener to upload token AFTER sign-in
+
+### OAuth2 JWT Generation Flow
+
+1. **Import Service Account Private Key** (PEM format) → CryptoKey
+2. **Create JWT** with claims:
+   - iss: Firebase client email
+   - scope: https://www.googleapis.com/auth/firebase.messaging
+   - aud: https://oauth2.googleapis.com/token
+   - exp: Current time + 3600 seconds
+   - iat: Current time
+3. **Sign JWT** with private key using RS256
+4. **Exchange JWT for Access Token** via OAuth2 endpoint
+5. **Use Access Token** to call FCM API (valid for 1 hour)
+
+### Notification Payload Structure
+```typescript
+{
+  message: {
+    token: "device_fcm_token",
+    notification: {
+      title: "Ujian Baru Dibuat",
+      body: "Matematika telah dijadwalkan. Mulai: 1/2/2026, 08:00:00"
+    },
+    data: {
+      type: "exam_created",
+      exam_id: "uuid",
+      class_id: "uuid"
+    },
+    android: {
+      priority: "high",
+      notification: {
+        channel_id: "cbt_exam_channel",
+        sound: "default"
+      }
+    }
+  }
+}
+```
+
+### FCM Token Lifecycle
+
+1. **Initial Token Generation**: App requests permission, Firebase generates token
+2. **Token Upload**: Token uploaded to user_fcm_tokens table when user signs in
+3. **Token Refresh**: Firebase may refresh token, listener auto-uploads new token
+4. **Token Invalidation**: If token becomes invalid (UNREGISTERED error), device needs to regenerate by opening app
+
+### Error Handling
+
+- **Graceful Degradation**: Exam creation succeeds even if notification fails
+- **Invalid Token Handling**: UNREGISTERED errors logged, don't block other notifications
+- **Network Errors**: Caught and logged, don't crash the app
+- **Empty Results**: Students found but no FCM tokens → return success (no one to notify)
+
+---
+
+## SECURITY IMPLEMENTATION
+
+### CBT (Computer-Based Test) Security
+
+#### App Lifecycle Monitoring
+Implemented in `lib/screens/student/exam_screen.dart`:
+```dart
+// Detects when app is minimized or backgrounded
+WidgetsBinding.instance.didChangeAppLifecycleState.listen((state) {
+  if (state != AppLifecycleState.resumed) {
+    // Log suspicious activity
+    _logSuspiciousActivity('App backgrounded during exam');
+  }
+});
+```
+
+#### Suspicious Activity Detection
+- Logs when app is minimized/backgrounded
+- Detects navigation away from exam interface
+- Records timestamps of suspicious events
+- Teachers can view flagged sessions in monitoring dashboard
+
+#### Time Enforcement
+- Strict timer controls with automatic submission
+- Timer color-coded warnings:
+  - Green: > 10 minutes remaining
+  - Orange: 5-10 minutes remaining
+  - Red: < 5 minutes remaining
+- Auto-submit when timer reaches zero
+
+#### Session Isolation
+- Each exam session tracked independently
+- Start and end timestamps recorded
+- Session status: 'In Progress', 'Completed', 'Flagged'
+- Teachers can monitor active sessions in real-time
+
+### Authentication Security
+
+#### Real-time Auth State
+```dart
+Supabase.instance.client.auth.onAuthStateChange.listen((data) {
+  // Immediate session state updates
+  // Redirect to login on session expiry
+});
+```
+
+#### Secure Token Storage
+```dart
+// Uses flutter_secure_storage for persistent auth tokens
+final storage = FlutterSecureStorage();
+await storage.write(key: 'supabase_session', value: sessionToken);
+```
+
+#### Role-based Route Protection
+```dart
+// GoRouter redirect logic
+redirect: (context, state) {
+  final user = authProvider.currentUser;
+  if (user == null) return '/login';
+  if (!state.path.contains(user.role.toLowerCase())) {
+    return '/${user.role.toLowerCase()}/dashboard';
+  }
+  return null;
+}
+```
+
+### Data Security
+
+#### Row Level Security (RLS)
+- Database-level access control based on user roles
+- Students can only access their own data
+- Teachers can only access their assigned classes
+- Admins have full access via service role
+
+#### Input Validation
+- All forms include validation and sanitization
+- Email format validation
+- Password strength requirements
+- Text input length limits
+
+#### Error Boundaries
+- Comprehensive error handling with try-catch blocks
+- User-friendly error messages in Indonesian
+- Console logging for debugging
+- Graceful fallback for failed operations
+
+---
+
+## DESIGN SYSTEM
+
+### Color Palette
+- **Primary Blue**: #0077B6 - Headers, primary buttons, active states
+- **Accent Yellow/Orange**: #FFB703 - CTA buttons, warnings, progress indicators
+- **Background**: #F8F9FA / #FFFFFF - Main backgrounds, cards
+- **Text/Icons**: #023047 - Body text, navigation labels
+- **Success**: #4CAF50
+- **Error**: #F44336
+- **Warning**: #FF9800
+
+### Typography
+- **Font**: Roboto (Material Design default)
+- **Spacing**: Consistent multiples of 8 pixels (8, 16, 24, 32, 48)
+- **Border Radius**: 8.0px for cards and buttons
+- **Elevation**: Minimal elevation (0-4px) for clean design
+
+### Component Guidelines
+- **Cards**: White background, subtle shadow, rounded corners
+- **Buttons**: Primary blue for actions, accent for CTAs, outlined for secondary
+- **Inputs**: Bordered with focus state color change
+- **Navigation**: Bottom navigation for mobile, sidebar for web
+- **Loading**: CircularProgressIndicator for primary, LinearIndicator for lists
+
+### Responsive Design
+- **Mobile**: Portrait-optimized, bottom navigation, compact cards
+- **Web**: Landscape-optimized, sidebar navigation, data tables
+- **Desktop**: Same as web but with max width constraints
+
+---
+
+## DEVELOPMENT WORKFLOW
 
 ### Flutter Commands
 ```bash
-flutter run                    # Run debug mode
+# Development
+flutter run                    # Run in debug mode
 flutter run -d chrome         # Run web version
 flutter run -d windows        # Run Windows desktop
+flutter run -d <device-id>    # Run on specific device
+
+# Building
 flutter build apk             # Build Android APK
 flutter build web             # Build web version
-flutter test                  # Run tests
+flutter build windows         # Build Windows desktop
+
+# Testing
+flutter test                  # Run all tests
+flutter test --coverage       # Run with coverage
 flutter analyze               # Static analysis
-flutter pub get              # Get dependencies
+flutter doctor                # Check environment
+
+# Maintenance
+flutter pub get              # Install dependencies
 flutter clean                # Clean build cache
 ```
 
-### Development Workflow
-- Use `flutter pub get` setelah modify pubspec.yaml
-- Use `flutter clean` untuk build issues
-- Hot reload (press 'r') untuk faster iteration
-- Hot restart (press 'R') untuk state changes
-- Use `flutter debug` untuk debugging
+### Hot Reload Tips
+- Press 'r' in terminal for hot reload (fast, preserves state)
+- Press 'R' in terminal for hot restart (slower, resets state)
+- Hot reload works for UI changes, not for logic changes
+- Hot restart required for:
+  - New dependencies
+  - initState changes
+  - Native code changes
+  - Navigator changes
 
-## CONFIGURATION FILES
-
-### Supabase Setup
-Update credentials di `lib/services/auth_service.dart`:
-```dart
-await Supabase.initialize(
-  url: 'YOUR_SUPABASE_URL',
-  anonKey: 'YOUR_SUPABASE_ANON_KEY',
-);
-```
-
-### SQL Scripts Available
-1. `supabase_setup.sql` - Main database schema
-2. `create_demo_accounts_simple.sql` - Demo accounts
-3. `fix_user_profile_trigger.sql` - Profile trigger fix
-4. `sync_existing_users.sql` - Sync existing users
-5. `fix_rls_recursion.sql` - RLS recursion fix
-6. `assign_student_to_class.sql` - Student class assignment
-7. `get_system_activities.sql` - SQL queries for system activities tracking
-
-## DESIGN PRINCIPLES
-
-### UI/UX Guidelines
-- **Minimalist Design**: Clean lines, ample whitespace
-- **Blue Theme**: Primary blue (#0077B6) dengan accent yellow/orange (#FFB703)
-- **High Legibility**: Text scaling locked to 1.0
-- **Mobile-first**: Student interface mobile-optimized
-- **Web-optimized**: Teacher/Admin interface web-optimized
-
-### Code Quality Standards
-- **Flutter Lints**: Strict code quality enforcement
-- **Null Safety**: Full null safety implementation
-- **Clean Architecture**: Clear layer separation
-- **Error Handling**: Comprehensive error boundaries
-- **Indonesian Localization**: Error messages in Indonesian
-
-## TESTING STRUCTURE (To Be Implemented)
-
-```
-test/
-├── unit/                   # Unit tests
-│   ├── services/
-│   └── providers/
-├── widget/                 # Widget tests
-│   ├── auth/
-│   ├── student/
-│   ├── teacher/
-│   └── admin/
-└── integration/            # Integration tests
-    ├── auth_flow_test.dart
-    └── exam_flow_test.dart
-```
-
-## CURRENT ISSUES & TODOs
-
-### Known Issues
-- [Check git status untuk modified files]
-- [Review error logs untuk recurring issues]
-
-### Development Priorities
-- [Add user-defined priorities here]
-- [Current sprint goals]
-
-## IMPORTANT NOTES
-
-### Production Considerations
-- **Security**: CBT security features are critical
-- **Real-time**: Teachers need live monitoring capabilities
-- **Scalability**: Handle concurrent exam sessions
-- **Reliability**: Ensure exam data integrity
-
-### Performance Considerations
-- **Network Error Handling**: Graceful handling of connectivity issues
-- **Local Storage**: Secure offline capabilities
-- **Memory Management**: Optimize for mobile devices
-- **Database Queries**: Efficient data fetching patterns
-
-## KEY IMPLEMENTATION DETAILS
-
-### Activity System Architecture
-- **AdminService.getSystemActivities()**: Complete system-wide activities
-  - Exam creation (using updated_at for latest changes)
-  - Student exam sessions (starts & completions)
-  - User registrations with role indicators
-  - Formatted time display with UTC handling
-- **ExamService.getTeacherSystemActivities()**: Teacher-focused activities
-  - Only student exam activities (filtered for teacher relevance)
-  - Score display using student_results.percentage field
-  - Clean separation from admin-specific functions
-
-### UI Navigation Enhancements
-- **Clickable Cards**: Management screens with navigation to detail views
-- **Dynamic Routing**: GoRouter integration with role-based access
-- **Activity Icons**: Color-coded by activity type
-  - 🔵 Blue: Exam creation & start activities
-  - 🟢 Green: Exam completion activities
-  - 🟣 Purple: User registration activities
-
-### Database Optimizations
-- **Timezone Handling**: UTC parsing with local conversion
-- **Column Updates**: Fixed references (started_at → created_at, completed_at → created_at)
-- **Field Usage**: Score display using student_results.percentage instead of raw scores
-- **Query Efficiency**: Optimized JOIN operations with proper error handling
-
-## LAST UPDATED
-**Date**: 2025-11-18
-**Git Branch**: master
-**Status**: 99% Complete - Production Ready
-
-### Major Implementations (Nov 2025):
-- ✅ **Advanced Activity Dashboard** - Real-time system activities with proper time formatting
-- ✅ **Management Screen Enhancement** - Clickable cards with detail views for users & classes
-- ✅ **Service Architecture Refactoring** - Clean separation of admin vs exam operations
-- ✅ **Navigation System** - Complete GoRouter integration with role-based routing
-- ✅ **Database Integration Fixes** - Proper column references and timezone handling
-- ✅ **UI/UX Polish** - Color-coded activities, percentage scores, responsive layouts
-
-### Technical Debt Resolved:
-- ✅ **Time Display Issues** - Fixed UTC vs local time inconsistencies
-- ✅ **Column Reference Errors** - Updated database field mappings
-- ✅ **Service Separation** - Moved teacher activities to appropriate service layer
-- ✅ **Navigation Flow** - Implemented proper routing for all management screens
-- ✅ **Error Handling** - Comprehensive null safety and error boundaries
+### Debugging
+- Use `flutter debug` for debugging with breakpoints
+- Use `flutter logs` to view device logs
+- Use `print()` or `debugPrint()` for console logging
+- Use DevTools for advanced debugging (memory, performance)
 
 ---
-*File ini sebagai konteks utama untuk AI assistant dalam development CBT System. Update file ini saat ada perubahan signifikan pada architecture, features, atau configuration.*
+
+## ERROR HANDLING & LOCALIZATION
+
+### Error Messages (Indonesian)
+
+#### Authentication Errors
+- "Email tidak boleh kosong" - Email cannot be empty
+- "Password tidak boleh kosong" - Password cannot be empty
+- "Email atau password salah" - Invalid email or password
+- "Gagal masuk. Periksa koneksi internet Anda." - Login failed. Check internet connection.
+- "Pendaftaran berhasil. Silakan masuk." - Registration successful. Please login.
+- "Gagal mendaftar. Email mungkin sudah terdaftar." - Registration failed. Email may already exist.
+
+#### Network Errors
+- "Gagal terhubung ke server. Periksa koneksi internet." - Failed to connect to server. Check internet connection.
+- "Terjadi kesalahan jaringan. Silakan coba lagi." - Network error occurred. Please try again.
+- "Request timeout. Periksa koneksi internet Anda." - Request timeout. Check your internet connection.
+
+#### Form Validation
+- "Nama lengkap tidak boleh kosong" - Full name cannot be empty
+- "Email tidak valid" - Invalid email format
+- "Password harus minimal 6 karakter" - Password must be at least 6 characters
+- "Password tidak cocok" - Passwords do not match
+
+#### Exam Errors
+- "Gagal membuat ujian. Silakan coba lagi." - Failed to create exam. Please try again.
+- "Gagal memuat soal. Periksa koneksi internet." - Failed to load questions. Check internet connection.
+- "Waktu ujian telah berakhir." - Exam time has expired.
+- "Ujian belum tersedia." - Exam is not available yet.
+
+### Error Handling Patterns
+
+#### UI Error Display
+```dart
+try {
+  await someAsyncOperation();
+} catch (e) {
+  if (!mounted) return;
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(content: Text('Gagal: $e')),
+  );
+}
+```
+
+#### Service Layer Error Handling
+```dart
+try {
+  final response = await _supabase.from('table').select();
+  return response;
+} catch (e) {
+  debugPrint('Error: $e');
+  throw Exception('Gagal memuat data');
+}
+```
+
+---
+
+## TESTING GUIDELINES
+
+### Test Structure (To Be Implemented)
+```
+test/
+├── unit/                   # Unit tests for business logic
+│   ├── services/
+│   │   ├── auth_service_test.dart
+│   │   ├── exam_service_test.dart
+│   │   ├── fcm_service_test.dart
+│   │   └── edge_function_service_test.dart
+│   └── providers/
+│       └── auth_provider_test.dart
+├── widget/                 # Widget tests for UI components
+│   ├── auth/
+│   │   ├── login_screen_test.dart
+│   │   └── register_screen_test.dart
+│   ├── student/
+│   │   ├── exam_screen_test.dart
+│   │   └── dashboard_screen_test.dart
+│   ├── teacher/
+│   │   └── exam_create_screen_test.dart
+│   └── admin/
+│       └── user_management_screen_test.dart
+└── integration/            # Integration tests for complete flows
+    ├── auth_flow_test.dart
+    ├── exam_creation_flow_test.dart
+    ├── exam_taking_flow_test.dart
+    └── notification_flow_test.dart
+```
+
+### Testing Guidelines
+- Use `flutter_test` for unit and widget tests
+- Mock Supabase services using `mockito` or `mocktail`
+- Mock Firebase Messaging for FCM tests
+- Test authentication state changes
+- Test role-based routing
+- Test CBT security features (app lifecycle)
+- Include integration tests for critical flows
+- Aim for >80% code coverage
+
+---
+
+## DEPLOYMENT
+
+### Current Status: Academic/Skripsi Environment
+
+#### Production Deployment Checklist
+Before deploying to production:
+
+- [ ] Remove hardcoded credentials from `lib/services/auth_service.dart`
+- [ ] Implement environment variable configuration
+- [ ] Use different Supabase project for production
+- [ ] Generate new API keys (don't use development keys)
+- [ ] Configure proper RLS policies (test thoroughly)
+- [ ] Implement SSL/TLS for all communications
+- [ ] Set up monitoring and alerting (Sentry, Firebase Crashlytics)
+- [ ] Implement backup strategy (database backups, code repository)
+- [ ] Conduct security testing (penetration testing)
+- [ ] Enable two-factor authentication for admin accounts
+- [ ] Review and update dependencies regularly
+- [ ] Set up CI/CD pipeline (GitHub Actions, GitLab CI)
+- [ ] Configure app signing keys for Play Store release
+
+### Platform-Specific Deployment
+
+#### Android (Google Play Store)
+1. Generate signing key: `keytool -genkey`
+2. Configure signing in `android/app/build.gradle`
+3. Build release APK: `flutter build apk --release`
+4. Or build App Bundle: `flutter build appbundle --release`
+5. Create Play Store listing
+6. Upload to Play Console
+7. Complete app review process
+
+#### Web (Firebase Hosting / Vercel / Netlify)
+1. Build web version: `flutter build web`
+2. Deploy to Firebase Hosting:
+   ```bash
+   firebase login
+   firebase init hosting
+   firebase deploy
+   ```
+3. Configure domain name
+4. Enable SSL certificate
+
+#### Desktop (Windows)
+1. Build Windows executable: `flutter build windows`
+2. Create installer using Inno Setup or similar
+3. Sign executable (code signing certificate)
+4. Distribute via website or Microsoft Store
+
+---
+
+## COMMON ISSUES & SOLUTIONS
+
+### Build Issues
+
+#### "flutter pub get" fails
+**Solution**:
+```bash
+flutter clean
+flutter pub get
+```
+
+#### Build fails on Windows
+**Solution**:
+- Ensure Visual Studio with C++ desktop development tools installed
+- Run `flutter doctor -v` to diagnose issues
+- Check Android SDK and Java installation
+
+#### Hot reload not working
+**Solution**:
+- Try hot restart (press 'R')
+- Check for syntax errors
+- Some changes require full rebuild (initState, new dependencies)
+
+### Runtime Issues
+
+#### Authentication session expires
+**Solution**: App should automatically redirect to login. If not, check auth state listener in main.dart.
+
+#### Exam timer not accurate
+**Solution**: Timer uses DateTime difference for accuracy, not just Tick. Check device time settings.
+
+#### Notifications not received
+**Solution**:
+1. Check if app has notification permissions
+2. Verify FCM token uploaded to database
+3. Check device notification settings
+4. Reinstall app to regenerate FCM token
+5. Check Edge Function logs in Supabase dashboard
+
+#### CBT security not detecting app backgrounding
+**Solution**:
+- Ensure WidgetsBindingObserver is mixed in
+- Check if didChangeAppLifecycleState is registered
+- Test on physical device (may not work on emulator)
+
+### Database Issues
+
+#### RLS policy blocking legitimate access
+**Solution**:
+- Check RLS policy logic in Supabase dashboard
+- Use `SELECT * FROM auth.users()` to check current user context
+- Temporarily disable RLS for testing (only in development)
+
+#### Query returns empty results
+**Solution**:
+- Check if user has access to requested data (RLS)
+- Verify foreign key relationships
+- Check query filters and join conditions
+
+---
+
+## DOCUMENTATION FILES
+
+### Key Documentation
+- **README.md**: Project overview, security notice, quick start guide
+- **docs/AI Related/AI_CONTEXT.md**: This file - comprehensive AI context
+- **docs/AI Related/CLAUDE.md**: Additional context for Claude Code
+- **docs/firebase-push-notification-guide.md**: Complete FCM implementation guide
+- **CLAUDE.md**: Project-specific guidance for Claude Code
+
+### SQL Scripts
+- **supabase/migrations/20250201_add_fcm_tokens_table.sql**: FCM tokens table
+- **supabase/migrations/**: Future database migrations
+- **docs/supabase_setup.sql**: Complete database schema (legacy, moved to migrations)
+
+---
+
+## GIT & VERSION CONTROL
+
+### Branching Strategy
+- **master**: Main production branch
+- **feature/***: Feature branches (e.g., feature/push-notifications)
+- **fix/***: Bug fix branches (e.g., fix/timer-issue)
+- **refactor/***: Refactoring branches
+
+### Commit Message Convention
+```
+feat: Add new feature
+fix: Fix bug
+refactor: Refactor code
+docs: Update documentation
+test: Add or update tests
+chore: Maintenance tasks
+
+Examples:
+feat: Implement FCM push notification system
+fix: Correct timezone calculation in notifications
+docs: Update AI_CONTEXT.md with project context
+```
+
+### Recent Major Commits
+```
+841ca10 feat: Hide back button on web mode
+60254de feat: Implement edit profile dialog and update user information
+22269a2 feat: Reduce exam card opacity to 65%
+246756f feat: Reduce exam card opacity to 70% for better icon visibility
+546e7c7 feat: Add transparency to exam cards for better icon visibility
+```
+
+---
+
+## FUTURE ENHANCEMENTS
+
+### Planned Features
+- [ ] **iOS Support**: Add iOS push notifications (requires Apple Developer account)
+- [ ] **Offline Mode**: Allow viewing downloaded exams offline
+- [ ] **Exam Analytics**: Advanced analytics for teachers (time spent per question, difficult questions)
+- [ ] **AI Question Generation**: Use AI to generate questions from text
+- [ ] **Proctoring**: Webcam monitoring during exams (privacy concerns)
+- [ ] **Accessibility**: Screen reader support, high contrast mode
+- [ ] **Multi-language**: English and Indonesian language toggle
+- [ ] **Dark Mode**: Complete dark theme implementation
+- [ ] **Export Results**: PDF/Excel export for teachers
+- [ ] **Question Bank**: Shared question bank across teachers
+- [ ] **Exam Templates**: Pre-defined exam templates for quick creation
+- [ ] **Practice Mode**: Students can take practice exams without time limit
+- [ ] **Performance Improvements**: Optimize database queries, implement caching
+- [ ] **Automated Testing**: Add unit, widget, and integration tests
+- [ ] **CI/CD Pipeline**: GitHub Actions for automated testing and deployment
+
+---
+
+## CONTACT & SUPPORT
+
+### For Questions About:
+- **Supabase**: https://supabase.com/docs
+- **Firebase FCM**: https://firebase.google.com/docs/cloud-messaging
+- **Flutter**: https://flutter.dev/docs
+- **Project-Specific Issues**: Open GitHub issue (if public) or contact thesis supervisor
+
+### Useful Resources
+- Supabase Edge Functions: https://supabase.com/docs/guides/functions
+- Firebase Admin SDK: https://firebase.google.com/docs/admin/setup
+- Deno Runtime: https://deno.land/manual
+- Flutter Riverpod: https://riverpod.dev/
+- Go Router: https://gorouter.dev/
+
+---
+
+## LAST UPDATED
+
+**Date**: 2026-02-01
+**Git Branch**: master
+**Status**: Production-Ready (Academic/Skripsi Context)
+**Completion**: ~99% complete
+
+### Major Features Implemented:
+- ✅ Complete authentication system with role-based access
+- ✅ Full CRUD for exams, questions, users, classes, subjects
+- ✅ CBT security features (app lifecycle monitoring)
+- ✅ Real-time exam monitoring for teachers
+- ✅ FCM push notification system (Android)
+- ✅ Minimalist blue theme with responsive design
+- ✅ Admin dashboard with system-wide statistics
+- ✅ Comprehensive security documentation
+
+### Recent Implementations (Feb 2026):
+- ✅ **Firebase FCM Push Notifications**: Complete end-to-end notification system
+- ✅ **Edge Functions**: Deno-based serverless notification trigger
+- ✅ **OAuth2 JWT Generation**: Firebase service account authentication
+- ✅ **FCM Token Management**: Auto-upload and refresh handling
+- ✅ **Timezone Handling**: Proper WIB (UTC+7) display
+- ✅ **Security Documentation**: Comprehensive security notice and disclaimer
+- ✅ **Project Cleanup**: Organized files, removed duplicates, proper folder structure
+
+### Technical Debt Resolved:
+- ✅ **Auth Timing Issue**: Fixed FCM token upload timing with auth state listener
+- ✅ **CORS Issues**: Added CORS headers for web access
+- ✅ **CryptoKey Error**: Implemented proper RSA key handling for Deno
+- ✅ **Timezone Display**: Fixed UTC to WIB conversion
+- ✅ **Error Handling**: Graceful degradation for notification failures
+
+---
+
+*This file serves as the primary context document for AI assistants working on the CBT System. Update this file when there are significant changes to architecture, features, security, or deployment.*
+
+*For detailed code-specific guidance, refer to CLAUDE.md in the same directory.*
