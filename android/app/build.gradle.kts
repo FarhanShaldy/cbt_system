@@ -14,6 +14,7 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
+        isCoreLibraryDesugaringEnabled = true
     }
 
     kotlinOptions {
@@ -45,6 +46,9 @@ android {
 
         // Firebase Cloud Messaging
         implementation(platform("com.google.firebase:firebase-messaging:24.0.0"))
+
+        // Core library desugaring (required for flutter_local_notifications)
+        coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.0.4")
     }
 }
 

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'auth_service.dart';
+import 'edge_function_service.dart';
 import '../theme/app_theme.dart';
 
 class ExamService {
@@ -435,6 +436,10 @@ class ExamService {
           .insert(examWithCreator)
           .select()
           .single();
+
+      // Kirim notifikasi ke semua siswa setelah exam berhasil dibuat
+      debugPrint('📤 Exam created successfully, notifying students...');
+      EdgeFunctionService.notifyExamCreated(response);
 
       return response;
     } catch (e) {

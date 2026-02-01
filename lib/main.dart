@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -10,14 +11,19 @@ import 'app_router.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Initialize Firebase
-  await Firebase.initializeApp();
-
-  // Initialize Supabase
+  // Initialize Supabase FIRST (required by FCMService)
   await AuthService.initialize();
 
-  // Initialize FCM Service
-  await FCMService.initialize();
+  // Initialize Firebase (Android/iOS only - skip for web)
+  if (!kIsWeb) {
+    try {
+      await Firebase.initializeApp();
+      // Initialize FCM Service (requires Supabase to be initialized first)
+      await FCMService.initialize();
+    } catch (e) {
+      debugPrint('❌ Firebase initialization error: $e');
+    }
+  }
 
   runApp(
     const ProviderScope(
