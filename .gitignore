@@ -37,7 +37,7 @@ migrate_working_dir/
 .worktrees/
 
 # Documentation plans (working drafts - keep locally but don't commit)
-docs/plans/
+# docs/plans/ - REMOVED: Now tracking design documents
 
 # Symbolication related
 app.*.symbols
