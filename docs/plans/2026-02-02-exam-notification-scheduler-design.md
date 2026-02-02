@@ -213,7 +213,7 @@ SELECT cron.schedule(
 
 ## 📱 Pesan Notifikasi Dinamis
 
-Pesan disesuaikan berdasarkan `exam_types.name` (Final Exam, Mid Term, Quiz, Assignment).
+Pesan disesuaikan berdasarkan `exam_types.name` (UAS, UTS, Ujian Harian, Tugas).
 
 ### Template Pesan
 
@@ -229,17 +229,17 @@ Pesan disesuaikan berdasarkan `exam_types.name` (Final Exam, Mid Term, Quiz, Ass
 
 ### Contoh Output
 
-**Final Exam:**
+**UAS:**
 ```
-Title: Final Exam Akan Dimulai!
-Body: Final Exam Matematika: Ujian Akhir Semester
+Title: UAS Akan Dimulai!
+Body: UAS Matematika: Ujian Akhir Semester
        Akan dimulai dalam 2 jam pada pukul 10:00 WIB
 ```
 
-**Quiz:**
+**Ujian Harian:**
 ```
-Title: Quiz Akan Dimulai!
-Body: Quiz Matematika: Kuis Harian
+Title: Ujian Harian Akan Dimulai!
+Body: Ujian Harian Matematika: Kuis Harian
        Akan dimulai dalam 2 jam pada pukul 10:00 WIB
 ```
 

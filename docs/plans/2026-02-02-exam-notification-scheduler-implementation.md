@@ -1413,7 +1413,7 @@ Before considering this feature complete, verify:
 ✅ **System Complete When:**
 1. Students automatically receive all 7 types of exam reminders
 2. No duplicate notifications (UNIQUE constraint working)
-3. Messages are dynamic based on exam_type (Final Exam vs Quiz)
+3. Messages are dynamic based on exam_type (UAS, UTS, Ujian Harian, Tugas)
 4. Database stays clean (auto-cleanup working)
 5. System runs without manual intervention
 6. Easy to monitor and debug via SQL queries
