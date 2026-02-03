@@ -267,12 +267,13 @@ serve(async (req) => {
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const supabase = createClient(supabaseUrl, supabaseKey);
 
-    // 1. Fetch pending notifications
+    // 1. Fetch pending notifications (exclude exam_created - handled by on-exam-created)
     const { data: pendingNotifications, error: notificationError } = await supabase
       .from('exam_notifications')
       .select('*')
       .eq('status', 'pending')
-      .lte('scheduled_for', new Date().toISOString());
+      .lte('scheduled_for', new Date().toISOString())
+      .not('notification_type', 'eq', 'exam_created');  // Skip exam_created (real-time only)
 
     if (notificationError) {
       throw new Error(`Failed to fetch pending notifications: ${notificationError.message}`);
