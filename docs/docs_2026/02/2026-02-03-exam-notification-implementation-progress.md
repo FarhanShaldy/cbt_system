@@ -145,15 +145,18 @@ EXECUTE FUNCTION update_updated_at_column();
 
 ---
 
-### 2. Trigger Function
+### 2. Trigger Function (REMOVED)
 
-**Function:** `handle_exam_created_notification()`
+**Function:** `handle_exam_created_notification()` - **REMOVED**
 
-**Trigger:** Otomatis saat exam baru dibuat
+**Trigger:** `exam_created_notification_trigger` - **REMOVED**
 
-**Logic:**
-- Insert notifikasi `exam_created` saat INSERT ke tabel `exams`
-- Tidak dipanggil oleh pg_cron, langsung trigger
+**Update (2026-02-03):**
+- ❌ Trigger dan function DIHAPUS karena menyebabkan duplikasi
+- ✅ `exam_created` sekarang langsung dibuat oleh `on-exam-created` Edge Function setelah FCM terkirim
+- ✅ Tidak ada lagi duplikasi notifikasi
+
+**Lihat Kendala 8 untuk detail lebih lanjut.**
 
 ---
 
@@ -189,13 +192,19 @@ SELECT cron.schedule(
 
 ---
 
-## 🔌 Supabase Edge Function
+## 🔌 Supabase Edge Functions
 
-### File: `supabase/functions/send-exam-reminders/index.ts`
+### 1. send-exam-reminders
 
-**Version:** 3
+**File:** `supabase/functions/send-exam-reminders/index.ts`
+
+**Version:** 5
 **verify_jwt:** false (untuk external calls dari cron-job.org)
 **Status:** ✅ Active & Tested
+
+**Changes from v3:**
+- Added filter: `.not('notification_type', 'eq', 'exam_created')` untuk exclude exam_created notifications
+- exam_created sekarang ditangani exclusively oleh `on-exam-created` function
 
 **Flow:**
 1. Query `exam_notifications` dengan status `pending` dan `scheduled_for <= NOW()`
@@ -216,6 +225,30 @@ SELECT cron.schedule(
 - Database menyimpan UTC
 - Menambah +7 jam untuk display WIB di pesan notifikasi
 - Format: `DD/MM/YYYY HH:MM WIB`
+
+---
+
+### 2. on-exam-created
+
+**File:** `supabase/functions/on-exam-created/index.ts`
+
+**Version:** 13
+**verify_jwt:** false
+**Status:** ✅ Active & Tested
+
+**Purpose:** Real-time notification saat exam dibuat
+
+**Flow:**
+1. Trigger saat exam baru dibuat (via Flutter app)
+2. Query students di kelas tersebut
+3. Query FCM tokens
+4. Kirim FCM notification
+5. **Insert audit trail ke `exam_notifications`** dengan status='sent' (jika sukses)
+
+**Key Changes from Previous Versions:**
+- Added audit trail insert logic setelah FCM berhasil dikirim
+- Record langsung berstatus 'sent' (bukan 'pending') karena FCM sudah dikirim
+- Menyimpan recipient_count dan sent_at
 
 ---
 
@@ -271,6 +304,45 @@ Title: UTS Baru Dijadwalkan
 Body: UTS Sejarah: UTS Sejarah
        Mulai: 03/02/2026, 06.55 WIB
 ```
+
+---
+
+### Test 2: UAS Kimia - Full End-to-End Test ✅
+
+**Exam Details:**
+- Title: UAS Kimia
+- Class: 10 A
+- Subject: Kimia
+- Exam Type: UAS
+- Start Time: 2026-02-03 02:10:00 UTC (09:10 WIB)
+- End Time: 2026-02-03 02:35:00 UTC (09:35 WIB)
+
+**Notifications Sent:**
+
+| # | Type | Scheduled (WIB) | Sent At (WIB) | Status | Recipients | User Confirmation |
+|---|------|-----------------|---------------|--------|------------|-------------------|
+| 1 | exam_created | 08:53:55 | 08:53:55 | ✅ sent | 2 siswa | ✅ Diterima |
+| 2 | fifteen_min_before | 09:00:00 | 09:00:36 | ✅ sent | 2 siswa | ✅ Diterima |
+| 3 | thirty_min_before_deadline | 09:05:00 | 09:05:10 | ✅ sent | 2 siswa | ✅ Diterima |
+| 4 | exam_started | 09:10:00 | 09:10:13 | ✅ sent | 2 siswa | ✅ Diterima |
+
+**Result:**
+- ✅ **4/4 notifikasi berhasil dikirim**
+- ✅ **User konfirmasi menerima SEMUA notifikasi di HP**
+- ✅ Rata-rata delay: 13-40 detik setelah scheduled time
+- ✅ Tidak ada duplikasi
+- ✅ Audit trail lengkap di database
+- ✅ Status berubah proper: pending → sent
+- ✅ sent_at terisi dengan tepat
+- ✅ recipient_count tercatat dengan benar
+
+**Performance:**
+- exam_created: 0 detik delay (real-time)
+- fifteen_min_before: 36 detik delay
+- thirty_min_before_deadline: 10 detik delay
+- exam_started: 13 detik delay
+
+**Conclusion:** ✅ **SISTEM BERJALAN 100% OTOMATIS DAN PRODUCTION READY**
 
 ---
 
@@ -504,6 +576,121 @@ Urutan perbaikan:
 
 ---
 
+### Kendala 8: Database Trigger Menyebabkan Duplikasi exam_created
+
+**Masalah:**
+```
+User: "notifikasi ujian telah dibuat menjadi double"
+
+Database:
+- exam_created notification muncul 2 record
+- Record 1: status='pending', sent_at=NULL (dari trigger)
+- Record 2: status='sent', sent_at=terisi (dari Edge Function)
+```
+
+**Root Cause:**
+Ada **database trigger** `exam_created_notification_trigger` yang otomatis insert ke `exam_notifications` setiap kali exam dibuat:
+
+```sql
+-- Trigger ini INSERT dengan status='pending'
+CREATE TRIGGER exam_created_notification_trigger
+AFTER INSERT ON exams
+FOR EACH ROW
+EXECUTE FUNCTION handle_exam_created_notification();
+```
+
+Sementara `on-exam-created` Edge Function juga insert audit trail setelah FCM terkirim.
+
+Hasilnya: **2 record untuk 1 exam** ❌
+
+**Solusi:**
+Drop trigger dan function:
+
+```sql
+-- 1. Drop trigger
+DROP TRIGGER IF EXISTS exam_created_notification_trigger ON public.exams;
+
+-- 2. Drop function
+DROP FUNCTION IF EXISTS public.handle_exam_created_notification() CASCADE;
+
+-- 3. Clean up duplicate pending records
+DELETE FROM exam_notifications
+WHERE notification_type = 'exam_created'
+  AND status = 'pending'
+  AND sent_at IS NULL;
+```
+
+**Result:** ✅ **Fixed - Tidak ada lagi duplikasi**
+- exam_created sekarang HANYA dibuat oleh `on-exam-created` Edge Function
+- Status langsung 'sent' (karena FCM sudah dikirim)
+- Tidak ada pending record untuk exam_created
+
+---
+
+### Kendala 9: fifteen_min_before Notification Tidak Terkirim
+
+**Masalah:**
+```
+User: "saat waktu 15 menit sebelum ujian, saya tidak mendapatkan notifikasinya"
+
+Database:
+- one_day_before, two_hours_before, thirty_min_before: ✅ bekerja
+- fifteen_min_before: ❌ gagal terus
+```
+
+**Root Cause:**
+Database check constraint ada TYPO:
+
+```sql
+-- Constraint di database
+CHECK (notification_type IN (
+  'exam_created',
+  'one_day_before',
+  'two_hours_before',
+  'thirty_min_before',
+  'fINUEEN_MIN_BEFORE',  -- ← TYPO! Salah ketik
+  'exam_started',
+  'thirty_min_before_deadline'
+))
+```
+
+Setiap kali pg_cron mencoba insert `fifteen_min_before`, database **REJECT** karena constraint violation.
+
+**Solusi:**
+Fix constraint dengan nama yang benar:
+
+```sql
+-- 1. Drop typo constraint
+ALTER TABLE exam_notifications
+DROP CONSTRAINT exam_notifications_notification_type_check;
+
+-- 2. Recreate dengan definisi yang benar
+ALTER TABLE exam_notifications
+ADD CONSTRAINT exam_notifications_notification_type_check
+CHECK (notification_type IN (
+  'exam_created',
+  'one_day_before',
+  'two_hours_before',
+  'thirty_min_before',
+  'fifteen_min_before',  -- ← Fixed!
+  'exam_started',
+  'thirty_min_before_deadline'
+));
+```
+
+**Verification:**
+```sql
+-- Manual test
+SELECT check_and_queue_notifications();
+-- Result: 1 (1 notification queued = fifteen_min_before) ✅
+```
+
+**Result:** ✅ **Fixed - fifteen_min_before sekarang bekerja**
+- Test pada UAS Kimia: fifteen_min_before terkirim 09:00:36 WIB ✅
+- User konfirmasi menerima notifikasi di HP ✅
+
+---
+
 ## 📊 Timeline Permasalahan
 
 ```
@@ -567,13 +754,22 @@ Total time to resolve: ~28 menit
 
 | Component | Status | Version | Last Updated |
 |-----------|--------|---------|--------------|
-| pg_cron | ✅ Active | Job ID: 10 | 2026-02-02 |
-| exam_notifications table | ✅ Active | - | 2026-02-02 |
-| check_and_queue_notifications() | ✅ Active | - | 2026-02-02 |
-| handle_exam_created_notification() | ✅ Active | - | 2026-02-02 |
-| send-exam-reminders Edge Function | ✅ Active | v3 | 2026-02-02 |
-| cron-job.org | ✅ Active | - | 2026-02-02 |
-| Firebase FCM | ✅ Configured | - | 2026-02-02 |
+| pg_cron | ✅ Active | Job ID: 10 | 2026-02-03 |
+| exam_notifications table | ✅ Active | - | 2026-02-03 |
+| check_and_queue_notifications() | ✅ Active | - | 2026-02-03 |
+| handle_exam_created_notification() | ❌ **REMOVED** | - | 2026-02-03 |
+| exam_created_notification_trigger | ❌ **REMOVED** | - | 2026-02-03 |
+| send-exam-reminders Edge Function | ✅ Active | **v5** | 2026-02-03 |
+| on-exam-created Edge Function | ✅ Active | **v13** | 2026-02-03 |
+| cron-job.org | ✅ Active | - | 2026-02-03 |
+| Firebase FCM | ✅ Configured | - | 2026-02-03 |
+
+**Architecture Updates:**
+- ✅ exam_created notifications dibuat oleh `on-exam-created` Edge Function (real-time)
+- ✅ Reminder notifications dibuat oleh `check_and_queue_notifications()` (scheduled)
+- ✅ `send-exam-reminders` memproses reminder notifications (excludes exam_created)
+- ✅ Tidak ada duplikasi
+- ✅ All notifications working perfectly
 
 ---
 
@@ -617,9 +813,10 @@ ORDER BY created_at DESC;
 
 ---
 
-**Document Version:** 1.1
+**Document Version:** 1.2
 **Last Updated:** 2026-02-03
 **Changes:**
 - v1.0: Initial documentation
 - v1.1: Added detailed obstacles & solutions section
-**Status:** ✅ Production Ready
+- v1.2: Added final testing results (UAS Kimia - 4/4 notifications received), removed trigger info, updated versions (v5, v13)
+**Status:** ✅ Production Ready & User Tested
