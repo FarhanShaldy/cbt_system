@@ -98,7 +98,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      backgroundColor: theme.colorScheme.primary,
+      backgroundColor: theme.colorScheme.surface,
       body: SafeArea(
         child: Center(
           child: AnimatedBuilder(
@@ -116,11 +116,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                         width: 120,
                         height: 120,
                         decoration: BoxDecoration(
-                          color: theme.colorScheme.surfaceContainer,
+                          color: theme.colorScheme.primary,
                           borderRadius: BorderRadius.circular(24),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.1),
+                              color: theme.colorScheme.primary.withValues(alpha: 0.3),
                               blurRadius: 20,
                               offset: const Offset(0, 10),
                             ),
@@ -129,7 +129,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                         child: Icon(
                           Icons.quiz_outlined,
                           size: 60,
-                          color: theme.colorScheme.primary,
+                          color: theme.colorScheme.surface,
                         ),
                       ),
 
@@ -139,7 +139,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                       Text(
                         'CBT System',
                         style: theme.textTheme.displayMedium?.copyWith(
-                          color: theme.colorScheme.onPrimary,
+                          color: theme.colorScheme.primary,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -150,7 +150,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                       Text(
                         'Computer-Based Test System',
                         style: theme.textTheme.bodyLarge?.copyWith(
-                          color: theme.colorScheme.onPrimary.withValues(alpha: 0.9),
+                          color: theme.colorScheme.primary.withValues(alpha: 0.9),
                         ),
                       ),
 
@@ -163,7 +163,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                         child: CircularProgressIndicator(
                           strokeWidth: 3,
                           valueColor: AlwaysStoppedAnimation<Color>(
-                            theme.colorScheme.onPrimary,
+                            theme.colorScheme.onError,
                           ),
                         ),
                       ),
@@ -173,8 +173,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                       // Loading text
                       Text(
                         'Memuat aplikasi...',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onPrimary.withValues(alpha: 0.8),
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onError.withValues(alpha: 0.8),
                         ),
                       ),
                     ],
