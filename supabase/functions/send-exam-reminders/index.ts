@@ -173,22 +173,19 @@ async function sendFCMNotification(
 
 // ============================================================
 // Generate dynamic notification message based on exam type
-// Updated: UAS, UTS, Ujian Harian, Tugas
+// Updated: Personalisasi nama, tone adaptif, emoji minimalis
 // ============================================================
 function generateNotificationMessage(
-  exam: any,
-  notificationType: string
+  examTitle: string,
+  examType: string,
+  firstName: string,
+  notificationType: string,
+  startTimeWIB: Date,
+  endTimeWIB?: Date
 ): { title: string; body: string } {
-  const examType = exam.exam_types.name;  // "UAS", "UTS", "Ujian Harian", "Tugas"
-  const subject = exam.subjects.name;
-  const examTitle = exam.title;
-
-  // Convert UTC to WIB for display (+7 hours)
-  const startTimeWIB = new Date(exam.start_time);
-  startTimeWIB.setHours(startTimeWIB.getHours() + 7);
-
-  const endTimeWIB = new Date(exam.end_time);
-  endTimeWIB.setHours(endTimeWIB.getHours() + 7);
+  // Generate greeting dengan nama depan
+  const trimmedName = firstName?.trim() || '';
+  const greeting = trimmedName !== '' ? `Halo, ${trimmedName}!` : 'Halo!';
 
   const formatTime = (date: Date) => {
     return date.toLocaleString('id-ID', {
@@ -203,50 +200,50 @@ function generateNotificationMessage(
   switch (notificationType) {
     case 'exam_created':
       return {
-        title: `${examType} Baru Dijadwalkan`,
-        body: `${examType} ${subject}: ${examTitle}\nMulai: ${formatTime(startTimeWIB)} WIB`
+        title: `${examType} Baru Nih!`,
+        body: `${greeting} ${examTitle} sudah dijadwalkan.\nMulai: ${formatTime(startTimeWIB)} WIB. Jangan lupa ya!`
       };
 
     case 'one_day_before':
       return {
-        title: `Pengingat ${examType}`,
-        body: `${examType} ${subject}: ${examTitle}\nAkan dimulai besok pukul ${formatTime(startTimeWIB)} WIB`
+        title: `Reminder: ${examType} Besok`,
+        body: `${greeting} ${examTitle} akan dimulai besok.\nMulai: ${formatTime(startTimeWIB)} WIB. Siapkan diri ya!`
       };
 
     case 'two_hours_before':
       return {
-        title: `${examType} Akan Dimulai!`,
-        body: `${examType} ${subject}: ${examTitle}\nAkan dimulai dalam 2 jam pada pukul ${formatTime(startTimeWIB)} WIB`
+        title: `${examType} 2 Jam Lagi!`,
+        body: `${greeting} ${examTitle} akan dimulai 2 jam lagi.\nMulai: ${formatTime(startTimeWIB)} WIB. Siap-siap ya!`
       };
 
     case 'thirty_min_before':
       return {
-        title: `Persiapan! ${examType} 30 Menit Lagi`,
-        body: `${examType} ${subject}: ${examTitle}\nSegera persiapkan diri Anda. Ujian dimulai pukul ${formatTime(startTimeWIB)} WIB`
+        title: `⏰ ${examType} 30 Menit Lagi!`,
+        body: `${greeting} ${examTitle} akan dimulai 30 menit lagi.\nMulai: ${formatTime(startTimeWIB)} WIB. Pastikan koneksi internet stabil ya!`
       };
 
     case 'fifteen_min_before':
       return {
-        title: `Terakhir! ${examType} 15 Menit Lagi`,
-        body: `${examType} ${subject}: ${examTitle}\nPastikan koneksi internet stabil. Ujian dimulai pukul ${formatTime(startTimeWIB)} WIB`
+        title: `🚀 ${examType} 15 Menit Lagi!`,
+        body: `${greeting} ${examTitle} akan dimulai 15 menit lagi.\nSegera login dan siap mengerjakan!`
       };
 
     case 'exam_started':
       return {
-        title: `${examType} Telah Dimulai!`,
-        body: `${examType} ${subject}: ${examTitle}\nSilakan login dan mulai mengerjakan sekarang.`
+        title: `🎉 ${examType} Telah Dimulai!`,
+        body: `${greeting} ${examTitle} sudah dimulai.\nSegera login dan kerjakan sekarang. Semangat!`
       };
 
     case 'thirty_min_before_deadline':
       return {
-        title: `Waktu Hampir Habis!`,
-        body: `${examType} ${subject}: ${examTitle}\n30 menit lagi selesai. Deadline: ${formatTime(endTimeWIB)} WIB`
+        title: `⏰ Waktu Hampir Habis!`,
+        body: `${greeting} ${examTitle} akan berakhir 30 menit lagi.\nDeadline: ${formatTime(endTimeWIB!)} WIB. Ayo selesaikan sekarang!`
       };
 
     default:
       return {
         title: `Notifikasi ${examType}`,
-        body: `${examType} ${subject}: ${examTitle}`
+        body: `${greeting} ${examTitle}`
       };
   }
 }
@@ -299,10 +296,10 @@ serve(async (req) => {
       const notificationType = notification.notification_type;
 
       try {
-        // Fetch exam with relations
+        // Fetch exam with relations (tanpa subjects join untuk simplifikasi)
         const { data: examData } = await supabase
           .from('exams')
-          .select('*, exam_types(name), subjects(name)')
+          .select('*, exam_types(name)')
           .eq('id', examId)
           .single();
 
@@ -378,7 +375,7 @@ serve(async (req) => {
         }
         const { data: tokens } = await supabase
           .from('user_fcm_tokens')
-          .select('fcm_token')
+          .select('fcm_token, first_name')
           .in('user_id', userIds);
 
         if (!tokens || tokens.length === 0) {
@@ -395,20 +392,32 @@ serve(async (req) => {
         }
 
         // Generate dynamic message
-        const { title, body } = generateNotificationMessage(
-          examData,
-          notificationType
-        );
+        // Convert UTC to WIB for display (+7 hours)
+        const startTimeWIB = new Date(examData.start_time);
+        startTimeWIB.setHours(startTimeWIB.getHours() + 7);
+
+        const endTimeWIB = new Date(examData.end_time);
+        endTimeWIB.setHours(endTimeWIB.getHours() + 7);
 
         console.log(`📝 Sending ${notificationType} for exam ${examId}`);
-        console.log(`   Title: ${title}`);
-        console.log(`   Body: ${body}`);
 
-        // Send notifications to all students
+        // Send notifications to all students dengan personalisasi nama
         let notificationSuccess = 0;
         let notificationFailed = 0;
 
-        for (const { fcm_token } of tokens) {
+        for (const { fcm_token, first_name } of tokens) {
+          // Generate pesan personalized per siswa
+          const { title, body } = generateNotificationMessage(
+            examData.title,
+            examData.exam_types.name,
+            first_name || '',
+            notificationType,
+            startTimeWIB,
+            endTimeWIB
+          );
+
+          console.log(`   To: ${first_name || '(tanpa nama)'} | Title: ${title}`);
+
           const result = await sendFCMNotification(
             fcm_token,
             title,

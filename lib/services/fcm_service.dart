@@ -114,17 +114,23 @@ class FCMService {
         // Get device info
         final deviceInfo = await _getDeviceInfo();
 
-        // Upsert token ke database
+        // Get full name dari user metadata dan extract first name
+        final fullName = currentUser.userMetadata?['full_name']?.toString() ?? '';
+        final firstName = _extractFirstName(fullName);
+
+        // Upsert token ke database dengan first_name
         await Supabase.instance.client
             .from('user_fcm_tokens')
             .upsert({
               'user_id': currentUser.id,
               'fcm_token': token,
+              'first_name': firstName,
               'device_info': deviceInfo,
               'updated_at': DateTime.now().toIso8601String(),
             }, onConflict: 'fcm_token');
 
         debugPrint('✅ FCM: Token uploaded to database for user ${currentUser.id}');
+        debugPrint('   First name: $firstName');
       } else {
         debugPrint('⚠️  FCM: No user logged in, token not uploaded');
       }
@@ -166,6 +172,13 @@ class FCMService {
       platformChannelSpecifics,
       payload: message.data.toString(),
     );
+  }
+
+  /// Extract first name dari full name
+  /// Split dengan spasi dan ambil kata pertama
+  static String _extractFirstName(String fullName) {
+    if (fullName.trim().isEmpty) return '';
+    return fullName.trim().split(' ').first;
   }
 
   /// Get device information

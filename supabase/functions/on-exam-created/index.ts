@@ -236,11 +236,11 @@ serve(async (req) => {
 
     console.log(`Found ${students.length} students`);
 
-    // Query FCM tokens
+    // Query FCM tokens dengan first_name
     const userIds = students.map((s) => s.user_id);
     const { data: tokens } = await supabase
       .from('user_fcm_tokens')
-      .select('fcm_token')
+      .select('fcm_token, first_name')
       .in('user_id', userIds);
 
     if (!tokens || tokens.length === 0) {
@@ -253,32 +253,35 @@ serve(async (req) => {
 
     console.log(`Found ${tokens.length} FCM tokens`);
 
-    // Generate notification message
-    const examDate = new Date(startTime);
-    examDate.setHours(examDate.getHours() + 7); // Convert UTC to WIB
+    // Convert UTC to WIB for display
+    const examDateWIB = new Date(startTime);
+    examDateWIB.setHours(examDateWIB.getHours() + 7);
 
-    const date = examDate.toLocaleDateString('id-ID', {
+    const formatTime = examDateWIB.toLocaleString('id-ID', {
       day: '2-digit',
       month: '2-digit',
-      year: 'numeric'
-    });
-
-    const time = examDate.toLocaleTimeString('id-ID', {
+      year: 'numeric',
       hour: '2-digit',
-      minute: '2-digit'
+      minute: '2-digit',
     });
 
-    const notificationTitle = `${title} Telah Dijadwalkan`;
-    const notificationBody = `Waktu Mulai: ${date} Jam: ${time} WIB`;
+    console.log(`Sending: ${title} Telah Dijadwalkan`);
 
-    console.log(`Sending: ${notificationTitle}`);
-    console.log(`Body: ${notificationBody}`);
-
-    // Kirim FCM notifications
+    // Kirim FCM notifications dengan personalisasi nama
     let successCount = 0;
     let failedCount = 0;
 
-    for (const { fcm_token } of tokens) {
+    for (const { fcm_token, first_name } of tokens) {
+      // Generate greeting dengan nama
+      const trimmedName = first_name?.trim() || '';
+      const greeting = trimmedName !== '' ? `Halo, ${trimmedName}!` : 'Halo!';
+
+      // Generate pesan personalized
+      const notificationTitle = `Ujian Baru Nih!`;
+      const notificationBody = `${greeting} ${title} sudah dijadwalkan.\nMulai: ${formatTime} WIB. Jangan lupa ya!`;
+
+      console.log(`   To: ${first_name || '(tanpa nama)'} | ${notificationBody.substring(0, 50)}...`);
+
       const result = await sendFCMNotification(
         fcm_token,
         notificationTitle,

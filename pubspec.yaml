@@ -1,7 +1,7 @@
 name: cbt_system
 description: "A new Flutter project."
 publish_to: 'none'
-version: 1.10.0+alpha
+version: 1.11.0+alpha
 
 environment:
   sdk: ^3.9.2
