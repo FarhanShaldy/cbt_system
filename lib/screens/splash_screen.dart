@@ -96,8 +96,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Scaffold(
-      backgroundColor: AppTheme.primaryBlue,
+      backgroundColor: theme.colorScheme.primary,
       body: SafeArea(
         child: Center(
           child: AnimatedBuilder(
@@ -115,20 +116,20 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                         width: 120,
                         height: 120,
                         decoration: BoxDecoration(
-                          color: AppTheme.pureWhite,
+                          color: theme.colorScheme.surfaceContainer,
                           borderRadius: BorderRadius.circular(24),
                           boxShadow: [
                             BoxShadow(
-                              color: AppTheme.materialBlack.withValues(alpha: 0.1),
+                              color: Colors.black.withValues(alpha: 0.1),
                               blurRadius: 20,
                               offset: const Offset(0, 10),
                             ),
                           ],
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.quiz_outlined,
                           size: 60,
-                          color: AppTheme.primaryBlue,
+                          color: theme.colorScheme.primary,
                         ),
                       ),
 
@@ -137,8 +138,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                       // App name
                       Text(
                         'CBT System',
-                        style: Theme.of(context).textTheme.displayMedium?.copyWith(
-                          color: AppTheme.pureWhite,
+                        style: theme.textTheme.displayMedium?.copyWith(
+                          color: theme.colorScheme.onPrimary,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -148,8 +149,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                       // Tagline
                       Text(
                         'Computer-Based Test System',
-                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          color: AppTheme.pureWhite.withValues(alpha: 0.9),
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          color: theme.colorScheme.onPrimary.withValues(alpha: 0.9),
                         ),
                       ),
 
@@ -162,7 +163,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                         child: CircularProgressIndicator(
                           strokeWidth: 3,
                           valueColor: AlwaysStoppedAnimation<Color>(
-                            AppTheme.pureWhite,
+                            theme.colorScheme.onPrimary,
                           ),
                         ),
                       ),
@@ -172,8 +173,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                       // Loading text
                       Text(
                         'Memuat aplikasi...',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: AppTheme.pureWhite.withValues(alpha: 0.8),
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onPrimary.withValues(alpha: 0.8),
                         ),
                       ),
                     ],
