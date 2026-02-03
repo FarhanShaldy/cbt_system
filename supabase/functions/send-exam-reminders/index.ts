@@ -329,8 +329,53 @@ serve(async (req) => {
           continue;
         }
 
-        // Fetch FCM tokens
-        const userIds = students.map((s) => s.user_id);
+        // NEW: Filter students who already completed the exam
+        let eligibleStudentIds = students.map((s) => s.user_id);
+
+        // Hanya untuk thirty_min_before_deadline
+        if (notificationType === 'thirty_min_before_deadline') {
+          try {
+            // Query students who already have exam results
+            const { data: completedStudents } = await supabase
+              .from('student_results')
+              .select('student_id')
+              .eq('exam_id', examId);
+
+            if (completedStudents && completedStudents.length > 0) {
+              const completedIds = completedStudents.map((s) => s.student_id);
+
+              // Exclude students who already completed
+              eligibleStudentIds = eligibleStudentIds.filter(
+                (id) => !completedIds.includes(id)
+              );
+
+              console.log(`📊 Skipped ${completedIds.length} students who already completed the exam`);
+            }
+          } catch (error) {
+            console.error('⚠️ Failed to query student_results, sending to all students:', error);
+            // Fall back: Send to all students (safe default)
+          }
+        }
+
+        // MODIFIED: Use eligibleStudentIds instead of all students
+        const userIds = eligibleStudentIds;
+
+        // Edge case: All students already completed
+        if (userIds.length === 0) {
+          console.log(`✅ All students completed. No notifications needed.`);
+
+          await supabase
+            .from('exam_notifications')
+            .update({
+              status: 'sent',
+              sent_at: new Date().toISOString(),
+              recipient_count: 0
+            })
+            .eq('id', notificationId);
+
+          successCount++;
+          continue;
+        }
         const { data: tokens } = await supabase
           .from('user_fcm_tokens')
           .select('fcm_token')
