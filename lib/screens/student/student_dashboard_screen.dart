@@ -215,28 +215,14 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
   }
 
   Widget _buildQuickStats() {
-    final now = DateTime.now();
-
     final activeExams = _availableExams.where((exam) {
-      try {
-        final startTime = DateTime.parse(exam['start_time']);
-        final endTime = DateTime.parse(exam['end_time']);
-        final isActive = exam['status']?.toLowerCase() == 'active';
-
-        // Check if current time is within exam window AND exam status is active
-        return isActive && now.isAfter(startTime) && now.isBefore(endTime);
-      } catch (e) {
-        return false;
-      }
+      // Hanya hitung ujian dengan status Active
+      return exam['status']?.toLowerCase() == 'active';
     }).length;
 
     final upcomingExams = _availableExams.where((exam) {
-      try {
-        // Check if exam has 'Scheduled' status
-        return exam['status']?.toLowerCase() == 'scheduled';
-      } catch (e) {
-        return false;
-      }
+      // Hanya hitung ujian dengan status Scheduled
+      return exam['status']?.toLowerCase() == 'scheduled';
     }).length;
 
     return Column(
