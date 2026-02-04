@@ -252,7 +252,7 @@ class _StudentSubjectDetailScreenState extends ConsumerState<StudentSubjectDetai
                       borderRadius: BorderRadius.circular(AppTheme.radiusMd),
                     ),
                     child: Text(
-                      '${percentage.toStringAsFixed(1)}%',
+                      '${percentage.toStringAsFixed(1)}',
                       style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                         color: scoreColor,
                         fontWeight: FontWeight.bold,
@@ -381,7 +381,7 @@ class _StudentSubjectDetailScreenState extends ConsumerState<StudentSubjectDetai
                     borderRadius: BorderRadius.circular(AppTheme.radiusMd),
                   ),
                   child: Text(
-                    'Belum Dikerjakan',
+                    'Telah Berakhir',
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
                       fontWeight: FontWeight.w500,
@@ -434,7 +434,7 @@ class _StudentSubjectDetailScreenState extends ConsumerState<StudentSubjectDetai
                 ),
                 const SizedBox(width: 4),
                 Text(
-                  'Belum dikerjakan',
+                  'Telah Berakhir',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
                   ),
@@ -461,14 +461,14 @@ class _StudentSubjectDetailScreenState extends ConsumerState<StudentSubjectDetai
             ),
             const SizedBox(height: AppTheme.spacingMd),
             Text(
-              'Belum Ada Ujian',
+              'Belum Ada Kegiatan',
               style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: AppTheme.spacingSm),
             Text(
-              'Tidak ada ujian untuk $_subjectName',
+              'Tidak Ada kegiatan untuk $_subjectName',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
               ),
@@ -518,7 +518,7 @@ class _StudentSubjectDetailScreenState extends ConsumerState<StudentSubjectDetai
 
   Widget _buildBottomNavigationBar() {
     return BottomNavigationBar(
-      currentIndex: 2, // Courses tab
+      currentIndex: 2, // Courses tab (Dashboard=0, Ujian=1, Mata Pelajaran=2, Profile=3)
       onTap: (index) {
         switch (index) {
           case 0:
@@ -531,9 +531,6 @@ class _StudentSubjectDetailScreenState extends ConsumerState<StudentSubjectDetai
             context.go('/student/courses');
             break;
           case 3:
-            context.go('/student/results');
-            break;
-          case 4:
             context.go('/student/profile');
             break;
         }
@@ -550,10 +547,6 @@ class _StudentSubjectDetailScreenState extends ConsumerState<StudentSubjectDetai
         BottomNavigationBarItem(
           icon: Icon(Icons.menu_book),
           label: 'Mata Pelajaran',
-        ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.assessment_outlined),
-          label: 'Hasil',
         ),
         BottomNavigationBarItem(
           icon: Icon(Icons.person_outline),

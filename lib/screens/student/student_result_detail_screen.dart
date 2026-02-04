@@ -170,7 +170,7 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
     Color scoreColor;
     if (percentage >= 80) {
       scoreColor = AppTheme.materialGreen;
-    } else if (percentage >= 60) {
+    } else if (percentage >= 75 && percentage < 80) {
       scoreColor = AppTheme.accentYellowOrange;
     } else {
       scoreColor = AppTheme.materialRed;
@@ -213,7 +213,7 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
                 borderRadius: BorderRadius.circular(AppTheme.radiusLg),
               ),
               child: Text(
-                'Grade $grade (${percentage.toStringAsFixed(1)}%)',
+                'Grade $grade (${percentage.toStringAsFixed(1)})',
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                   color: AppTheme.pureWhite,
                   fontWeight: FontWeight.bold,
@@ -263,7 +263,7 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
                 const Divider(),
                 _buildDetailRow('Tanggal Selesai', _formatDate(_result!['completion_time'], isSmallScreen), isSmallScreen),
                 const Divider(),
-                _buildDetailRow('Persentase', '${_result!['percentage']?.toStringAsFixed(1) ?? '0.0'}%', isSmallScreen),
+                _buildDetailRow('Nilai', '${_result!['percentage']?.toStringAsFixed(1) ?? '0.0'}', isSmallScreen),
                 const Divider(),
                 _buildDetailRow('Grade', '${_result!['grade'] ?? 'T'}', isSmallScreen),
                 const Divider(),
@@ -451,36 +451,80 @@ class _StudentResultDetailScreenState extends ConsumerState<StudentResultDetailS
           ),
         ),
         SizedBox(height: isSmallScreen ? 8.0 : AppTheme.spacingMd),
-        Card(
-          elevation: AppTheme.elevationSm,
-          color: Theme.of(context).colorScheme.surfaceContainer,
-          child: Padding(
-            padding: EdgeInsets.all(isSmallScreen ? 12.0 : AppTheme.spacingLg),
-            child: Column(
-              children: [
-                Text(
-                  'Review lengkap jawaban akan tersedia setelah periode review ujian berakhir.',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    fontSize: isSmallScreen ? 12 : 14,
+        SizedBox(
+          width: double.infinity,
+          child: Card(
+            elevation: AppTheme.elevationSm,
+            color: Theme.of(context).colorScheme.surfaceContainer,
+            child: Padding(
+              padding: EdgeInsets.all(isSmallScreen ? 12.0 : AppTheme.spacingLg),
+              child: Column(
+                children: [
+                  Text(
+                    'Review lengkap jawaban akan tersedia setelah periode review ujian berakhir.',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontSize: isSmallScreen ? 12 : 14,
+                    ),
+                    textAlign: TextAlign.center,
                   ),
-                  textAlign: TextAlign.center,
-                ),
-                SizedBox(height: isSmallScreen ? 8.0 : AppTheme.spacingMd),
-                ElevatedButton.icon(
-                  onPressed: () {
-                    // TODO: Navigate to detailed answer review
-                  },
-                  icon: const Icon(Icons.visibility),
-                  label: const Text('Lihat Review Lengkap'),
-                  style: ElevatedButton.styleFrom(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: isSmallScreen ? 12 : 16,
-                      vertical: isSmallScreen ? 6 : 8,
+                  SizedBox(height: isSmallScreen ? 8.0 : AppTheme.spacingMd),
+                  ElevatedButton.icon(
+                    onPressed: () {
+                      // Check if review is available (after end_time OR exam is Inactive)
+                      if (_result != null && _result!['exams'] != null) {
+                        try {
+                          final endTime = DateTime.parse(_result!['exams']['end_time']);
+                          final examStatus = _result!['exams']['status'] ?? 'Active';
+                          final now = DateTime.now();
+
+                          // Review available if: now >= end_time OR status is Inactive
+                          final isReviewAvailable = now.isAfter(endTime) || examStatus == 'Inactive';
+
+                          if (isReviewAvailable) {
+                            // Review available, navigate to review page
+                            context.go('/student/review/${widget.resultId}');
+                          } else {
+                            // Review not available yet, show notification
+                            final timeUntilEnd = endTime.difference(now);
+                            final daysUntilEnd = timeUntilEnd.inHours ~/ 24;
+                            final remainingHours = timeUntilEnd.inHours % 24;
+
+                            String timeMessage;
+                            if (daysUntilEnd > 0) {
+                              timeMessage = '$daysUntilEnd hari ${remainingHours > 0 ? "dan $remainingHours jam" : ""} lagi';
+                            } else if (remainingHours > 0) {
+                              timeMessage = '$remainingHours jam lagi';
+                            } else {
+                              timeMessage = '${timeUntilEnd.inMinutes} menit lagi';
+                            }
+
+                            ref.read(notificationProvider.notifier).showWarning(
+                              'Review tersedia setelah ujian berakhir: $timeMessage',
+                            );
+                          }
+                        } catch (e) {
+                          ref.read(notificationProvider.notifier).showError(
+                            'Gagal mengecek ketersediaan review: ${e.toString()}',
+                          );
+                        }
+                      } else {
+                        ref.read(notificationProvider.notifier).showError(
+                          'Data ujian tidak tersedia',
+                        );
+                      }
+                    },
+                    icon: const Icon(Icons.visibility),
+                    label: const Text('Lihat Review Lengkap'),
+                    style: ElevatedButton.styleFrom(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isSmallScreen ? 12 : 16,
+                        vertical: isSmallScreen ? 6 : 8,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

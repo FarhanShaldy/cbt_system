@@ -40,11 +40,6 @@ class AppSidebar extends ConsumerWidget {
             label: 'Mata Pelajaran',
             route: '/student/courses',
           ),
-          _SidebarMenuItem(
-            icon: Icons.assessment,
-            label: 'Hasil',
-            route: '/student/results',
-          ),
         ];
 
       case UserRole.teacher:

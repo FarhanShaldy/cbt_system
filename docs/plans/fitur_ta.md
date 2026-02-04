@@ -14,6 +14,6 @@ iii. Pengecekan lib\screens\admin, brainstorming untuk menambahkan halaman atua 
 
 4. Pembuatan looping saat guru membuat soal UTS atau UAS, maka kelas-kelas yang sesuai dengan id teacher secara otomatis akan dipilih semua sehingga guru hanya perlu membuat soal ujian 1x tetapi akan tersebar ke kelas-kelas yang diajarnya sesuai dengan jenis mata pelajarannya.
 
-5. Penambahan fitur untuk soal ujian essay yang mana guru dapat memilih, ujiannya dapat berupa Pilihan Ganda + Essay atau Pilihan Ganda saja atau Essay saja.
+5. Penambahan fitur untuk soal ujian essay yang mana guru dapat memilih, ujiannya dapat berupa Pilihan Ganda + Essay atau Pilihan Ganda saja atau Essay saja. Bobot Penilaian jika Pilihan Ganda benar semua = 75%, untuk Essay = 25%.
 
 6. Penambahan fitur upload yang mana guru dapat membuat soal dan memberikan form jawaban berupa portal upload dan siswa dapat mengirim jawaban dengan upload file (ekstensi PDF atau Word).

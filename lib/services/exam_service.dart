@@ -294,12 +294,13 @@ class ExamService {
           .from('student_results')
           .select('''
             *,
-            exams(title, subject_id, subjects(name))
+            exams(title, subject_id, end_time, status, subjects(name))
           ''')
           .eq('id', resultId)
           .eq('student_id', userId) // Security: ensure user can only see their own results
           .maybeSingle();
 
+      debugPrint('🔍 [RESULT] Loaded exam result - has end_time: ${response?['exams']?['end_time'] != null}');
       return response;
     } catch (e) {
       debugPrint('Error getting exam result by ID: $e');
@@ -307,7 +308,7 @@ class ExamService {
     }
   }
 
-  // Get all results for current student
+  // Get all results for current student (no time filter - for results page)
   static Future<List<Map<String, dynamic>>> getStudentResults() async {
     try {
       final userId = AuthService.currentUser?.id;
@@ -319,6 +320,7 @@ class ExamService {
             *,
             exams!inner(
               title,
+              end_time,
               subjects!inner(name),
               exam_types!inner(name),
               exam_type_id
@@ -342,9 +344,78 @@ class ExamService {
         flattenedResults.add(flattenedResult);
       }
 
+      debugPrint('Student results: ${flattenedResults.length} total (no filter)');
       return flattenedResults;
     } catch (e) {
       debugPrint('Error getting student results: $e');
+      return [];
+    }
+  }
+
+  // Get recent results for current student (last 3 days - for dashboard)
+  static Future<List<Map<String, dynamic>>> getRecentStudentResults() async {
+    try {
+      final userId = AuthService.currentUser?.id;
+      if (userId == null) throw Exception('User not authenticated');
+
+      final response = await _supabase
+          .from('student_results')
+          .select('''
+            *,
+            exams!inner(
+              title,
+              end_time,
+              subjects!inner(name),
+              exam_types!inner(name),
+              exam_type_id
+            )
+          ''')
+          .eq('student_id', userId)
+          .order('completion_time', ascending: false);
+
+      // Filter out results where exam end_time is more than 3 days ago
+      final now = DateTime.now();
+      final threeDaysAgo = now.subtract(const Duration(days: 3));
+
+      // Flatten the response to include exam_title and subject_name as root-level fields
+      List<Map<String, dynamic>> flattenedResults = [];
+      for (var result in response) {
+        // Check if exam end_time is within the last 3 days
+        try {
+          final endTime = DateTime.parse(result['exams']['end_time']);
+
+          // Only include results where exam ended within the last 3 days
+          if (endTime.isAfter(threeDaysAgo)) {
+            final flattenedResult = Map<String, dynamic>.from(result);
+
+            // Add flat fields for easier access in UI
+            if (result['exams'] != null) {
+              flattenedResult['exam_title'] = result['exams']['title'];
+              flattenedResult['subject_name'] = result['exams']['subjects']['name'];
+              flattenedResult['exam_type_name'] = result['exams']['exam_types']['name'];
+            }
+
+            flattenedResults.add(flattenedResult);
+          } else {
+            debugPrint('Filtering out result for exam "${result['exams']['title']}" - ended more than 3 days ago (${endTime.toIso8601String()})');
+          }
+        } catch (e) {
+          debugPrint('Error parsing end_time for result: $e');
+          // If we can't parse end_time, include the result anyway (fail-safe)
+          final flattenedResult = Map<String, dynamic>.from(result);
+          if (result['exams'] != null) {
+            flattenedResult['exam_title'] = result['exams']['title'];
+            flattenedResult['subject_name'] = result['exams']['subjects']['name'];
+            flattenedResult['exam_type_name'] = result['exams']['exam_types']['name'];
+          }
+          flattenedResults.add(flattenedResult);
+        }
+      }
+
+      debugPrint('Recent student results: ${response.length} total, ${flattenedResults.length} after 3-day filter');
+      return flattenedResults;
+    } catch (e) {
+      debugPrint('Error getting recent student results: $e');
       return [];
     }
   }
@@ -936,6 +1007,23 @@ class ExamService {
     } catch (e) {
       debugPrint('❌ [PROGRESS] Error getting student progress: $e');
       return null;
+    }
+  }
+
+  // Get subject progress summary for student
+  static Future<List<Map<String, dynamic>>> getSubjectProgressSummary() async {
+    try {
+      final user = _supabase.auth.currentUser;
+      if (user == null) throw Exception('User not authenticated');
+
+      final response = await _supabase.rpc('get_subject_progress_summary',
+        params: {'p_student_id': user.id}
+      );
+
+      return List<Map<String, dynamic>>.from(response);
+    } catch (e) {
+      debugPrint('❌ Error getting subject progress: $e');
+      return [];
     }
   }
 }

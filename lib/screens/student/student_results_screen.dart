@@ -150,6 +150,11 @@ class _StudentResultsScreenState extends ConsumerState<StudentResultsScreen> {
     // Mobile layout with bottom navigation
     final mobileLayout = Scaffold(
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => context.go('/student/exams'),
+          tooltip: 'Kembali',
+        ),
         title: const Text('Hasil Ujian'),
         actions: [
           IconButton(
@@ -166,7 +171,7 @@ class _StudentResultsScreenState extends ConsumerState<StudentResultsScreen> {
       bottomNavigationBar: _buildBottomNavigationBar(),
     );
 
-    // Web layout without bottom navigation (sidebar handles navigation)
+    // Web layout without bottom navigation (sidebar handles navigation) - no back button
     final webLayout = Scaffold(
       appBar: AppBar(
         title: const Text('Hasil Ujian'),
@@ -628,7 +633,7 @@ Widget _buildErrorState() {
 
   Widget _buildBottomNavigationBar() {
     return BottomNavigationBar(
-      currentIndex: 3, // Results tab (Dashboard=0, Ujian=1, Mata Pelajaran=2, Hasil=3, Profile=4)
+      currentIndex: 1, // Default to Dashboard since this page is only accessible via "Lihat Semua" button
       onTap: (index) {
         switch (index) {
           case 0: // Dashboard
@@ -640,10 +645,7 @@ Widget _buildErrorState() {
           case 2: // Courses
             context.go('/student/courses');
             break;
-          case 3: // Results
-            // Already on this page
-            break;
-          case 4: // Profile
+          case 3: // Profile
             context.go('/student/profile');
             break;
         }
@@ -660,10 +662,6 @@ Widget _buildErrorState() {
         BottomNavigationBarItem(
           icon: Icon(Icons.menu_book),
           label: 'Mata Pelajaran',
-        ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.assessment_outlined),
-          label: 'Hasil',
         ),
         BottomNavigationBarItem(
           icon: Icon(Icons.person_outline),

@@ -13,6 +13,7 @@ import 'screens/student/student_results_screen.dart';
 import 'screens/student/student_result_detail_screen.dart';
 import 'screens/student/student_course_screen.dart';
 import 'screens/student/student_subject_detail_screen.dart';
+import 'screens/student/student_answer_review.dart';
 import 'screens/teacher/dashboard_screen.dart';
 import 'screens/teacher/exam_creation_screen.dart';
 import 'screens/teacher/exams_screen.dart';
@@ -180,6 +181,14 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, state) {
               final resultId = state.pathParameters['resultId']!;
               return StudentResultDetailScreen(resultId: resultId);
+            },
+          ),
+          GoRoute(
+            path: 'review/:resultId',
+            name: 'student_answer_review',
+            builder: (context, state) {
+              final resultId = state.pathParameters['resultId']!;
+              return StudentAnswerReviewScreen(resultId: resultId);
             },
           ),
           GoRoute(

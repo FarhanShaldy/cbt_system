@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../providers/auth_provider.dart';
+import '../../services/auth_service.dart';
 import '../../services/exam_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/responsive_layout_wrapper.dart';
@@ -24,6 +25,7 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
   String _selectedExamType = 'Semua'; // Exam type filter
   bool _isLoading = true;
   String? _errorMessage;
+  Map<String, dynamic>? _studentClass; // Add class info state
 
   @override
   void initState() {
@@ -51,6 +53,33 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
       final exams = await ExamService.getAvailableExams();
       debugPrint('✅ [EXAMS] Loaded ${exams.length} exams');
 
+      // Filter exams based on status and completion
+      final now = DateTime.now();
+      final filteredExams = <Map<String, dynamic>>[];
+
+      for (var exam in exams) {
+        final examId = exam['id'];
+        final status = exam['status'];
+        final endTime = DateTime.parse(exam['end_time']);
+        final hoursSinceEnd = now.difference(endTime).inHours;
+
+        // Check if student has completed this exam
+        final hasCompleted = await _hasStudentCompletedExam(examId);
+
+        if (status == 'Inactive') {
+          // Show all inactive exams (completed or not) for 24 hours after end_time
+          if (hoursSinceEnd <= 24) {
+            debugPrint('📚 [EXAMS] Showing inactive exam: ${exam['title']} (${hoursSinceEnd}h since end, completed: $hasCompleted)');
+            filteredExams.add(exam);
+          } else {
+            debugPrint('🚫 [EXAMS] Hiding inactive exam (>24h): ${exam['title']} (completed: $hasCompleted)');
+          }
+        } else {
+          // Show Active and Scheduled exams
+          filteredExams.add(exam);
+        }
+      }
+
       // Load subjects
       final subjects = await ExamService.getSubjects();
       debugPrint('✅ [EXAMS] Loaded ${subjects.length} subjects');
@@ -59,11 +88,18 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
       final examTypes = await ExamService.getExamTypes();
       debugPrint('✅ [EXAMS] Loaded ${examTypes.length} exam types');
 
+      // Load student class info
+      final classInfo = await AuthService.getStudentClass();
+      debugPrint('✅ [EXAMS] Loaded student class info: $classInfo');
+
+      debugPrint('📊 [EXAMS] Filtered to ${filteredExams.length} visible exams (from ${exams.length} total)');
+
       setState(() {
-        _allExams = exams;
-        _exams = exams; // Initially show all exams
+        _allExams = filteredExams;
+        _exams = filteredExams; // Initially show all filtered exams
         _subjects = subjects;
         _examTypes = examTypes;
+        _studentClass = classInfo; // Store class info
         _isLoading = false;
       });
     } catch (e) {
@@ -140,11 +176,6 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
             onPressed: _refreshExams,
             tooltip: 'Refresh',
           ),
-          IconButton(
-            icon: const Icon(Icons.person_outline),
-            onPressed: () => context.go('/student/profile'),
-            tooltip: 'Profile',
-          ),
         ],
       ),
       body: RefreshIndicator(
@@ -152,6 +183,13 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
         child: _buildBody(),
       ),
       bottomNavigationBar: _buildBottomNavigationBar(),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => context.go('/student/results'),
+        backgroundColor: AppTheme.primaryBlue,
+        foregroundColor: AppTheme.pureWhite,
+        tooltip: 'Lihat Hasil',
+        child: const Icon(Icons.assessment_outlined),
+      ),
     );
 
     // Web layout without bottom navigation (sidebar handles navigation)
@@ -162,6 +200,13 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
       body: RefreshIndicator(
         onRefresh: _refreshExams,
         child: _buildBody(),
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => context.go('/student/results'),
+        backgroundColor: AppTheme.primaryBlue,
+        foregroundColor: AppTheme.pureWhite,
+        tooltip: 'Lihat Hasil',
+        child: const Icon(Icons.assessment_outlined),
       ),
     );
 
@@ -241,8 +286,7 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
         _selectedSubject != 'Semua' ||
         _selectedExamType != 'Semua';
 
-    final authProvider = ref.read(authProviderProvider);
-    final hasClass = authProvider.userProfile?['class_name'] != null;
+    final hasClass = _studentClass != null;
 
     // If no class assignment, show original empty state
     if (!hasClass) {
@@ -268,18 +312,12 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
               ),
               const SizedBox(height: AppTheme.spacingSm),
               Text(
-                'Anda belum ditugaskan ke kelas mana pun.\nSilakan hubungi administrator untuk penugasan kelas.',
+                'Anda belum ditempatkan ke kelas mana pun.\nSilakan hubungi administrator untuk penempatan kelas.',
                 style: TextStyle(
                   fontSize: 14,
                   color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                 ),
                 textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: AppTheme.spacingLg),
-              ElevatedButton.icon(
-                onPressed: () => context.go('/student/profile'),
-                icon: const Icon(Icons.contact_support),
-                label: const Text('Hubungi Administrator'),
               ),
             ],
           ),
@@ -384,12 +422,12 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
               ),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: AppTheme.spacingLg),
-            ElevatedButton.icon(
-              onPressed: _refreshExams,
-              icon: const Icon(Icons.refresh),
-              label: const Text('Refresh'),
-            ),
+            // const SizedBox(height: AppTheme.spacingLg),
+            // ElevatedButton.icon(
+            //   onPressed: _refreshExams,
+            //   icon: const Icon(Icons.refresh),
+            //   label: const Text('Refresh'),
+            // ),
           ],
         ),
       ),
@@ -714,7 +752,7 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
 
   Widget _buildBottomNavigationBar() {
     return BottomNavigationBar(
-      currentIndex: 1, // Exams tab (Dashboard=0, Ujian=1, Mata Pelajaran=2, Hasil=3, Profile=4)
+      currentIndex: 1, // Exams tab (Dashboard=0, Ujian=1, Mata Pelajaran=2, Profile=3)
       onTap: (index) {
         switch (index) {
           case 0: // Dashboard
@@ -726,10 +764,7 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
           case 2: // Courses
             context.go('/student/courses');
             break;
-          case 3: // Results
-            context.go('/student/results');
-            break;
-          case 4: // Profile
+          case 3: // Profile
             context.go('/student/profile');
             break;
         }
@@ -746,10 +781,6 @@ class _ExamListScreenState extends ConsumerState<ExamListScreen> {
         BottomNavigationBarItem(
           icon: Icon(Icons.menu_book),
           label: 'Mata Pelajaran',
-        ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.assessment_outlined),
-          label: 'Hasil',
         ),
         BottomNavigationBarItem(
           icon: Icon(Icons.person_outline),
