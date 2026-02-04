@@ -1,5 +1,11 @@
 Tambahan Fitur
 
+i. Pengecekan lib\screens\student, brainstorming untuk menambahkan halaman atua fitur baru yang berkaitan dengan tema aplikasi dan sesuai dengan rolenya.
+
+ii. Pengecekan lib\screens\teacher, brainstorming untuk menambahkan halaman atua fitur baru yang berkaitan dengan tema aplikasi dan sesuai dengan rolenya.
+
+iii. Pengecekan lib\screens\admin, brainstorming untuk menambahkan halaman atua fitur baru yang berkaitan dengan tema aplikasi dan sesuai dengan rolenya.
+
 1. Pengembangan notifikasi scheduler untuk reminder 1 hari sebelum ujian, 30 menit sbeelum ujian, 15 menit sebelum ujian. Waktu ujian sudah dimulai, 30 menit sebelum Deadline ujian akan segera berakhir.
 
 2. Pembuatan halaman baru untuk Teacher (Kelas) supaya guru dapat mencari siswa: Guru -> Kelas -> Cari Siswa A -> Detail Siswa A beserta detail progres nilai -> Berikan Ujian Tambahan -> Hanya Siswa A mendapatkan notif -> siswa A Mengerjakan ujian tambahan -> Sistem menilai -> Cek Kembali detail progress nilai siswa A.

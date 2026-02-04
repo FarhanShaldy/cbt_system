@@ -422,6 +422,134 @@ flutter test
 flutter analyze
 ```
 
+## 🚀 Deployment & Distribution
+
+### Firebase App Distribution
+
+This project uses **Firebase App Distribution** for easy app distribution to testers. No more manual APK transfers via Google Drive!
+
+#### Benefits
+
+- ✅ **Auto-notifications**: Testers get email/push notifications for new updates
+- ✅ **One-tap install**: Testers can download and install with a single click
+- ✅ **Version management**: All versions organized in one place
+- ✅ **Free**: No cost for distribution
+- ✅ **Integrated**: Already connected to your Firebase project (cbt-system-a426d)
+
+#### Setup (One-Time)
+
+**1. Install Firebase CLI**
+```bash
+npm install -g firebase-tools
+```
+
+**2. Login to Firebase**
+```bash
+firebase login
+```
+
+**3. Enable App Distribution in Firebase Console**
+
+- Go to: https://console.firebase.google.com/
+- Select project: `cbt-system-a426d`
+- Navigate to: **App Distribution**
+- Click: **Get Started** → Select **Android**
+- Enter your app ID (from `android/app/build.gradle`):
+  ```gradle
+  applicationId "com.sistematis.cbt_system"  // or your actual package name
+  ```
+
+#### Upload New Release
+
+**Via Firebase CLI (Recommended):**
+```bash
+# Build APK
+flutter build apk
+
+# Upload to Firebase App Distribution
+firebase appdistribution:distribute build/app/outputs/flutter-apk/app-release.apk \
+  --app com.sistematis.cbt_system \
+  --groups "siswa,guru,admin" \
+  --release-notes "Versi 1.0.1: Perbaikan dark mode pada splash, login, dan register screen"
+```
+
+**Via Firebase Console:**
+1. Go to Firebase Console → App Distribution
+2. Click: **Upload & Distribute**
+3. Drag & drop APK file
+4. Add release notes
+5. Select tester groups
+6. Click: **Distribute**
+
+#### Manage Testers
+
+**Add Testers:**
+1. Go to Firebase Console → App Distribution → **Testers & Groups**
+2. Add testers with their email addresses
+3. Assign them to groups (siswa, guru, admin, etc.)
+
+**Tester Experience:**
+1. Tester receives email: "New version available"
+2. Click link in email
+3. Install **Firebase App Tester App** from Play Store (one-time)
+4. CBT System app installs automatically
+5. For future updates: Just tap "Update" in Firebase App Tester App
+
+#### Version Management
+
+Update version in `android/app/build.gradle` before each release:
+
+```gradle
+defaultConfig {
+    applicationId "com.sistematis.cbt_system"
+    minSdkVersion 21
+    targetSdkVersion 34
+    versionCode 2        // Increment for each release
+    versionName "1.0.1"  // Readable version name
+}
+```
+
+#### Release Notes Best Practices
+
+Always include clear release notes:
+- **Version number**: e.g., "Versi 1.0.1"
+- **New features**: What's new in this version
+- **Bug fixes**: What issues were fixed
+- **Breaking changes**: Any changes that affect users
+
+**Example:**
+```
+Versi 1.0.1:
+- Fixed: Dark mode support on splash, login, and register screens
+- Fixed: Icon colors now adapt to system theme
+- Improved: App performance and stability
+```
+
+#### Firebase Project Information
+
+- **Project ID**: `cbt-system-a426d`
+- **Project URL**: https://console.firebase.google.com/project/cbt-system-a426d
+- **Package Name**: Check `android/app/build.gradle` → `applicationId`
+
+#### Distribution Workflow
+
+```bash
+# 1. Make code changes
+# 2. Update version in android/app/build.gradle
+# 3. Build APK
+flutter build apk
+
+# 4. Upload to Firebase App Distribution
+firebase appdistribution:distribute build/app/outputs/flutter-apk/app-release.apl \
+  --app com.sistematis.cbt_system \
+  --groups "siswa,guru,admin" \
+  --release-notes "Your release notes here"
+
+# 5. Done! Testers receive automatic notifications
+```
+
+**Total time: ~3 minutes** (including build)
+
 ### Project Structure
 
 ```

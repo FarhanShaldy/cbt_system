@@ -911,4 +911,31 @@ class ExamService {
       return [];
     }
   }
+
+  // Get student progress from student_progress view
+  static Future<Map<String, dynamic>?> getStudentProgress() async {
+    try {
+      final userId = AuthService.currentUser?.id;
+      if (userId == null) throw Exception('User not authenticated');
+
+      debugPrint('📊 [PROGRESS] Loading student progress for user: $userId');
+
+      final response = await _supabase
+          .from('student_progress')
+          .select()
+          .eq('student_id', userId)
+          .maybeSingle();
+
+      if (response != null) {
+        debugPrint('✅ [PROGRESS] Progress loaded: ${response['average_score']}%');
+      } else {
+        debugPrint('⚠️ [PROGRESS] No progress data found');
+      }
+
+      return response;
+    } catch (e) {
+      debugPrint('❌ [PROGRESS] Error getting student progress: $e');
+      return null;
+    }
+  }
 }

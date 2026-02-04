@@ -100,34 +100,18 @@ class _StudentCourseScreenState extends ConsumerState<StudentCourseScreen> {
       return _buildEmptyState();
     }
 
-    return _buildSubjectsGrid();
+    return _buildSubjectsList();
   }
 
-  Widget _buildSubjectsGrid() {
-    return Padding(
+  Widget _buildSubjectsList() {
+    return ListView.builder(
       padding: const EdgeInsets.all(AppTheme.spacingMd),
-      child: GridView.builder(
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: _getCrossAxisCount(context),
-          crossAxisSpacing: AppTheme.spacingMd,
-          mainAxisSpacing: AppTheme.spacingMd,
-          childAspectRatio: 1.0,
-        ),
-        itemCount: _subjects.length,
-        itemBuilder: (context, index) {
-          final subject = _subjects[index];
-          return _buildSubjectCard(subject);
-        },
-      ),
+      itemCount: _subjects.length,
+      itemBuilder: (context, index) {
+        final subject = _subjects[index];
+        return _buildSubjectCard(subject);
+      },
     );
-  }
-
-  // Get responsive column count based on screen width
-  int _getCrossAxisCount(BuildContext context) {
-    final double width = MediaQuery.of(context).size.width;
-    if (width < 600) return 2;  // Mobile: 2 columns
-    if (width < 900) return 3;  // Tablet: 3 columns
-    return 4;  // Desktop: 4 columns
   }
 
   Widget _buildSubjectCard(Map<String, dynamic> subject) {
@@ -138,8 +122,8 @@ class _StudentCourseScreenState extends ConsumerState<StudentCourseScreen> {
     final IconData subjectIcon = SubjectIconMapper.getIconFromName(iconName);
 
     return Card(
+      margin: const EdgeInsets.only(bottom: AppTheme.spacingMd),
       elevation: AppTheme.elevationSm,
-      clipBehavior: Clip.antiAlias, // Prevent icon overflow
       color: Theme.of(context).colorScheme.surfaceContainer,
       child: InkWell(
         onTap: () {
@@ -148,53 +132,65 @@ class _StudentCourseScreenState extends ConsumerState<StudentCourseScreen> {
           context.go('/student/courses/$subjectId');
         },
         borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            // Calculate responsive icon size based on card width
-            // Smaller percentage for mobile, larger for desktop
-            final double iconSize = constraints.maxWidth * 0.65; // 65% of card width
-
-            // Calculate responsive font size based on card width
-            // Mobile (180px card) -> 14px, Tablet -> 16px, Desktop (250px+ card) -> 18px
-            final double fontSize = constraints.maxWidth * 0.08; // 8% of card width
-            final double clampedFontSize = fontSize.clamp(14.0, 20.0); // Min 14px, Max 20px
-
-            return Padding(
-              padding: const EdgeInsets.all(AppTheme.spacingLg),
-              child: Stack(
-                children: [
-                  // Icon Background (opacity 0.15) - Perfectly centered
-                  Align(
-                    alignment: Alignment.center,
-                    child: Opacity(
-                      opacity: 0.15,
-                      child: Icon(
-                        subjectIcon,
-                        size: iconSize,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                    ),
-                  ),
-                  // Nama Subject di tengah (depan)
-                  Align(
-                    alignment: Alignment.center,
-                    child: Text(
+        child: Padding(
+          padding: const EdgeInsets.all(AppTheme.spacingLg),
+          child: Row(
+            children: [
+              // Icon di sisi kiri
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                ),
+                child: Icon(
+                  subjectIcon,
+                  size: 32,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+              ),
+              const SizedBox(width: AppTheme.spacingMd),
+              // Informasi mata pelajaran
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
                       subject['name'] ?? 'Tanpa Nama',
                       style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                         color: Theme.of(context).colorScheme.onSurface,
                         fontWeight: FontWeight.w600,
-                        fontSize: clampedFontSize,
                       ),
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      softWrap: true,
                     ),
-                  ),
-                ],
+                    const SizedBox(height: AppTheme.spacingXs),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.menu_book,
+                          size: 16,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Mata Pelajaran',
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            );
-          },
+              // Arrow icon
+              Icon(
+                Icons.arrow_forward_ios,
+                size: 16,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -287,7 +283,7 @@ class _StudentCourseScreenState extends ConsumerState<StudentCourseScreen> {
             context.go('/student/results');
             break;
           case 4:
-            context.go('/student/ ');
+            context.go('/student/profile');
             break;
         }
       },

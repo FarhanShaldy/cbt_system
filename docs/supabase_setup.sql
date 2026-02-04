@@ -263,7 +263,10 @@ CREATE INDEX IF NOT EXISTS idx_users_role ON users(role);
 
 CREATE INDEX IF NOT EXISTS idx_exams_subject_id ON exams(subject_id);
 CREATE INDEX IF NOT EXISTS idx_exams_class_id ON exams(class_id);
+
+-- Performance indexes for automatic exam status trigger
 CREATE INDEX IF NOT EXISTS idx_exams_start_time ON exams(start_time);
+CREATE INDEX IF NOT EXISTS idx_exams_end_time ON exams(end_time);
 CREATE INDEX IF NOT EXISTS idx_exams_status ON exams(status);
 
 CREATE INDEX IF NOT EXISTS idx_subjects_icon ON subjects(icon);

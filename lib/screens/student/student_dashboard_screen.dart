@@ -20,6 +20,7 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
   bool _isLoading = true;
   String? _errorMessage;
   Map<String, dynamic>? _studentClass; // Add class info state
+  Map<String, dynamic>? _studentProgress; // Add student progress state
 
   @override
   void initState() {
@@ -37,6 +38,7 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
       final availableExams = await ExamService.getAvailableExams();
       final recentResults = await ExamService.getStudentResults();
       final classInfo = await AuthService.getStudentClass(); // Load class info here
+      final studentProgress = await ExamService.getStudentProgress(); // Load student progress
 
       debugPrint('StudentDashboard: Jumlah ujian tersedia: ${availableExams.length}');
       if (availableExams.isNotEmpty) {
@@ -61,6 +63,7 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
 
         _recentResults = recentResults; // Take all recent results
         _studentClass = classInfo; // Store class info
+        _studentProgress = studentProgress; // Store student progress
         _isLoading = false;
       });
     } catch (e) {
@@ -194,7 +197,7 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
             Text(
               authProvider.displayName,
               style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                //color: Theme.of(context).colorScheme.onError,
+                color: Theme.of(context).colorScheme.onError,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -247,6 +250,7 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
           ),
         ),
         const SizedBox(height: AppTheme.spacingMd),
+        // Row 1: 2 stat cards
         Row(
           children: [
             Expanded(
@@ -269,13 +273,14 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
           ],
         ),
         const SizedBox(height: AppTheme.spacingMd),
+        // Row 2: 2 stat cards
         Row(
           children: [
             Expanded(
               child: _buildStatCard(
-                'Total Ujian',
-                _recentResults.length.toString(),
-                Icons.quiz_outlined,
+                'Dikerjakan',
+                '${_studentProgress?['exams_taken']?.toString() ?? '0'}/${_studentProgress?['total_exams_in_class']?.toString() ?? '0'}',
+                Icons.assignment_turned_in,
                 Theme.of(context).colorScheme.primary,
               ),
             ),
@@ -283,9 +288,9 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
             Expanded(
               child: _buildStatCard(
                 'Rata-rata Nilai',
-                _calculateAverageScore(),
+                '${_studentProgress?['average_score']?.toString() ?? '0'}',
                 Icons.assessment_outlined,
-                Theme.of(context).colorScheme.onSurface,
+                _getAverageScoreColor(),
               ),
             ),
           ],
@@ -327,6 +332,21 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
         ),
       ),
     );
+  }
+
+  Color _getAverageScoreColor() {
+    final averageScore = _studentProgress?['average_score'];
+    if (averageScore == null) return AppTheme.materialRed;
+
+    final score = double.tryParse(averageScore.toString()) ?? 0.0;
+
+    if (score >= 80) {
+      return AppTheme.materialGreen;
+    } else if (score >= 75) {
+      return AppTheme.accentYellowOrange;
+    } else {
+      return AppTheme.materialRed;
+    }
   }
 
   Widget _buildAvailableExams() {
@@ -886,17 +906,6 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
   DateTime _convertUtcToWib(DateTime utcDateTime) {
     // WIB is UTC+7
     return utcDateTime.add(const Duration(hours: 7));
-  }
-
-  String _calculateAverageScore() {
-    if (_recentResults.isEmpty) return '0';
-
-    double total = 0;
-    for (final result in _recentResults) {
-      total += (result['percentage'] ?? 0).toDouble();
-    }
-
-    return (total / _recentResults.length).toStringAsFixed(1);
   }
 
   String _getUserClass() {
