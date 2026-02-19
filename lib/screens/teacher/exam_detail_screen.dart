@@ -20,7 +20,13 @@ class _TeacherExamDetailScreenState extends ConsumerState<TeacherExamDetailScree
   static final SupabaseClient _supabase = Supabase.instance.client;
   Map<String, dynamic>? _exam;
   List<Map<String, dynamic>> _questions = [];
+  List<Map<String, dynamic>> _mcQuestions = [];
+  List<Map<String, dynamic>> _essayQuestions = [];
   List<Map<String, dynamic>> _examSessions = [];
+  
+  // Expand/collapse state for question sections
+  bool _mcSectionExpanded = true;
+  bool _essaySectionExpanded = true;
   bool _isLoading = true;
   String? _error;
 
@@ -95,9 +101,22 @@ class _TeacherExamDetailScreenState extends ConsumerState<TeacherExamDetailScree
           .order('start_time', ascending: false);
       debugPrint('✅ [EXAM_DETAIL] Sessions loaded: ${sessionsResponse.length} sessions');
 
+      // Separate questions by type
+      final mcQuestions = <Map<String, dynamic>>[];
+      final essayQuestions = <Map<String, dynamic>>[];
+      for (final q in questionsResponse) {
+        if (q['question_type'] == 'Essay') {
+          essayQuestions.add(q);
+        } else {
+          mcQuestions.add(q);
+        }
+      }
+
       setState(() {
         _exam = examResponse;
         _questions = List<Map<String, dynamic>>.from(questionsResponse);
+        _mcQuestions = List<Map<String, dynamic>>.from(mcQuestions);
+        _essayQuestions = List<Map<String, dynamic>>.from(essayQuestions);
         _examSessions = List<Map<String, dynamic>>.from(sessionsResponse);
         _isLoading = false;
       });
@@ -485,35 +504,126 @@ class _TeacherExamDetailScreenState extends ConsumerState<TeacherExamDetailScree
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Icon(Icons.help_outline, color: Theme.of(context).colorScheme.primary),
-                const SizedBox(width: 8),
-                Text(
-                  'Daftar Soal (${_questions.length})',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
+            // Section: Multiple Choice Questions
+            if (_mcQuestions.isNotEmpty) ...[
+              Row(
+                children: [
+                  // MC Section Header - Clickable
+                  InkWell(
+                    onTap: () {
+                      setState(() {
+                        _mcSectionExpanded = !_mcSectionExpanded;
+                      });
+                    },
+                    borderRadius: BorderRadius.circular(8),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                      child: Row(
+                        children: [
+                          Icon(
+                            _mcSectionExpanded ? Icons.expand_less : Icons.expand_more,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                          const SizedBox(width: 8),
+                          Icon(Icons.radio_button_checked, color: Theme.of(context).colorScheme.primary),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Soal Pilihan Ganda (${_mcQuestions.length})',
+                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
+                ],
+              ),
+              AnimatedCrossFade(
+                firstChild: const SizedBox.shrink(),
+                secondChild: Column(
+                  children: [
+                    const SizedBox(height: AppTheme.spacingSm),
+                    ListView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: _mcQuestions.length,
+                      itemBuilder: (context, index) {
+                        final question = _mcQuestions[index];
+                        return _buildQuestionItem(question, index + 1);
+                      },
+                    ),
+                  ],
                 ),
-              ],
-            ),
-            const SizedBox(height: AppTheme.spacingMd),
+                crossFadeState: _mcSectionExpanded ? CrossFadeState.showSecond : CrossFadeState.showFirst,
+                duration: const Duration(milliseconds: 200),
+              ),
+              const SizedBox(height: AppTheme.spacingLg),
+            ],
+
+            // Section: Essay Questions
+            if (_essayQuestions.isNotEmpty) ...[
+              Row(
+                children: [
+                  // Essay Section Header - Clickable
+                  InkWell(
+                    onTap: () {
+                      setState(() {
+                        _essaySectionExpanded = !_essaySectionExpanded;
+                      });
+                    },
+                    borderRadius: BorderRadius.circular(8),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                      child: Row(
+                        children: [
+                          Icon(
+                            _essaySectionExpanded ? Icons.expand_less : Icons.expand_more,
+                            color: Theme.of(context).colorScheme.secondary,
+                          ),
+                          const SizedBox(width: 8),
+                          Icon(Icons.edit_note, color: Theme.of(context).colorScheme.secondary),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Soal Essay (${_essayQuestions.length})',
+                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              AnimatedCrossFade(
+                firstChild: const SizedBox.shrink(),
+                secondChild: Column(
+                  children: [
+                    const SizedBox(height: AppTheme.spacingSm),
+                    ListView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: _essayQuestions.length,
+                      itemBuilder: (context, index) {
+                        final question = _essayQuestions[index];
+                        return _buildQuestionItem(question, index + 1);
+                      },
+                    ),
+                  ],
+                ),
+                crossFadeState: _essaySectionExpanded ? CrossFadeState.showSecond : CrossFadeState.showFirst,
+                duration: const Duration(milliseconds: 200),
+              ),
+            ],
+
+            // Empty state
             if (_questions.isEmpty)
               const Center(
                 child: Padding(
                   padding: EdgeInsets.all(32),
                   child: Text('Belum ada soal'),
                 ),
-              )
-            else
-              ListView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: _questions.length,
-                itemBuilder: (context, index) {
-                  final question = _questions[index];
-                  return _buildQuestionItem(question, index + 1);
-                },
               ),
           ],
         ),

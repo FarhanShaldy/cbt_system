@@ -211,6 +211,34 @@ class ExamService {
     }
   }
 
+  // Submit essay answer
+  static Future<void> submitEssayAnswer({
+    required String examId,
+    required String questionId,
+    required String answerText,
+  }) async {
+    try {
+      final userId = AuthService.currentUser?.id;
+      if (userId == null) throw Exception('User not authenticated');
+
+      debugPrint('ExamService: Submitting essay answer - User: $userId, Exam: $examId, Question: $questionId, Answer: $answerText');
+
+      // Use upsert with onConflict to handle existing answers
+      await _supabase.from('student_answers').upsert({
+        'student_id': userId,
+        'exam_id': examId,
+        'question_id': questionId,
+        'answer_text': answerText,
+        'answer_time': DateTime.now().toIso8601String(),
+      }, onConflict: 'student_id,exam_id,question_id');
+
+      debugPrint('ExamService: Essay answer submitted successfully');
+    } catch (e) {
+      debugPrint('Error submitting essay answer: $e');
+      throw Exception('Gagal menyimpan jawaban essay: ${e.toString()}');
+    }
+  }
+
   // Get student's answers for an exam
   static Future<List<Map<String, dynamic>>> getStudentAnswers(String examId) async {
     try {
@@ -250,7 +278,7 @@ class ExamService {
           .eq('student_id', userId)
           .eq('exam_id', examId);
 
-      // Store exam results with time_taken_minutes calculation
+      // Store exam results (including time_taken_minutes) via RPC
       await _supabase.rpc('auto_store_exam_results', params: {
         'p_student_id': userId,
         'p_exam_id': examId,

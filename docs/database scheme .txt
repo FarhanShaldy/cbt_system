@@ -1,0 +1,222 @@
+-- WARNING: This schema is for context only and is not meant to be run.
+-- Table order and constraints may not be valid for execution.
+
+CREATE TABLE public.audit_log (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  user_id uuid,
+  action text NOT NULL,
+  table_name text,
+  record_id uuid,
+  old_values jsonb,
+  new_values jsonb,
+  ip_address inet,
+  user_agent text,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT audit_log_pkey PRIMARY KEY (id),
+  CONSTRAINT audit_log_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id)
+);
+CREATE TABLE public.classes (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  name text NOT NULL UNIQUE,
+  description text,
+  grade_level integer,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT classes_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.exam_notifications (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  exam_id uuid NOT NULL,
+  notification_type text NOT NULL CHECK (notification_type = ANY (ARRAY['exam_created'::text, 'one_day_before'::text, 'two_hours_before'::text, 'thirty_min_before'::text, 'fifteen_min_before'::text, 'exam_started'::text, 'thirty_min_before_deadline'::text])),
+  scheduled_for timestamp with time zone NOT NULL,
+  sent_at timestamp with time zone,
+  status text DEFAULT 'pending'::text CHECK (status = ANY (ARRAY['pending'::text, 'sent'::text, 'failed'::text])),
+  recipient_count integer DEFAULT 0,
+  error_message text,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT exam_notifications_pkey PRIMARY KEY (id),
+  CONSTRAINT exam_notifications_exam_id_fkey FOREIGN KEY (exam_id) REFERENCES public.exams(id)
+);
+CREATE TABLE public.exam_types (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  name text NOT NULL UNIQUE,
+  description text,
+  duration_minutes integer NOT NULL DEFAULT 60,
+  max_attempts integer DEFAULT 1,
+  passing_score integer DEFAULT 70,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT exam_types_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.exams (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  title text NOT NULL,
+  description text,
+  subject_id uuid,
+  class_id uuid,
+  exam_type_id uuid,
+  start_time timestamp with time zone NOT NULL,
+  end_time timestamp with time zone NOT NULL,
+  created_by uuid,
+  status text DEFAULT 'Draft'::text CHECK (status = ANY (ARRAY['Draft'::text, 'Scheduled'::text, 'Active'::text, 'Inactive'::text])),
+  randomize_questions boolean DEFAULT false,
+  show_results_immediately boolean DEFAULT true,
+  max_attempts integer DEFAULT 1,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT exams_pkey PRIMARY KEY (id),
+  CONSTRAINT exams_subject_id_fkey FOREIGN KEY (subject_id) REFERENCES public.subjects(id),
+  CONSTRAINT exams_class_id_fkey FOREIGN KEY (class_id) REFERENCES public.classes(id),
+  CONSTRAINT exams_exam_type_id_fkey FOREIGN KEY (exam_type_id) REFERENCES public.exam_types(id),
+  CONSTRAINT exams_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id)
+);
+CREATE TABLE public.options (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  question_id uuid,
+  option_text text NOT NULL,
+  is_correct boolean DEFAULT false,
+  option_letter character,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT options_pkey PRIMARY KEY (id),
+  CONSTRAINT options_question_id_fkey FOREIGN KEY (question_id) REFERENCES public.questions(id)
+);
+CREATE TABLE public.questions (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  exam_id uuid,
+  question_number integer NOT NULL,
+  question_text text NOT NULL,
+  question_type text DEFAULT 'MultipleChoice'::text CHECK (question_type = ANY (ARRAY['MultipleChoice'::text, 'TrueFalse'::text, 'Essay'::text])),
+  points integer DEFAULT 1,
+  explanation text,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT questions_pkey PRIMARY KEY (id),
+  CONSTRAINT questions_exam_id_fkey FOREIGN KEY (exam_id) REFERENCES public.exams(id)
+);
+CREATE TABLE public.settings (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  key text NOT NULL UNIQUE,
+  value text,
+  description text,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT settings_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.student_answers (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  student_id uuid,
+  exam_id uuid,
+  question_id uuid,
+  selected_option_id uuid,
+  answer_text text,
+  time_spent_seconds integer DEFAULT 0,
+  answer_time timestamp with time zone DEFAULT now(),
+  is_reviewed boolean DEFAULT false,
+  CONSTRAINT student_answers_pkey PRIMARY KEY (id),
+  CONSTRAINT student_answers_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.users(id),
+  CONSTRAINT student_answers_exam_id_fkey FOREIGN KEY (exam_id) REFERENCES public.exams(id),
+  CONSTRAINT student_answers_question_id_fkey FOREIGN KEY (question_id) REFERENCES public.questions(id),
+  CONSTRAINT student_answers_selected_option_id_fkey FOREIGN KEY (selected_option_id) REFERENCES public.options(id)
+);
+CREATE TABLE public.student_exam_sessions (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  student_id uuid,
+  exam_id uuid,
+  session_number integer DEFAULT 1,
+  start_time timestamp with time zone NOT NULL,
+  end_time timestamp with time zone,
+  status text DEFAULT 'In Progress'::text CHECK (status = ANY (ARRAY['In Progress'::text, 'Completed'::text, 'Terminated'::text])),
+  is_flagged boolean DEFAULT false,
+  flag_reason text,
+  device_info text,
+  ip_address inet,
+  browser_info text,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  remaining_time numeric,
+  CONSTRAINT student_exam_sessions_pkey PRIMARY KEY (id),
+  CONSTRAINT student_exam_sessions_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.users(id),
+  CONSTRAINT student_exam_sessions_exam_id_fkey FOREIGN KEY (exam_id) REFERENCES public.exams(id)
+);
+CREATE TABLE public.student_results (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  student_id uuid,
+  exam_id uuid,
+  score integer NOT NULL DEFAULT 0,
+  total_questions integer NOT NULL DEFAULT 0,
+  correct_answers integer NOT NULL DEFAULT 0,
+  wrong_answers integer NOT NULL DEFAULT 0,
+  unanswered_questions integer NOT NULL DEFAULT 0,
+  percentage numeric DEFAULT 0.00,
+  time_taken_minutes integer,
+  completion_time timestamp with time zone,
+  grade text,
+  passed boolean DEFAULT false,
+  session_id uuid,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT student_results_pkey PRIMARY KEY (id),
+  CONSTRAINT student_results_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.users(id),
+  CONSTRAINT student_results_exam_id_fkey FOREIGN KEY (exam_id) REFERENCES public.exams(id),
+  CONSTRAINT student_results_session_id_fkey FOREIGN KEY (session_id) REFERENCES public.student_exam_sessions(id)
+);
+CREATE TABLE public.students (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  user_id uuid,
+  class_id uuid,
+  student_number text UNIQUE,
+  enrolled_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT students_pkey PRIMARY KEY (id),
+  CONSTRAINT students_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id),
+  CONSTRAINT students_class_id_fkey FOREIGN KEY (class_id) REFERENCES public.classes(id)
+);
+CREATE TABLE public.subjects (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  name text NOT NULL UNIQUE,
+  description text,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  icon text,
+  CONSTRAINT subjects_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.teacher_courses (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  teacher_id uuid,
+  class_id uuid,
+  subject_id uuid,
+  assigned_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT teacher_courses_pkey PRIMARY KEY (id),
+  CONSTRAINT teacher_courses_teacher_id_fkey FOREIGN KEY (teacher_id) REFERENCES public.users(id),
+  CONSTRAINT teacher_courses_class_id_fkey FOREIGN KEY (class_id) REFERENCES public.classes(id),
+  CONSTRAINT teacher_courses_subject_id_fkey FOREIGN KEY (subject_id) REFERENCES public.subjects(id)
+);
+CREATE TABLE public.teachers (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL UNIQUE,
+  full_name text NOT NULL,
+  teacher_number text NOT NULL UNIQUE,
+  enrolled_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT teachers_pkey PRIMARY KEY (id),
+  CONSTRAINT teachers_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id)
+);
+CREATE TABLE public.user_fcm_tokens (
+  id uuid NOT NULL DEFAULT uuid_generate_v4(),
+  user_id uuid NOT NULL,
+  fcm_token text NOT NULL UNIQUE,
+  device_info text,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  first_name character varying,
+  CONSTRAINT user_fcm_tokens_pkey PRIMARY KEY (id),
+  CONSTRAINT user_fcm_tokens_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id)
+);
+CREATE TABLE public.users (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  email text NOT NULL UNIQUE,
+  full_name text NOT NULL,
+  role text NOT NULL CHECK (role = ANY (ARRAY['Admin'::text, 'Teacher'::text, 'Student'::text, 'admin'::text, 'teacher'::text, 'student'::text])),
+  phone text,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT users_pkey PRIMARY KEY (id)
+);

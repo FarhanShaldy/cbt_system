@@ -331,12 +331,24 @@ class _StudentAnswerReviewScreenState extends ConsumerState<StudentAnswerReviewS
 
   Widget _buildQuestionCard(Map<String, dynamic> question) {
     final studentAnswer = _getStudentAnswer(question['id']);
+    final questionType = question['question_type'] as String?;
+
+    // Render essay question differently
+    if (questionType == 'Essay') {
+      return _buildEssayQuestionCard(question, studentAnswer);
+    }
+
     final isAnswerCorrect = _isStudentAnswerCorrect(studentAnswer, question);
     // Properly convert List<dynamic> to List<Map<String, dynamic>>
     final options = (question['options'] as List)
         .map((item) => Map<String, dynamic>.from(item))
         .toList();
 
+    return _buildMCQuestionCard(question, studentAnswer, isAnswerCorrect, options);
+  }
+
+  // Build Multiple Choice question card
+  Widget _buildMCQuestionCard(Map<String, dynamic> question, Map<String, dynamic>? studentAnswer, bool isAnswerCorrect, List<Map<String, dynamic>> options) {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppTheme.spacingMd),
       child: Column(
@@ -395,6 +407,176 @@ class _StudentAnswerReviewScreenState extends ConsumerState<StudentAnswerReviewS
               wasAnswered: studentAnswer != null,
             );
           }).toList(),
+        ],
+      ),
+    );
+  }
+
+  // Build Essay question card
+  Widget _buildEssayQuestionCard(Map<String, dynamic> question, Map<String, dynamic>? studentAnswer) {
+    final studentText = studentAnswer?['answer_text'] as String? ?? '';
+    final keywords = (question['options'] as List?)?.map((o) => o['option_text']?.toString() ?? '').toList() ?? [];
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(AppTheme.spacingMd),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Question header
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surface,
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: [
+                BoxShadow(
+                  color: AppTheme.materialBlack.withValues(alpha: 0.05),
+                  blurRadius: 4,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      'Soal ${question['question_number']}',
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: AppTheme.primaryBlue,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: Colors.orange.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        'Essay',
+                        style: TextStyle(
+                          color: Colors.orange[700],
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  question['question_text'] ?? 'Teks soal tidak tersedia',
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurface,
+                    height: 1.5,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Poin: ${question['points'] ?? 1}',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+
+          // Student's answer
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainer,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: studentText.isNotEmpty
+                    ? Colors.green.withValues(alpha: 0.5)
+                    : Colors.grey.withValues(alpha: 0.3),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Jawaban Siswa:',
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurface,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  studentText.isNotEmpty ? studentText : 'Tidak dijawab',
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                    color: studentText.isNotEmpty
+                        ? Theme.of(context).colorScheme.onSurface
+                        : Theme.of(context).colorScheme.onSurfaceVariant,
+                    fontStyle: studentText.isNotEmpty ? FontStyle.normal : FontStyle.italic,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // Keywords / Expected answer
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.blue.withValues(alpha: 0.05),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: Colors.blue.withValues(alpha: 0.2),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Kata Kunci Jawaban (diharapkan):',
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    color: Colors.blue[700],
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: keywords.map((keyword) {
+                    return Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: Colors.blue.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Text(
+                        keyword,
+                        style: TextStyle(
+                          color: Colors.blue[700],
+                          fontSize: 14,
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Catatan: Jawaban essay dinilai berdasarkan kecocokan kata kunci (50% threshold).',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    fontStyle: FontStyle.italic,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );

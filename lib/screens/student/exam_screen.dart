@@ -24,6 +24,8 @@ class ExamScreen extends ConsumerStatefulWidget {
 
 class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObserver {
   final PageController _pageController = PageController();
+  // Use a map of controllers for Essay questions - one controller per question
+  final Map<String, TextEditingController> _essayAnswerControllers = {};
   Map<String, dynamic>? _examDetails;
   List<Map<String, dynamic>> _questions = [];
   List<Map<String, dynamic>> _answers = [];
@@ -51,6 +53,12 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
     _pageController.dispose();
     _timer?.cancel();
     _focusNode.dispose();
+    
+    // Dispose all essay answer controllers
+    for (final controller in _essayAnswerControllers.values) {
+      controller.dispose();
+    }
+    _essayAnswerControllers.clear();
 
     // Save remaining time before dispose
     _saveRemainingTimeToDatabase();
@@ -775,6 +783,25 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
 
   Widget _buildQuestionCard(Map<String, dynamic> question, String? selectedOptionId) {
     final options = List<Map<String, dynamic>>.from(question['options']);
+    final questionType = question['question_type'] as String?;
+
+    // Get existing essay answer text
+    final selectedText = _answers
+        .where((answer) => answer['question_id'] == question['id'])
+        .map((answer) => answer['selected_text'] as String?)
+        .firstOrNull;
+
+    // Render essay question differently
+    if (questionType == 'Essay') {
+      return _buildEssayQuestionCard(question, selectedText);
+    }
+
+    return _buildMCQuestionCard(question, selectedOptionId);
+  }
+
+  // Build Multiple Choice question card
+  Widget _buildMCQuestionCard(Map<String, dynamic> question, String? selectedOptionId) {
+    final options = List<Map<String, dynamic>>.from(question['options']);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
@@ -916,6 +943,167 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
         ),
       ),
     );
+  }
+
+  // Build Essay question card
+  Widget _buildEssayQuestionCard(Map<String, dynamic> question, String? existingAnswer) {
+    final questionId = question['id'].toString();
+    
+    // Get or create controller for this specific question
+    if (!_essayAnswerControllers.containsKey(questionId)) {
+      _essayAnswerControllers[questionId] = TextEditingController();
+    }
+    final controller = _essayAnswerControllers[questionId]!;
+    
+    // Initialize controller with existing answer if available
+    if (existingAnswer != null && controller.text.isEmpty) {
+      controller.text = existingAnswer;
+    }
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Question header
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surface,
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: [
+                BoxShadow(
+                  color: AppTheme.materialBlack.withValues(alpha: 0.05),
+                  blurRadius: 4,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      'Soal ${_currentQuestionIndex + 1}',
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: AppTheme.primaryBlue,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: Colors.orange.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        'Essay',
+                        style: TextStyle(
+                          color: Colors.orange[700],
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  question['question_text'] ?? 'Teks soal tidak tersedia',
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurface,
+                    height: 1.5,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Poin: ${question['points'] ?? 1}',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 24),
+
+          // Essay answer input
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainer,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Jawaban Essay Anda:',
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurface,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: controller,
+                  decoration: InputDecoration(
+                    hintText: 'Tulis jawaban Anda di sini...',
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    filled: true,
+                    fillColor: Theme.of(context).colorScheme.surface,
+                  ),
+                  maxLines: 8,
+                  onChanged: (value) {
+                    // Auto-save essay answer when text changes
+                    _saveEssayAnswer(question['id'], value);
+                  },
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Jawaban akan disimpan secara otomatis',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Save essay answer
+  Future<void> _saveEssayAnswer(String questionId, String answerText) async {
+    if (answerText.trim().isEmpty) return;
+
+    try {
+      await ExamService.submitEssayAnswer(
+        examId: widget.examId,
+        questionId: questionId,
+        answerText: answerText.trim(),
+      );
+
+      // Update local answers
+      setState(() {
+        _answers.removeWhere((answer) => answer['question_id'] == questionId);
+        _answers.add({
+          'question_id': questionId,
+          'selected_text': answerText.trim(),
+        });
+      });
+    } catch (e) {
+      debugPrint('Error saving essay answer: $e');
+    }
   }
 
   void _showQuestionNavigator() {

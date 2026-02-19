@@ -227,52 +227,72 @@ class _AdminExamEditScreenState extends ConsumerState<AdminExamEditScreen> {
     debugPrint('🔄 [ADMIN_EXAM_EDIT] Updating questions...');
 
     // Delete existing questions one by one to avoid complex queries
+    // Get existing questions from DB to compare
     final existingQuestions = await _supabase
         .from('questions')
-        .select('id')
+        .select('id, question_number')
         .eq('exam_id', widget.examId);
-    debugPrint('🗑️ [ADMIN_EXAM_EDIT] Deleting ${existingQuestions.length} existing questions...');
-
-    for (final question in existingQuestions) {
-      final questionId = question['id'];
-      await _supabase.from('student_answers').delete().eq('question_id', questionId);
+    
+    final existingQuestionIds = existingQuestions.map((q) => q['id'] as String).toSet();
+    final currentQuestionIds = _questions.where((q) => q['id'] != null).map((q) => q['id'] as String).toSet();
+    
+    // Find questions to delete (exist in DB but not in current list)
+    final questionsToDelete = existingQuestionIds.difference(currentQuestionIds);
+    
+    debugPrint('🗑️ [ADMIN_EXAM_EDIT] Questions to delete: ${questionsToDelete.length}');
+    for (final questionId in questionsToDelete) {
+      // Delete options only - keep student_answers!
       await _supabase.from('options').delete().eq('question_id', questionId);
-      await _supabase.from('questions').delete().eq('id', questionId);
+      // Don't delete questions that have student answers!
+      // Instead, just mark them as deleted or set exam_id to null
+      await _supabase.from('questions').update({'exam_id': null}).eq('id', questionId);
     }
-    debugPrint('✅ [ADMIN_EXAM_EDIT] All existing questions deleted');
+    
+    debugPrint('✅ [ADMIN_EXAM_EDIT] Processed deleted questions');
 
-    // Insert updated questions
-    debugPrint('➕ [ADMIN_EXAM_EDIT] Inserting ${_questions.length} updated questions...');
+    // Insert or UPDATE questions
+    debugPrint('➕ [ADMIN_EXAM_EDIT] Processing ${_questions.length} questions...');
     for (int i = 0; i < _questions.length; i++) {
       final question = _questions[i];
 
-      final questionData = {
-        'exam_id': widget.examId,
-        'question_text': question['question_text'],
-        'question_type': question['question_type'],
-        'points': question['points'],
-        'question_number': i + 1,
-      };
-
-      final createdQuestion = await _supabase
-          .from('questions')
-          .insert(questionData)
-          .select()
-          .single();
-
-      // Insert options
-      final options = question['options'] as List? ?? [];
-      debugPrint('  ➕ Inserting ${options.length} options for question ${i + 1}');
-      for (final option in options) {
-        final optionData = {
-          'question_id': createdQuestion['id'],
-          'option_text': option['option_text'],
-          'is_correct': option['is_correct'],
+      if (question['id'] != null) {
+        // UPDATE existing question - but NOT exam_id and question_number to avoid duplicate key error
+        // Just update the content fields
+        await _supabase.from('questions').update({
+          'question_text': question['question_text'],
+          'question_type': question['question_type'],
+          'points': question['points'],
+        }).eq('id', question['id']);
+        debugPrint('  ✏️ Updated question ${i + 1} (ID: ${question['id']}) - options unchanged');
+      } else {
+        // INSERT new question with options
+        final questionData = {
+          'exam_id': widget.examId,
+          'question_text': question['question_text'],
+          'question_type': question['question_type'],
+          'points': question['points'],
+          'question_number': i + 1,
         };
-        await _supabase.from('options').insert(optionData);
+        final createdQuestion = await _supabase
+            .from('questions')
+            .insert(questionData)
+            .select()
+            .single();
+        
+        // Insert options for new question
+        final options = question['options'] as List? ?? [];
+        debugPrint('  ➕ Created new question ${i + 1} with ${options.length} options');
+        for (final option in options) {
+          final optionData = {
+            'question_id': createdQuestion['id'],
+            'option_text': option['option_text'],
+            'is_correct': option['is_correct'],
+          };
+          await _supabase.from('options').insert(optionData);
+        }
       }
     }
-    debugPrint('✅ [ADMIN_EXAM_EDIT] All questions and options inserted successfully');
+    debugPrint('✅ [ADMIN_EXAM_EDIT] All questions processed successfully');
   }
 
   void _addQuestion() {
@@ -501,12 +521,13 @@ class _AdminExamEditScreenState extends ConsumerState<AdminExamEditScreen> {
                 }
 
                 final updatedQuestion = {
+                  'id': question['id'], // Preserve original ID!
                   'question_text': questionController.text.trim(),
                   'question_type': 'MultipleChoice',
-                  'points': 1,
-                  'options': List.generate(4, (index) => {
-                    'option_text': optionControllers[index].text.trim(),
-                    'is_correct': index == correctOption,
+                  'points': question['points'] ?? 1,
+                  'options': List.generate(4, (idx) => {
+                    'option_text': optionControllers[idx].text.trim(),
+                    'is_correct': idx == correctOption,
                   }),
                 };
 

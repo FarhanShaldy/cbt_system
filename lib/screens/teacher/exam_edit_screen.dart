@@ -27,7 +27,23 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
   List<Map<String, dynamic>> _subjects = [];
   List<Map<String, dynamic>> _classes = [];
   List<Map<String, dynamic>> _examTypes = [];
-  List<Map<String, dynamic>> _questions = [];
+  
+  // Separate question lists for MC and Essay
+  List<Map<String, dynamic>> _mcQuestions = [];
+  List<Map<String, dynamic>> _essayQuestions = [];
+  
+  // Exam type: 'multiple_choice', 'essay', 'campuran'
+  String _examType = 'multiple_choice';
+
+  // Helper getter for backward compatibility
+  List<Map<String, dynamic>> get _questions {
+    if (_examType == 'essay') {
+      return _essayQuestions;
+    } else if (_examType == 'campuran') {
+      return [..._mcQuestions, ..._essayQuestions];
+    }
+    return _mcQuestions;
+  }
 
   String? _selectedSubjectId;
   String? _selectedClassId;
@@ -129,12 +145,33 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
           .order('question_number');
       debugPrint('✅ [EXAM_EDIT] Questions loaded: ${questionsResponse.length}');
 
+      // Separate questions by type
+      final mcQuestions = <Map<String, dynamic>>[];
+      final essayQuestions = <Map<String, dynamic>>[];
+      for (final q in questionsResponse) {
+        if (q['question_type'] == 'Essay') {
+          essayQuestions.add(q);
+        } else {
+          mcQuestions.add(q);
+        }
+      }
+
+      // Determine exam type based on questions
+      String examType = 'multiple_choice';
+      if (mcQuestions.isNotEmpty && essayQuestions.isNotEmpty) {
+        examType = 'campuran';
+      } else if (essayQuestions.isNotEmpty) {
+        examType = 'essay';
+      }
+
       setState(() {
         _exam = examResponse;
         _subjects = List<Map<String, dynamic>>.from(subjectsResponse);
         _classes = List<Map<String, dynamic>>.from(classesResponse);
         _examTypes = List<Map<String, dynamic>>.from(examTypesResponse);
-        _questions = List<Map<String, dynamic>>.from(questionsResponse);
+        _mcQuestions = List<Map<String, dynamic>>.from(mcQuestions);
+        _essayQuestions = List<Map<String, dynamic>>.from(essayQuestions);
+        _examType = examType;
 
         // Set form values
         debugPrint('✏️ [EXAM_EDIT] Setting form values...');
@@ -227,69 +264,251 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
   Future<void> _updateQuestions() async {
     debugPrint('🔄 [EXAM_EDIT] Updating questions...');
 
-    // Delete existing questions one by one to avoid complex queries
+    // Get existing questions from DB to compare
     final existingQuestions = await _supabase
         .from('questions')
-        .select('id')
+        .select('id, question_number, question_type')
         .eq('exam_id', widget.examId);
-    debugPrint('🗑️ [EXAM_EDIT] Deleting ${existingQuestions.length} existing questions...');
-
-    for (final question in existingQuestions) {
-      final questionId = question['id'];
-      await _supabase.from('student_answers').delete().eq('question_id', questionId);
+    
+    // Get current question IDs from both lists
+    final currentMcIds = _mcQuestions.where((q) => q['id'] != null).map((q) => q['id'] as String).toSet();
+    final currentEssayIds = _essayQuestions.where((q) => q['id'] != null).map((q) => q['id'] as String).toSet();
+    final currentQuestionIds = {...currentMcIds, ...currentEssayIds};
+    
+    // Find questions to delete (exist in DB but not in current list)
+    final existingQuestionIds = existingQuestions.map((q) => q['id'] as String).toSet();
+    final questionsToDelete = existingQuestionIds.difference(currentQuestionIds);
+    
+    debugPrint('🗑️ [EXAM_EDIT] Questions to delete: ${questionsToDelete.length}');
+    for (final questionId in questionsToDelete) {
+      // Delete options only - keep student_answers!
       await _supabase.from('options').delete().eq('question_id', questionId);
-      await _supabase.from('questions').delete().eq('id', questionId);
+      // Don't delete questions that have student answers!
+      // Instead, just set exam_id to null
+      await _supabase.from('questions').update({'exam_id': null}).eq('id', questionId);
     }
-    debugPrint('✅ [EXAM_EDIT] All existing questions deleted');
+    
+    debugPrint('✅ [EXAM_EDIT] Processed deleted questions');
 
-    // Insert updated questions
-    debugPrint('➕ [EXAM_EDIT] Inserting ${_questions.length} updated questions...');
-    for (int i = 0; i < _questions.length; i++) {
-      final question = _questions[i];
-
-      final questionData = {
-        'exam_id': widget.examId,
-        'question_text': question['question_text'],
-        'question_type': question['question_type'],
-        'points': question['points'],
-        'question_number': i + 1,
-      };
-
-      final createdQuestion = await _supabase
-          .from('questions')
-          .insert(questionData)
-          .select()
-          .single();
-
-      // Insert options
-      final options = question['options'] as List? ?? [];
-      debugPrint('  ➕ Inserting ${options.length} options for question ${i + 1}');
-      for (final option in options) {
-        final optionData = {
-          'question_id': createdQuestion['id'],
-          'option_text': option['option_text'],
-          'is_correct': option['is_correct'],
-        };
-        await _supabase.from('options').insert(optionData);
-      }
-    }
-    debugPrint('✅ [EXAM_EDIT] All questions and options inserted successfully');
+    // Get the max question_number from existing questions in database
+    // This ensures new questions get unique numbers even if essay questions exist
+    final existingMaxNumber = existingQuestions.isEmpty 
+        ? 0 
+        : existingQuestions
+            .map((q) => q['question_number'] as int? ?? 0)
+            .reduce((a, b) => a > b ? a : b);
+    debugPrint('📊 [EXAM_EDIT] Max question_number in DB: $existingMaxNumber');
+    
+    // Process MC Questions (start after existing questions)
+    await _processQuestionList(_mcQuestions, 'MultipleChoice', startNumber: existingMaxNumber + 1);
+    
+    // Process Essay Questions (start after MC questions)
+    final startNumber = existingMaxNumber + 1 + _mcQuestions.length;
+    await _processQuestionList(_essayQuestions, 'Essay', startNumber: startNumber);
+    
   }
 
-  void _addQuestion() {
+  Future<void> _processQuestionList(List<Map<String, dynamic>> questions, String questionType, {int startNumber = 1}) async {
+    if (questions.isEmpty) return;
+    
+    debugPrint('➕ [EXAM_EDIT] Processing ${questions.length} $questionType questions...');
+    for (int i = 0; i < questions.length; i++) {
+      final question = questions[i];
+
+      if (question['id'] != null) {
+        // UPDATE existing question - but NOT exam_id and question_number to avoid duplicate key error
+        // Update the content fields
+        await _supabase.from('questions').update({
+          'question_text': question['question_text'],
+          'question_type': question['question_type'],
+          'points': question['points'],
+        }).eq('id', question['id']);
+        
+        // Also update options if they exist in the question data
+        final options = question['options'] as List?;
+        if (options != null && options.isNotEmpty) {
+          // Delete old options and re-insert updated ones
+          await _supabase.from('options').delete().eq('question_id', question['id']);
+          for (final option in options) {
+            await _supabase.from('options').insert({
+              'question_id': question['id'],
+              'option_text': option['option_text'],
+              'is_correct': option['is_correct'],
+            });
+          }
+          debugPrint('  ✏️ Updated $questionType question ${i + 1} (ID: ${question['id']}) - options updated');
+        } else {
+          debugPrint('  ✏️ Updated $questionType question ${i + 1} (ID: ${question['id']}) - no options to update');
+        }
+      } else {
+        // INSERT new question with options
+        final questionData = {
+          'exam_id': widget.examId,
+          'question_text': question['question_text'],
+          'question_type': question['question_type'],
+          'points': question['points'],
+          'question_number': startNumber + i,
+        };
+        final createdQuestion = await _supabase
+            .from('questions')
+            .insert(questionData)
+            .select()
+            .single();
+        
+        // Insert options for new question
+        final options = question['options'] as List? ?? [];
+        debugPrint('  ➕ Created new $questionType question ${i + 1} with ${options.length} options');
+        for (final option in options) {
+          final optionData = {
+            'question_id': createdQuestion['id'],
+            'option_text': option['option_text'],
+            'is_correct': option['is_correct'],
+          };
+          await _supabase.from('options').insert(optionData);
+        }
+      }
+    }
+  }
+
+  // Handler methods untuk MC questions
+  void _addMCQuestion() {
     showDialog(
       context: context,
       builder: (context) => _buildQuestionDialog(),
     );
   }
-
-  void _editQuestion(int index) {
+  void _editMCQuestion(int index) {
     showDialog(
       context: context,
       builder: (context) => _buildEditQuestionDialog(index),
     );
   }
+  void _deleteMCQuestion(int index) { 
+    setState(() { 
+      _mcQuestions.removeAt(index); 
+    }); 
+  }
 
+  // Handler methods untuk Essay questions
+  void _addEssayQuestion() {
+    showDialog(
+      context: context,
+      builder: (context) => _buildEssayQuestionDialog(),
+    );
+  }
+  void _editEssayQuestion(int index) {
+    showDialog(
+      context: context,
+      builder: (context) => _buildEditEssayQuestionDialog(index),
+    );
+  }
+  void _deleteEssayQuestion(int index) { 
+    setState(() { 
+      _essayQuestions.removeAt(index); 
+    }); 
+  }
+
+  // Widget: Section untuk Pilihan Ganda
+  Widget _buildMCSection() {
+    return _buildQuestionListSection(
+      'Soal Pilihan Ganda',
+      _mcQuestions,
+      Icons.radio_button_checked,
+      _addMCQuestion,
+      _editMCQuestion,
+      _deleteMCQuestion,
+    );
+  }
+
+  // Widget: Section untuk Essay
+  Widget _buildEssaySection() {
+    return _buildQuestionListSection(
+      'Soal Essay',
+      _essayQuestions,
+      Icons.edit_note,
+      _addEssayQuestion,
+      _editEssayQuestion,
+      _deleteEssayQuestion,
+    );
+  }
+
+  // Widget: Section untuk Campuran
+  Widget _buildCampuranSection() {
+    return Column(
+      children: [
+        _buildQuestionListSection(
+          'Soal Pilihan Ganda',
+          _mcQuestions,
+          Icons.radio_button_checked,
+          _addMCQuestion,
+          _editMCQuestion,
+          _deleteMCQuestion,
+        ),
+        const SizedBox(height: AppTheme.spacingLg),
+        _buildQuestionListSection(
+          'Soal Essay',
+          _essayQuestions,
+          Icons.edit_note,
+          _addEssayQuestion,
+          _editEssayQuestion,
+          _deleteEssayQuestion,
+        ),
+      ],
+    );
+  }
+
+  // Widget: Generic question list section
+  Widget _buildQuestionListSection(
+    String title,
+    List<Map<String, dynamic>> questions,
+    IconData icon,
+    VoidCallback onAdd,
+    Function(int) onEdit,
+    Function(int) onDelete,
+  ) {
+    return _buildSection('$title (${questions.length})', [
+      if (questions.isEmpty)
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(AppTheme.spacingLg),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surfaceContainer,
+            borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+            border: Border.all(color: Theme.of(context).colorScheme.outline),
+          ),
+          child: Column(
+            children: [
+              Icon(icon, size: 48, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5)),
+              const SizedBox(height: AppTheme.spacingMd),
+              Text('Belum Ada $title', style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+              const SizedBox(height: AppTheme.spacingSm),
+              Text('Tambahkan soal untuk ujian ini', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+              const SizedBox(height: AppTheme.spacingLg),
+              ElevatedButton.icon(onPressed: onAdd, icon: const Icon(Icons.add), label: const Text('Tambah')),
+            ],
+          ),
+        )
+      else
+        Column(children: questions.asMap().entries.map((entry) {
+          final index = entry.key;
+          final question = entry.value;
+          return Card(
+            margin: const EdgeInsets.only(bottom: AppTheme.spacingMd),
+            color: Theme.of(context).colorScheme.surfaceContainer,
+            child: ListTile(
+              title: Text('Soal ${index + 1}'),
+              subtitle: Text(question['question_text'], maxLines: 2, overflow: TextOverflow.ellipsis),
+              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                IconButton(icon: const Icon(Icons.edit), onPressed: () => onEdit(index)),
+                IconButton(icon: const Icon(Icons.delete), onPressed: () => onDelete(index)),
+              ]),
+            ),
+          );
+        }).toList()),
+      const SizedBox(height: AppTheme.spacingMd),
+      ElevatedButton.icon(onPressed: onAdd, icon: const Icon(Icons.add), label: Text('Tambah $title')),
+    ]);
+  }
 
   Widget _buildQuestionDialog() {
     final questionController = TextEditingController();
@@ -389,8 +608,8 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
                   }),
                 };
 
-                setState(() {
-                  _questions.add(newQuestion);
+                this.setState(() {
+                  _mcQuestions.add(newQuestion);
                 });
 
                 Navigator.pop(context);
@@ -404,7 +623,7 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
   }
 
   Widget _buildEditQuestionDialog(int index) {
-    final question = _questions[index];
+    final question = _mcQuestions[index];
     final questionController = TextEditingController(text: question['question_text']);
 
     final options = question['options'] as List? ?? [];
@@ -502,17 +721,236 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
                 }
 
                 final updatedQuestion = {
+                  'id': question['id'], // Preserve original ID!
                   'question_text': questionController.text.trim(),
                   'question_type': 'MultipleChoice',
-                  'points': 1,
-                  'options': List.generate(4, (index) => {
-                    'option_text': optionControllers[index].text.trim(),
-                    'is_correct': index == correctOption,
+                  'points': question['points'] ?? 1,
+                  'options': List.generate(4, (idx) => {
+                    'option_text': optionControllers[idx].text.trim(),
+                    'is_correct': idx == correctOption,
                   }),
                 };
 
-                setState(() {
-                  _questions[index] = updatedQuestion;
+                this.setState(() {
+                  _mcQuestions[index] = updatedQuestion;
+                });
+
+                Navigator.pop(context);
+              },
+              child: const Text('Simpan'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  // Dialog untuk menambah soal Essay
+  Widget _buildEssayQuestionDialog() {
+    final questionController = TextEditingController();
+    final keywordController = TextEditingController();
+    int points = 1;
+
+    return StatefulBuilder(
+      builder: (context, setState) {
+        return AlertDialog(
+          title: const Text('Tambah Soal Essay'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller: questionController,
+                  decoration: const InputDecoration(
+                    labelText: 'Pertanyaan Essay',
+                    border: OutlineInputBorder(),
+                  ),
+                  maxLines: 4,
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: keywordController,
+                  decoration: const InputDecoration(
+                    labelText: 'Kata Kunci Jawaban (pisahkan dengan koma)',
+                    border: OutlineInputBorder(),
+                    hintText: 'contoh: photosynthesis, sunlight, chlorophyll',
+                  ),
+                  maxLines: 2,
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    const Text('Poin: '),
+                    IconButton(
+                      icon: const Icon(Icons.remove),
+                      onPressed: points > 1
+                          ? () => setState(() => points--)
+                          : null,
+                    ),
+                    Text('$points'),
+                    IconButton(
+                      icon: const Icon(Icons.add),
+                      onPressed: () => setState(() => points++),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Batal'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                if (questionController.text.trim().isEmpty) {
+                  ref.read(notificationProvider.notifier).showError('Pertanyaan tidak boleh kosong');
+                  return;
+                }
+                if (keywordController.text.trim().isEmpty) {
+                  ref.read(notificationProvider.notifier).showError('Kata kunci tidak boleh kosong');
+                  return;
+                }
+
+                // Parse keywords into list
+                final keywords = keywordController.text
+                    .split(',')
+                    .map((k) => k.trim())
+                    .where((k) => k.isNotEmpty)
+                    .toList();
+
+                final newQuestion = {
+                  'question_text': questionController.text.trim(),
+                  'question_type': 'Essay',
+                  'points': points,
+                  'keywords': keywords,
+                  'options': keywords.map((k) => {
+                    'option_text': k,
+                    'is_correct': true,
+                  }).toList(),
+                };
+
+                this.setState(() {
+                  _essayQuestions.add(newQuestion);
+                });
+
+                Navigator.pop(context);
+              },
+              child: const Text('Tambah'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  // Dialog untuk mengedit soal Essay
+  Widget _buildEditEssayQuestionDialog(int index) {
+    final question = _essayQuestions[index];
+    final questionController = TextEditingController(text: question['question_text']);
+    
+    // Load keywords from options (stored in database) or from keywords field
+    List<dynamic> keywordsList = [];
+    if (question['keywords'] != null) {
+      // From local state (newly added)
+      keywordsList = question['keywords'] as List<dynamic>;
+    } else if (question['options'] != null) {
+      // From database - extract option_text from options
+      final options = question['options'] as List<dynamic>;
+      keywordsList = options
+          .where((o) => o['is_correct'] == true)
+          .map((o) => o['option_text']?.toString() ?? '')
+          .where((k) => k.isNotEmpty)
+          .toList();
+    }
+    
+    final keywordController = TextEditingController(text: keywordsList.join(', '));
+    int points = (question['points'] as int?) ?? 1;
+
+    return StatefulBuilder(
+      builder: (context, setState) {
+        return AlertDialog(
+          title: const Text('Edit Soal Essay'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller: questionController,
+                  decoration: const InputDecoration(
+                    labelText: 'Pertanyaan Essay',
+                    border: OutlineInputBorder(),
+                  ),
+                  maxLines: 4,
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: keywordController,
+                  decoration: const InputDecoration(
+                    labelText: 'Kata Kunci Jawaban (pisahkan dengan koma)',
+                    border: OutlineInputBorder(),
+                    hintText: 'contoh: photosynthesis, sunlight, chlorophyll',
+                  ),
+                  maxLines: 2,
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    const Text('Poin: '),
+                    IconButton(
+                      icon: const Icon(Icons.remove),
+                      onPressed: points > 1
+                          ? () => setState(() => points--)
+                          : null,
+                    ),
+                    Text('$points'),
+                    IconButton(
+                      icon: const Icon(Icons.add),
+                      onPressed: () => setState(() => points++),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Batal'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                if (questionController.text.trim().isEmpty) {
+                  ref.read(notificationProvider.notifier).showError('Pertanyaan tidak boleh kosong');
+                  return;
+                }
+                if (keywordController.text.trim().isEmpty) {
+                  ref.read(notificationProvider.notifier).showError('Kata kunci tidak boleh kosong');
+                  return;
+                }
+
+                // Parse keywords into list
+                final keywordList = keywordController.text
+                    .split(',')
+                    .map((k) => k.trim())
+                    .where((k) => k.isNotEmpty)
+                    .toList();
+
+                final updatedQuestion = {
+                  'id': question['id'], // Preserve original ID!
+                  'question_text': questionController.text.trim(),
+                  'question_type': 'Essay',
+                  'points': points,
+                  'keywords': keywordList,
+                  'options': keywordList.map((k) => {
+                    'option_text': k,
+                    'is_correct': true,
+                  }).toList(),
+                };
+
+                this.setState(() {
+                  _essayQuestions[index] = updatedQuestion;
                 });
 
                 Navigator.pop(context);
@@ -771,6 +1209,37 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
                 },
               ),
               const SizedBox(height: AppTheme.spacingMd),
+              
+              // Jenis Ujian (MC / Essay / Campuran)
+              DropdownButtonFormField<String>(
+                value: _examType,
+                decoration: const InputDecoration(
+                  labelText: 'Jenis Ujian',
+                  border: OutlineInputBorder(),
+                ),
+                items: const [
+                  DropdownMenuItem(
+                    value: 'multiple_choice',
+                    child: Text('Pilihan Ganda'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'essay',
+                    child: Text('Essay'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'campuran',
+                    child: Text('Campuran (MC + Essay)'),
+                  ),
+                ],
+                onChanged: (value) {
+                  if (value != null) {
+                    setState(() {
+                      _examType = value;
+                    });
+                  }
+                },
+              ),
+              const SizedBox(height: AppTheme.spacingMd),
               DropdownButtonFormField<String>(
                 initialValue: _selectedExamTypeId,
                 decoration: const InputDecoration(
@@ -929,90 +1398,15 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
               ),
             ]),
             const SizedBox(height: AppTheme.spacingLg),
-            _buildSection('Soal (${_questions.length})', [
-              if (_questions.isEmpty)
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(AppTheme.spacingLg),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surfaceContainer,
-                    borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-                    border: Border.all(color: Theme.of(context).colorScheme.outline),
-                  ),
-                  child: Column(
-                    children: [
-                      Icon(
-                        Icons.quiz_outlined,
-                        size: 48,
-                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
-                      ),
-                      const SizedBox(height: AppTheme.spacingMd),
-                      Text(
-                        'Belum Ada Soal',
-                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: AppTheme.spacingSm),
-                      Text(
-                        'Tambahkan soal untuk ujian ini',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: AppTheme.spacingLg),
-                      ElevatedButton.icon(
-                        onPressed: _addQuestion,
-                        icon: const Icon(Icons.add),
-                        label: const Text('Tambah Soal'),
-                      ),
-                    ],
-                  ),
-                )
+
+            // ====== SOAL SECTION (BERDASARKAN JENIS UJIAN) ======
+            Column(children: [
+              if (_examType == 'multiple_choice')
+                _buildMCSection()
+              else if (_examType == 'essay')
+                _buildEssaySection()
               else
-                Column(
-                  children: _questions.asMap().entries.map((entry) {
-                    final index = entry.key;
-                    final question = entry.value;
-                    return Card(
-                      margin: const EdgeInsets.only(bottom: AppTheme.spacingMd),
-                      color: Theme.of(context).colorScheme.surfaceContainer,
-                      child: ListTile(
-                        title: Text('Soal ${index + 1}'),
-                        subtitle: Text(
-                          question['question_text'],
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              icon: const Icon(Icons.edit),
-                              onPressed: () {
-                                _editQuestion(index);
-                              },
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.delete),
-                              onPressed: () {
-                                setState(() {
-                                  _questions.removeAt(index);
-                                });
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  }).toList(),
-                ),
-              const SizedBox(height: AppTheme.spacingMd),
-              ElevatedButton.icon(
-                onPressed: _addQuestion,
-                icon: const Icon(Icons.add),
-                label: const Text('Tambah Soal Baru'),
-              ),
+                _buildCampuranSection()
             ]),
 
             const SizedBox(height: AppTheme.spacingLg),
