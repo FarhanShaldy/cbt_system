@@ -134,18 +134,57 @@ class _StudentAnswerReviewScreenState extends ConsumerState<StudentAnswerReviewS
   bool _isStudentAnswerCorrect(Map<String, dynamic>? studentAnswer, Map<String, dynamic> question) {
     if (studentAnswer == null) return false;
 
-    // Find the selected option
-    final selectedOptionId = studentAnswer['selected_option_id'];
-    final options = question['options'] as List;
+    // Handle Multiple Choice
+    if (question['question_type'] == 'MultipleChoice') {
+      final selectedOptionId = studentAnswer['selected_option_id'];
+      final options = question['options'] as List;
 
-    try {
-      final selectedOption = options.firstWhere(
-        (opt) => opt['id'] == selectedOptionId
-      );
-      return selectedOption['is_correct'] == true;
-    } catch (e) {
-      return false;
+      try {
+        final selectedOption = options.firstWhere(
+          (opt) => opt['id'] == selectedOptionId
+        );
+        return selectedOption['is_correct'] == true;
+      } catch (e) {
+        return false;
+      }
     }
+    
+    // Handle Essay - check using keyword matching
+    return _isEssayAnswerCorrect(studentAnswer, question);
+  }
+
+  // Check if essay answer is correct based on keywords
+  bool _isEssayAnswerCorrect(Map<String, dynamic>? studentAnswer, Map<String, dynamic> question) {
+    if (studentAnswer == null) return false;
+    
+    final studentText = (studentAnswer['answer_text'] as String? ?? '').toLowerCase();
+    if (studentText.isEmpty) return false;
+    
+    // Parse keywords from options
+    final keywords = <String>[];
+    final options = question['options'] as List?;
+    if (options != null) {
+      for (final o in options) {
+        final optionText = o['option_text'];
+        if (optionText != null) {
+          keywords.addAll(_parseKeywords(optionText));
+        }
+      }
+    }
+    
+    if (keywords.isEmpty) return false;
+    
+    // Count matching keywords
+    int matchCount = 0;
+    for (final keyword in keywords) {
+      if (studentText.contains(keyword.toLowerCase())) {
+        matchCount++;
+      }
+    }
+    
+    // Need at least 50% to be correct
+    final threshold = (keywords.length * 0.5).ceil();
+    return matchCount >= threshold;
   }
 
   // Helper: Get indicator background color
@@ -441,14 +480,17 @@ class _StudentAnswerReviewScreenState extends ConsumerState<StudentAnswerReviewS
   Widget _buildEssayQuestionCard(Map<String, dynamic> question, Map<String, dynamic>? studentAnswer) {
     final studentText = studentAnswer?['answer_text'] as String? ?? '';
     
-    // Parse keywords from options - handle JSON array format
+    // Check if answer is correct
+    final isCorrect = _isEssayAnswerCorrect(studentAnswer, question);
+    final hasAnswer = studentText.isNotEmpty;
+    
+    // Parse keywords from options
     final keywords = <String>[];
     final options = question['options'] as List?;
     if (options != null) {
       for (final o in options) {
         final optionText = o['option_text'];
         if (optionText != null) {
-          // Use helper to parse JSON array or plain text
           keywords.addAll(_parseKeywords(optionText));
         }
       }
@@ -523,7 +565,7 @@ class _StudentAnswerReviewScreenState extends ConsumerState<StudentAnswerReviewS
           ),
           const SizedBox(height: 24),
 
-          // Student's answer
+          // Student's answer - with green/red border based on correctness
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(16),
@@ -531,89 +573,107 @@ class _StudentAnswerReviewScreenState extends ConsumerState<StudentAnswerReviewS
               color: Theme.of(context).colorScheme.surfaceContainer,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: studentText.isNotEmpty
-                    ? Colors.green.withValues(alpha: 0.5)
+                color: hasAnswer
+                    ? (isCorrect ? AppTheme.materialGreen : AppTheme.materialRed)
                     : Colors.grey.withValues(alpha: 0.3),
+                width: hasAnswer ? 2 : 1,
               ),
             ),
-            child: Column(
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Jawaban Siswa:',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface,
-                    fontWeight: FontWeight.w600,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Jawaban Siswa:',
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurface,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        studentText.isNotEmpty ? studentText : 'Tidak dijawab',
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          color: studentText.isNotEmpty
+                              ? Theme.of(context).colorScheme.onSurface
+                              : Theme.of(context).colorScheme.onSurfaceVariant,
+                          fontStyle: studentText.isNotEmpty ? FontStyle.normal : FontStyle.italic,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  studentText.isNotEmpty ? studentText : 'Tidak dijawab',
-                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: studentText.isNotEmpty
-                        ? Theme.of(context).colorScheme.onSurface
-                        : Theme.of(context).colorScheme.onSurfaceVariant,
-                    fontStyle: studentText.isNotEmpty ? FontStyle.normal : FontStyle.italic,
+                if (hasAnswer)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 8),
+                    child: Icon(
+                      isCorrect ? Icons.check_circle : Icons.cancel,
+                      color: isCorrect ? AppTheme.materialGreen : AppTheme.materialRed,
+                      size: 28,
+                    ),
                   ),
-                ),
               ],
             ),
           ),
           const SizedBox(height: 16),
 
-          // Keywords / Expected answer
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.blue.withValues(alpha: 0.05),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: Colors.blue.withValues(alpha: 0.2),
+          // Keywords / Expected answer - ONLY show if wrong
+          if (!isCorrect && keywords.isNotEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.blue.withValues(alpha: 0.05),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: Colors.blue.withValues(alpha: 0.2),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Kata Kunci Jawaban (diharapkan):',
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      color: Colors.blue[700],
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: keywords.map((keyword) {
+                      return Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: Colors.blue.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Text(
+                          keyword,
+                          style: TextStyle(
+                            color: Colors.blue[700],
+                            fontSize: 14,
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Catatan: Jawaban essay dinilai berdasarkan kecocokan kata kunci (50% threshold).',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontStyle: FontStyle.italic,
+                    ),
+                  ),
+                ],
               ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Kata Kunci Jawaban (diharapkan):',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    color: Colors.blue[700],
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: keywords.map((keyword) {
-                    return Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: Colors.blue.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Text(
-                        keyword,
-                        style: TextStyle(
-                          color: Colors.blue[700],
-                          fontSize: 14,
-                        ),
-                      ),
-                    );
-                  }).toList(),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'Catatan: Jawaban essay dinilai berdasarkan kecocokan kata kunci (50% threshold).',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    fontStyle: FontStyle.italic,
-                  ),
-                ),
-              ],
-            ),
-          ),
         ],
       ),
     );
