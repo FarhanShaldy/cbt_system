@@ -408,8 +408,11 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
 
       if (_subjects.isNotEmpty) {
         _selectedSubjectId = _subjects.first['id'];
-        // Load sample questions for the default subject
-        _loadQuestions(_subjects.first['id']);
+        // Initialize with empty questions - user can add manually or import
+        setState(() {
+          _mcQuestions = [];
+          _essayQuestions = [];
+        });
       }
 
       if (_classes.isNotEmpty) {
@@ -430,256 +433,13 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
 
   Future<void> _loadQuestions(String subjectId) async {
     try {
-      // In a real implementation, you would load questions from a question bank
-      // For now, we'll create subject-specific sample questions
-
-      // Find the selected subject name for better context
-      final selectedSubject = _subjects.firstWhere(
-        (subject) => subject['id'] == subjectId,
-        orElse: () => {'name': 'Umum'},
-      );
-
-      final subjectName = selectedSubject['name'].toString().toLowerCase();
-
-      List<Map<String, dynamic>> sampleQuestions = _getSampleQuestionsForSubject(subjectName);
-
+      // Clear questions when subject changes - user can add manually or import
       setState(() {
-        _mcQuestions = sampleQuestions;
+        _mcQuestions = [];
+        _essayQuestions = [];
       });
     } catch (e) {
       ref.read(notificationProvider.notifier).showError('Gagal memuat soal: ${e.toString()}');
-    }
-  }
-
-  List<Map<String, dynamic>> _getSampleQuestionsForSubject(String subjectName) {
-    switch (subjectName) {
-      case 'matematika':
-      case 'mathematics':
-        return [
-          {
-            'question_text': 'Jika 2x + 5 = 13, maka nilai x adalah...',
-            'question_type': 'MultipleChoice',
-            'points': 1,
-            'options': [
-              {'option_text': '3', 'is_correct': false},
-              {'option_text': '4', 'is_correct': true},
-              {'option_text': '5', 'is_correct': false},
-              {'option_text': '6', 'is_correct': false},
-            ],
-          },
-          {
-            'question_text': 'Luas segitiga dengan alas 12 cm dan tinggi 8 cm adalah...',
-            'question_type': 'MultipleChoice',
-            'points': 1,
-            'options': [
-              {'option_text': '48 cm²', 'is_correct': true},
-              {'option_text': '56 cm²', 'is_correct': false},
-              {'option_text': '64 cm²', 'is_correct': false},
-              {'option_text': '96 cm²', 'is_correct': false},
-            ],
-          },
-          {
-            'question_text': 'Hasil dari √144 adalah...',
-            'question_type': 'MultipleChoice',
-            'points': 1,
-            'options': [
-              {'option_text': '11', 'is_correct': false},
-              {'option_text': '12', 'is_correct': true},
-              {'option_text': '13', 'is_correct': false},
-              {'option_text': '14', 'is_correct': false},
-            ],
-          },
-        ];
-
-      case 'bahasa indonesia':
-      case 'indonesian':
-        return [
-          {
-            'question_text': 'Kalimat "Anak itu sedang membaca buku di perpustakaan" memiliki struktur...',
-            'question_type': 'MultipleChoice',
-            'points': 1,
-            'options': [
-              {'option_text': 'S-P-O-K', 'is_correct': false},
-              {'option_text': 'S-P-O', 'is_correct': true},
-              {'option_text': 'S-K-O-P', 'is_correct': false},
-              {'option_text': 'P-O-S-K', 'is_correct': false},
-            ],
-          },
-          {
-            'question_text': 'Kata "berjalan" dalam kalimat "Dia berjalan ke sekolah" termasuk jenis kata...',
-            'question_type': 'MultipleChoice',
-            'points': 1,
-            'options': [
-              {'option_text': 'Kata benda', 'is_correct': false},
-              {'option_text': 'Kata kerja', 'is_correct': true},
-              {'option_text': 'Kata sifat', 'is_correct': false},
-              {'option_text': 'Kata keterangan', 'is_correct': false},
-            ],
-          },
-          {
-            'question_text': 'Gaya bahasa yang menggunakan perbandingan dengan kata "seperti" atau "laksana" disebut...',
-            'question_type': 'MultipleChoice',
-            'points': 1,
-            'options': [
-              {'option_text': 'Personifikasi', 'is_correct': false},
-              {'option_text': 'Simile', 'is_correct': true},
-              {'option_text': 'Metafora', 'is_correct': false},
-              {'option_text': 'Hiperbola', 'is_correct': false},
-            ],
-          },
-        ];
-
-      case 'Biologi':
-      case 'Biology':
-        return [
-          {
-            'question_text': 'Proses perubahan wujud dari gas menjadi cair disebut...',
-            'question_type': 'MultipleChoice',
-            'points': 1,
-            'options': [
-              {'option_text': 'Membeku', 'is_correct': false},
-              {'option_text': 'Menyublim', 'is_correct': false},
-              {'option_text': 'Mengembun', 'is_correct': true},
-              {'option_text': 'Menguap', 'is_correct': false},
-            ],
-          },
-          {
-            'question_text': 'Planet yang dikenal sebagai "Planet Merah" adalah...',
-            'question_type': 'MultipleChoice',
-            'points': 1,
-            'options': [
-              {'option_text': 'Venus', 'is_correct': false},
-              {'option_text': 'Mars', 'is_correct': true},
-              {'option_text': 'Jupiter', 'is_correct': false},
-              {'option_text': 'Saturnus', 'is_correct': false},
-            ],
-          },
-          {
-            'question_text': 'Bagian tumbuhan yang berfungsi untuk fotosintesis adalah...',
-            'question_type': 'MultipleChoice',
-            'points': 1,
-            'options': [
-              {'option_text': 'Akar', 'is_correct': false},
-              {'option_text': 'Batang', 'is_correct': false},
-              {'option_text': 'Daun', 'is_correct': true},
-              {'option_text': 'Bunga', 'is_correct': false},
-            ],
-          },
-        ];
-
-      case 'sejarah':
-      case 'history':
-        return [
-          {
-            'question_text': 'Kerajaan Majapahah mencapai puncak kejayaannya pada masa pemerintahan...',
-            'question_type': 'MultipleChoice',
-            'points': 1,
-            'options': [
-              {'option_text': 'Raden Wijaya', 'is_correct': false},
-              {'option_text': 'Hayam Wuruk', 'is_correct': true},
-              {'option_text': 'Gajah Mada', 'is_correct': false},
-              {'option_text': 'Tribhuwana Tunggadewi', 'is_correct': false},
-            ],
-          },
-          {
-            'question_text': 'Proklamasi Kemerdekaan Indonesia dibacakan pada tanggal...',
-            'question_type': 'MultipleChoice',
-            'points': 1,
-            'options': [
-              {'option_text': '15 Agustus 1945', 'is_correct': false},
-              {'option_text': '16 Agustus 1945', 'is_correct': false},
-              {'option_text': '17 Agustus 1945', 'is_correct': true},
-              {'option_text': '18 Agustus 1945', 'is_correct': false},
-            ],
-          },
-          {
-            'question_text': 'Tokoh yang dikenal sebagai "Pahlawan Maritim" Indonesia adalah...',
-            'question_type': 'MultipleChoice',
-            'points': 1,
-            'options': [
-              {'option_text': 'Sultan Agung', 'is_correct': false},
-              {'option_text': 'Raden Wijaya', 'is_correct': false},
-              {'option_text': 'Raden Adjeng Kartini', 'is_correct': false},
-              {'option_text': 'Admiral Cheng Ho', 'is_correct': false},
-            ],
-          },
-        ];
-
-      case 'bahasa inggris':
-      case 'english':
-        return [
-          {
-            'question_text': 'The sentence "She ___ to school every day" should be completed with...',
-            'question_type': 'MultipleChoice',
-            'points': 1,
-            'options': [
-              {'option_text': 'go', 'is_correct': true},
-              {'option_text': 'goes', 'is_correct': false},
-              {'option_text': 'going', 'is_correct': false},
-              {'option_text': 'went', 'is_correct': false},
-            ],
-          },
-          {
-            'question_text': 'The opposite of "hot" is...',
-            'question_type': 'MultipleChoice',
-            'points': 1,
-            'options': [
-              {'option_text': 'warm', 'is_correct': false},
-              {'option_text': 'cool', 'is_correct': false},
-              {'option_text': 'cold', 'is_correct': true},
-              {'option_text': 'boiling', 'is_correct': false},
-            ],
-          },
-          {
-            'question_text': 'Which sentence is correct? "I ___ my homework yesterday."',
-            'question_type': 'MultipleChoice',
-            'points': 1,
-            'options': [
-              {'option_text': 'do', 'is_correct': false},
-              {'option_text': 'did', 'is_correct': true},
-              {'option_text': 'does', 'is_correct': false},
-              {'option_text': 'doing', 'is_correct': false},
-            ],
-          },
-        ];
-
-      default:
-        // General questions for any subject
-        return [
-          {
-            'question_text': 'Apa tujuan utama dari pembelajaran mata pelajaran ini?',
-            'question_type': 'MultipleChoice',
-            'points': 1,
-            'options': [
-              {'option_text': 'Meningkatkan pemahaman konsep dasar', 'is_correct': true},
-              {'option_text': 'Menghafal semua materi', 'is_correct': false},
-              {'option_text': 'Menyelesaikan tugas tepat waktu', 'is_correct': false},
-              {'option_text': 'Mendapatkan nilai sempurna', 'is_correct': false},
-            ],
-          },
-          {
-            'question_text': 'Manakah yang termasuk keterampilan penting dalam mata pelajaran ini?',
-            'question_type': 'MultipleChoice',
-            'points': 1,
-            'options': [
-              {'option_text': 'Analisis dan sintesis', 'is_correct': true},
-              {'option_text': 'Menghafal tanpa pemahaman', 'is_correct': false},
-              {'option_text': 'Menulis ulang materi', 'is_correct': false},
-              {'option_text': 'Membaca cepat saja', 'is_correct': false},
-            ],
-          },
-          {
-            'question_text': 'Bagaimana cara terbaik untuk memahami materi pelajaran?',
-            'question_type': 'MultipleChoice',
-            'points': 1,
-            'options': [
-              {'option_text': 'Berlatih secara teratur', 'is_correct': true},
-              {'option_text': 'Belajar semalam sebelum ujian', 'is_correct': false},
-              {'option_text': 'Mencatat semua kata pengajar', 'is_correct': false},
-              {'option_text': 'Hanya membaca sekali', 'is_correct': false},
-            ],
-          },
-        ];
     }
   }
 
@@ -978,19 +738,41 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
     final question = _essayQuestions[index];
     final questionController = TextEditingController(text: question['question_text']);
     
+    // Helper to parse JSON array option_text to list of keywords
+    List<String> _parseKeywordsFromOptions(dynamic optionText) {
+      if (optionText == null || optionText.toString().isEmpty) {
+        return [];
+      }
+      final text = optionText.toString().trim();
+      
+      // Try to parse as JSON array
+      try {
+        final decoded = jsonDecode(text);
+        if (decoded is List) {
+          return decoded.map((e) => e.toString()).toList();
+        }
+      } catch (e) {
+        // Not JSON, treat as single keyword
+      }
+      
+      // If not JSON, return as single item
+      return [text];
+    }
+    
     // Load keywords from options (stored in database) or from keywords field
-    List<dynamic> keywordsList = [];
+    List<String> keywordsList = [];
     if (question['keywords'] != null) {
       // From local state (newly added)
-      keywordsList = question['keywords'] as List<dynamic>;
+      keywordsList = (question['keywords'] as List<dynamic>).map((e) => e.toString()).toList();
     } else if (question['options'] != null) {
       // From database - extract option_text from options
       final options = question['options'] as List<dynamic>;
-      keywordsList = options
-          .where((o) => o['is_correct'] == true)
-          .map((o) => o['option_text']?.toString() ?? '')
-          .where((k) => k.isNotEmpty)
-          .toList();
+      for (final o in options) {
+        if (o['is_correct'] == true && o['option_text'] != null) {
+          // Parse JSON array or plain text
+          keywordsList.addAll(_parseKeywordsFromOptions(o['option_text']));
+        }
+      }
     }
     
     final keywordController = TextEditingController(text: keywordsList.join(', '));
@@ -1253,6 +1035,11 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
                 onPressed: () => _handleBackAction(context),
                 child: const Text('Batal'),
               ),
+            IconButton(
+              icon: const Icon(Icons.upload_file),
+              tooltip: 'Import dari File',
+              onPressed: () => context.push('/teacher/exams/import'),
+            ),
             IconButton(
               onPressed: _createExam,
               icon: _isLoading

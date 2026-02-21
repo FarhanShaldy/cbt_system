@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -965,19 +967,41 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
     final question = _essayQuestions[index];
     final questionController = TextEditingController(text: question['question_text']);
     
+    // Helper to parse JSON array option_text to list of keywords
+    List<String> _parseKeywordsFromOptions(dynamic optionText) {
+      if (optionText == null || optionText.toString().isEmpty) {
+        return [];
+      }
+      final text = optionText.toString().trim();
+      
+      // Try to parse as JSON array
+      try {
+        final decoded = jsonDecode(text);
+        if (decoded is List) {
+          return decoded.map((e) => e.toString()).toList();
+        }
+      } catch (e) {
+        // Not JSON, treat as single keyword
+      }
+      
+      // If not JSON, return as single item
+      return [text];
+    }
+    
     // Load keywords from options (stored in database) or from keywords field
-    List<dynamic> keywordsList = [];
+    List<String> keywordsList = [];
     if (question['keywords'] != null) {
       // From local state (newly added)
-      keywordsList = question['keywords'] as List<dynamic>;
+      keywordsList = (question['keywords'] as List<dynamic>).map((e) => e.toString()).toList();
     } else if (question['options'] != null) {
       // From database - extract option_text from options
       final options = question['options'] as List<dynamic>;
-      keywordsList = options
-          .where((o) => o['is_correct'] == true)
-          .map((o) => o['option_text']?.toString() ?? '')
-          .where((k) => k.isNotEmpty)
-          .toList();
+      for (final o in options) {
+        if (o['is_correct'] == true && o['option_text'] != null) {
+          // Parse JSON array or plain text
+          keywordsList.addAll(_parseKeywordsFromOptions(o['option_text']));
+        }
+      }
     }
     
     final keywordController = TextEditingController(text: keywordsList.join(', '));

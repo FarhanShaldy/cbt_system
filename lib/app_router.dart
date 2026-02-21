@@ -16,6 +16,7 @@ import 'screens/student/student_subject_detail_screen.dart';
 import 'screens/student/student_answer_review.dart';
 import 'screens/teacher/dashboard_screen.dart';
 import 'screens/teacher/exam_creation_screen.dart';
+import 'screens/teacher/exam_import_screen.dart';
 import 'screens/teacher/exams_screen.dart';
 import 'screens/teacher/exam_detail_screen.dart';
 import 'screens/teacher/exam_edit_screen.dart';
@@ -238,6 +239,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: 'exams/create',
             name: 'teacher_exam_create',
             builder: (context, state) => const ExamCreationScreen(),
+          ),
+          GoRoute(
+            path: 'exams/import',
+            name: 'teacher_exam_import',
+            builder: (context, state) => const ExamImportScreen(),
           ),
           GoRoute(
             path: 'exams/:examId',

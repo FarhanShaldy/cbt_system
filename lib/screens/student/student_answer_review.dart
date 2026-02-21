@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -198,6 +200,29 @@ class _StudentAnswerReviewScreenState extends ConsumerState<StudentAnswerReviewS
   void _finishReview() {
     // Navigate back to courses
     context.go('/student/courses');
+  }
+
+  // Helper function to parse JSON array option_text to list of keywords
+  // Handles both JSON array format ["keyword1", "keyword2"] and plain text
+  List<String> _parseKeywords(dynamic optionText) {
+    if (optionText == null || optionText.toString().isEmpty) {
+      return [];
+    }
+    
+    final text = optionText.toString().trim();
+    
+    // Try to parse as JSON array
+    try {
+      final decoded = jsonDecode(text);
+      if (decoded is List) {
+        return decoded.map((e) => e.toString()).toList();
+      }
+    } catch (e) {
+      // Not JSON, treat as single keyword
+    }
+    
+    // If not JSON, return as single item list
+    return [text];
   }
 
   @override
@@ -415,7 +440,19 @@ class _StudentAnswerReviewScreenState extends ConsumerState<StudentAnswerReviewS
   // Build Essay question card
   Widget _buildEssayQuestionCard(Map<String, dynamic> question, Map<String, dynamic>? studentAnswer) {
     final studentText = studentAnswer?['answer_text'] as String? ?? '';
-    final keywords = (question['options'] as List?)?.map((o) => o['option_text']?.toString() ?? '').toList() ?? [];
+    
+    // Parse keywords from options - handle JSON array format
+    final keywords = <String>[];
+    final options = question['options'] as List?;
+    if (options != null) {
+      for (final o in options) {
+        final optionText = o['option_text'];
+        if (optionText != null) {
+          // Use helper to parse JSON array or plain text
+          keywords.addAll(_parseKeywords(optionText));
+        }
+      }
+    }
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppTheme.spacingMd),
