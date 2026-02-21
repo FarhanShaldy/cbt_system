@@ -1,8 +1,11 @@
 import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../services/exam_service.dart';
 import '../../theme/app_theme.dart';
@@ -40,6 +43,22 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
   List<Map<String, dynamic>> _examTypes = [];
   List<Map<String, dynamic>> _mcQuestions = [];
   List<Map<String, dynamic>> _essayQuestions = [];
+  
+  // File upload state - support both mobile (File) and web (bytes)
+  File? _questionsFile;
+  File? _answersFile;
+  Uint8List? _questionsBytes;
+  Uint8List? _answersBytes;
+  String? _questionsFileName;
+  String? _answersFileName;
+  
+  // Parsed questions from file
+  List<Map<String, dynamic>> _parsedMcQuestions = [];
+  List<Map<String, dynamic>> _parsedEssayQuestions = [];
+  Map<int, String> _mcAnswers = {};
+  Map<int, String> _essayAnswers = {};
+  bool _isParsing = false;
+  String? _errorMessage;
 
   // Helper getter untuk backward compatibility
   List<Map<String, dynamic>> get _questions {
@@ -736,6 +755,17 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
   // Dialog untuk mengedit soal Essay
   Widget _buildEditEssayQuestionDialog(int index) {
     final question = _essayQuestions[index];
+    
+    // DEBUG: Log what's actually in the question
+    debugPrint('=== DEBUG: Edit Essay Dialog ===');
+    debugPrint('Question index: $index');
+    debugPrint('question keys: ${question.keys.toList()}');
+    debugPrint('question["keywords"]: ${question['keywords']}');
+    debugPrint('question["keywords"] type: ${question['keywords']?.runtimeType}');
+    debugPrint('question["options"]: ${question['options']}');
+    debugPrint('question["question_text"]: ${question['question_text']}');
+    debugPrint('=================================');
+    
     final questionController = TextEditingController(text: question['question_text']);
     
     // Helper to parse JSON array option_text to list of keywords
@@ -1372,6 +1402,60 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
 
                 const SizedBox(height: AppTheme.spacingLg),
 
+                // Upload File Section
+                _buildSection('Upload File', [
+                  // Questions File
+                  _buildFileUploadCard(
+                    title: 'File Soares (Questions)',
+                    icon: Icons.description,
+                    fileName: _questionsFileName,
+                    onPick: _pickQuestionsFile,
+                  ),
+                  const SizedBox(height: 16),
+                  // Answers File
+                  _buildFileUploadCard(
+                    title: 'File Kunci Jawaban (Answers)',
+                    icon: Icons.key,
+                    fileName: _answersFileName,
+                    onPick: _pickAnswersFile,
+                  ),
+                  const SizedBox(height: 16),
+                  // Download template button
+                  OutlinedButton.icon(
+                    onPressed: _showTemplateDialog,
+                    icon: const Icon(Icons.download),
+                    label: const Text('Download Template'),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(double.infinity, 48),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  // Upload/Parse button
+                  FilledButton.icon(
+                    onPressed: _isParsing ? null : _parseFiles,
+                    icon: _isParsing 
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        )
+                      : const Icon(Icons.upload),
+                    label: Text(_isParsing ? 'Memproses...' : 'Upload & Preview'),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(double.infinity, 48),
+                    ),
+                  ),
+                  // Error message
+                  if (_errorMessage != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      _errorMessage!,
+                      style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 12),
+                    ),
+                  ],
+                ]),
+                const SizedBox(height: AppTheme.spacingLg),
+
                 // Status Information
                 _buildSection('Status Ujian', [
                   Container(
@@ -1451,6 +1535,561 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
             ...children,
           ],
         ),
+      ),
+    );
+  }
+
+  // ============ FILE UPLOAD METHODS ============
+  
+  // Pick questions file
+  Future<void> _pickQuestionsFile() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['txt', 'docx', 'pdf'],
+        allowMultiple: false,
+      );
+      
+      if (result != null && result.files.isNotEmpty) {
+        final file = result.files.first;
+        
+        setState(() {
+          _questionsFileName = file.name;
+          // Handle both web (bytes) and mobile (path)
+          if (file.bytes != null) {
+            _questionsBytes = file.bytes;
+            _questionsFile = null;
+          } else if (file.path != null) {
+            _questionsFile = File(file.path!);
+            _questionsBytes = null;
+          }
+        });
+      }
+    } catch (e) {
+      debugPrint('Error picking questions file: $e');
+      ref.read(notificationProvider.notifier).showError('Gagal memilih file soal');
+    }
+  }
+
+  // Pick answers file
+  Future<void> _pickAnswersFile() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['txt', 'docx', 'pdf'],
+        allowMultiple: false,
+      );
+      
+      if (result != null && result.files.isNotEmpty) {
+        final file = result.files.first;
+        
+        setState(() {
+          _answersFileName = file.name;
+          // Handle both web (bytes) and mobile (path)
+          if (file.bytes != null) {
+            _answersBytes = file.bytes;
+            _answersFile = null;
+          } else if (file.path != null) {
+            _answersFile = File(file.path!);
+            _answersBytes = null;
+          }
+        });
+      }
+    } catch (e) {
+      debugPrint('Error picking answers file: $e');
+      ref.read(notificationProvider.notifier).showError('Gagal memilih file kunci jawaban');
+    }
+  }
+
+  // Widget: File upload card
+  Widget _buildFileUploadCard({
+    required String title,
+    required IconData icon,
+    required String? fileName,
+    required VoidCallback onPick,
+  }) {
+    return InkWell(
+      onTap: onPick,
+      child: Container(
+        padding: const EdgeInsets.all(AppTheme.spacingLg),
+        decoration: BoxDecoration(
+          border: Border.all(
+            color: fileName != null 
+              ? Theme.of(context).colorScheme.primary
+              : Theme.of(context).colorScheme.outline,
+            width: fileName != null ? 2 : 1,
+          ),
+          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+          color: fileName != null 
+            ? Theme.of(context).colorScheme.primaryContainer.withValues(alpha: 0.3)
+            : null,
+        ),
+        child: Row(
+          children: [
+            Icon(
+              fileName != null ? Icons.check_circle : icon,
+              size: 40,
+              color: fileName != null 
+                ? Theme.of(context).colorScheme.primary
+                : Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  Text(
+                    fileName ?? 'Klik untuk memilih file',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.upload_file),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // Show template dialog
+  void _showTemplateDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Download Template'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Gunakan template berikut untuk membuat soal:'),
+            const SizedBox(height: 16),
+            ListTile(
+              leading: const Icon(Icons.description),
+              title: const Text('questions.txt'),
+              subtitle: const Text('File soal'),
+              trailing: const Icon(Icons.download),
+              onTap: () {
+                _showTemplateContent('questions');
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.key),
+              title: const Text('answers.txt'),
+              subtitle: const Text('File kunci jawaban'),
+              trailing: const Icon(Icons.download),
+              onTap: () {
+                _showTemplateContent('answers');
+              },
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Tutup'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Show template content
+  void _showTemplateContent(String type) {
+    Navigator.pop(context); // Close dialog first
+    
+    String content = '';
+    if (type == 'questions') {
+      content = '''---MULTIPLE CHOICE---
+1. Pertanyaan pertama?
+a. Opsi A
+b. Opsi B
+c. Opsi C
+d. Opsi D
+
+---ESSAY---
+2. Pertanyaan essay?
+''';
+    } else {
+      content = '''---MULTIPLE CHOICE---
+1. a
+
+---ESSAY---
+2. keyword1, keyword2, keyword3
+''';
+    }
+    
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Template $type'),
+        content: SingleChildScrollView(
+          child: SelectableText(
+            content,
+            style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Tutup'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ============ FILE PARSING METHODS ============
+
+  // Parse both questions and answers files
+  Future<void> _parseFiles() async {
+    if ((_questionsFile == null && _questionsBytes == null) || 
+        (_answersFile == null && _answersBytes == null)) {
+      ref.read(notificationProvider.notifier).showError('Pilih file soal dan kunci jawaban terlebih dahulu');
+      return;
+    }
+    
+    setState(() {
+      _isParsing = true;
+      _errorMessage = null;
+    });
+    
+    try {
+      // Read files - handle both web (bytes) and mobile (file)
+      String questionsContent;
+      String answersContent;
+      
+      if (_questionsBytes != null) {
+        questionsContent = String.fromCharCodes(_questionsBytes!);
+      } else {
+        questionsContent = await _questionsFile!.readAsString();
+      }
+      
+      if (_answersBytes != null) {
+        answersContent = String.fromCharCodes(_answersBytes!);
+      } else {
+        answersContent = await _answersFile!.readAsString();
+      }
+      
+      // Parse questions
+      final parsedQuestions = _parseQuestions(questionsContent);
+      
+      // Parse answers
+      final parsedAnswers = _parseAnswers(answersContent);
+      
+      // Add answers to questions and add to main lists
+      final mcQuestionsWithAnswers = <Map<String, dynamic>>[];
+      final mcAnswersMap = parsedAnswers['mc'] as Map<int, String>? ?? {};
+      
+      for (var q in (parsedQuestions['mc'] ?? [])) {
+        // Convert options from List<String> to List<Map> format
+        final optionsList = q['options'] as List<String>? ?? [];
+        final correctAnswerLetter = mcAnswersMap[q['question_number']] ?? '';
+        
+        final formattedOptions = <Map<String, dynamic>>[];
+        for (int i = 0; i < optionsList.length; i++) {
+          final optionLetter = String.fromCharCode(97 + i); // a, b, c, d
+          formattedOptions.add({
+            'option_text': optionsList[i],
+            'is_correct': optionLetter == correctAnswerLetter.toLowerCase(),
+          });
+        }
+        
+        q['options'] = formattedOptions;
+        mcQuestionsWithAnswers.add(q);
+      }
+      
+      final essayQuestionsWithAnswers = <Map<String, dynamic>>[];
+      final essayAnswersMap = parsedAnswers['essay'] as Map<int, String>? ?? {};
+      
+      for (var q in (parsedQuestions['essay'] ?? [])) {
+        final qNum = q['question_number'] as int;
+        final answer = essayAnswersMap[qNum] ?? '';
+        
+        // DEBUG: Log parsing details
+        debugPrint('=== DEBUG: Essay Import Parsing ===');
+        debugPrint('qNum: $qNum');
+        debugPrint('answer: "$answer"');
+        debugPrint('essayAnswersMap keys: ${essayAnswersMap.keys.toList()}');
+        debugPrint('essayAnswersMap[$qNum]: "${essayAnswersMap[qNum]}"');
+        debugPrint('===================================');
+        
+        // Store keywords as List<dynamic> for edit dialog compatibility
+        q['keywords'] = answer.split(',').map((e) => e.trim()).toList().cast<dynamic>();
+        essayQuestionsWithAnswers.add(q);
+      }
+      
+      setState(() {
+        // Add parsed questions to main lists
+        _mcQuestions.addAll(mcQuestionsWithAnswers);
+        _essayQuestions.addAll(essayQuestionsWithAnswers);
+        // Also store in parsed lists for reference
+        _parsedMcQuestions = mcQuestionsWithAnswers;
+        _parsedEssayQuestions = essayQuestionsWithAnswers;
+        _mcAnswers = Map<int, String>.from(parsedAnswers['mc'] ?? {});
+        _essayAnswers = Map<int, String>.from(parsedAnswers['essay'] ?? {});
+        _isParsing = false;
+      });
+      
+      debugPrint('Parsed ${_parsedMcQuestions.length} MC questions and ${_parsedEssayQuestions.length} Essay questions');
+      
+      ref.read(notificationProvider.notifier).showSuccess('Berhasil memproses ${_parsedMcQuestions.length + _parsedEssayQuestions.length} soal');
+      
+    } catch (e) {
+      setState(() {
+        _errorMessage = 'Error parsing files: $e';
+        _isParsing = false;
+      });
+      debugPrint('Error parsing files: $e');
+      ref.read(notificationProvider.notifier).showError('Gagal memproses file: $e');
+    }
+  }
+
+  // Parse questions content
+  Map<String, List<Map<String, dynamic>>> _parseQuestions(String content) {
+    final result = <String, List<Map<String, dynamic>>>{
+      'mc': [],
+      'essay': [],
+    };
+    
+    try {
+      final lines = content.split('\n');
+      String currentSection = '';
+      int currentQuestionNum = 0;
+      Map<String, dynamic>? currentQuestion;
+      List<String> currentOptions = [];
+      
+      for (var line in lines) {
+        line = line.trim();
+        
+        // Detect section
+        if (line.toUpperCase().contains('---MULTIPLE CHOICE---') || 
+            line.toUpperCase().contains('---MC---')) {
+          if (currentSection == 'mc' && currentQuestion != null && currentOptions.isNotEmpty) {
+            currentQuestion['options'] = currentOptions;
+            result['mc']!.add(currentQuestion);
+            currentQuestion = null;
+            currentOptions = [];
+          }
+          currentSection = 'mc';
+          continue;
+        } else if (line.toUpperCase().contains('---ESSAY---')) {
+          if (currentSection == 'mc' && currentQuestion != null && currentOptions.isNotEmpty) {
+            currentQuestion['options'] = currentOptions;
+            result['mc']!.add(currentQuestion);
+            currentQuestion = null;
+            currentOptions = [];
+          }
+          currentSection = 'essay';
+          currentQuestion = null;
+          continue;
+        }
+        
+        if (line.isEmpty) continue;
+        
+        if (currentSection == 'mc') {
+          final questionMatch = RegExp(r'^(\d+)[\.\)]\s*(.+)').firstMatch(line);
+          if (questionMatch != null) {
+            if (currentQuestion != null && currentOptions.isNotEmpty) {
+              currentQuestion['options'] = currentOptions;
+              result['mc']!.add(currentQuestion);
+            }
+            
+            currentQuestionNum = int.parse(questionMatch.group(1)!);
+            currentQuestion = {
+              'question_number': currentQuestionNum,
+              'question_type': 'MultipleChoice',
+              'question_text': questionMatch.group(2)!.trim(),
+              'points': 1,
+            };
+            currentOptions = [];
+          }
+          else if (currentQuestion != null) {
+            final optionMatch = RegExp(r'^([a-dA-D])[\.\)]\s*(.+)').firstMatch(line);
+            if (optionMatch != null) {
+              currentOptions.add(optionMatch.group(2)!.trim());
+            }
+          }
+        }
+        else if (currentSection == 'essay') {
+          final questionMatch = RegExp(r'^(\d+)[\.\)]\s*(.+)').firstMatch(line);
+          if (questionMatch != null) {
+            if (currentQuestion != null) {
+              result['essay']!.add(currentQuestion);
+            }
+            
+            currentQuestionNum = int.parse(questionMatch.group(1)!);
+            currentQuestion = {
+              'question_number': currentQuestionNum,
+              'question_type': 'Essay',
+              'question_text': questionMatch.group(2)!.trim(),
+              'points': 1,
+            };
+          }
+        }
+      }
+      
+      // Save last question
+      if (currentQuestion != null) {
+        if (currentSection == 'mc' && currentOptions.isNotEmpty) {
+          currentQuestion['options'] = currentOptions;
+          result['mc']!.add(currentQuestion);
+        } else if (currentSection == 'essay') {
+          result['essay']!.add(currentQuestion);
+        }
+      }
+      
+    } catch (e) {
+      debugPrint('Error in _parseQuestions: $e');
+    }
+    
+    return result;
+  }
+
+  // Parse answers content
+  Map<String, Map<int, String>> _parseAnswers(String content) {
+    final result = <String, Map<int, String>>{
+      'mc': {},
+      'essay': {},
+    };
+    
+    try {
+      final lines = content.split('\n');
+      String currentSection = '';
+      
+      for (var line in lines) {
+        line = line.trim();
+        
+        if (line.toUpperCase().contains('---MULTIPLE CHOICE---') || 
+            line.toUpperCase().contains('---MC---')) {
+          currentSection = 'mc';
+          continue;
+        } else if (line.toUpperCase().contains('---ESSAY---')) {
+          currentSection = 'essay';
+          continue;
+        }
+        
+        if (line.isEmpty) continue;
+        
+        final answerMatch = RegExp(r'^(\d+)[\.\)]\s*(.+)').firstMatch(line);
+        if (answerMatch != null) {
+          final questionNum = int.parse(answerMatch.group(1)!);
+          final answer = answerMatch.group(2)!.trim();
+          
+          if (currentSection == 'mc') {
+            result['mc']![questionNum] = answer.toLowerCase();
+          } else if (currentSection == 'essay') {
+            result['essay']![questionNum] = answer;
+          }
+        }
+      }
+      
+    } catch (e) {
+      debugPrint('Error in _parseAnswers: $e');
+    }
+    
+    return result;
+  }
+
+  // Widget: Preview section for imported questions
+  Widget _buildImportPreviewSection(
+    String title,
+    List<Map<String, dynamic>> questions,
+    Map<int, String> answers,
+    IconData icon,
+  ) {
+    final isMc = icon == Icons.radio_button_checked;
+    
+    return Container(
+      padding: const EdgeInsets.all(AppTheme.spacingMd),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.primaryContainer.withValues(alpha: 0.3),
+        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.primary,
+          width: 1,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 20, color: Theme.of(context).colorScheme.primary),
+              const SizedBox(width: 8),
+              Text(
+                title,
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  color: Theme.of(context).colorScheme.primary,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+          const Divider(height: 16),
+          ...questions.take(5).map((q) {
+            final qNum = q['question_number'] as int;
+            final qText = q['question_text'] as String;
+            final answer = answers[qNum] ?? '?';
+            
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '$qNum. $qText',
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: 4),
+                  if (isMc) ...[
+                    Text(
+                      'Jawaban: ${answer.toUpperCase()}',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.primary,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    // Show options
+                    if (q['options'] != null) ...[
+                      const SizedBox(height: 4),
+                      ...List.generate((q['options'] as List).length, (i) {
+                        final opt = (q['options'] as List)[i] as String;
+                        final optLetter = String.fromCharCode(97 + i); // a, b, c, d
+                        return Text(
+                          '  $optLetter. $opt',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        );
+                      }),
+                    ],
+                  ] else ...[
+                    Text(
+                      'Keyword: $answer',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.primary,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            );
+          }),
+          if (questions.length > 5)
+            Text(
+              '...dan ${questions.length - 5} soal lainnya',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                fontStyle: FontStyle.italic,
+              ),
+            ),
+        ],
       ),
     );
   }
