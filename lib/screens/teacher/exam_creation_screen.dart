@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:archive/archive.dart';
 import '../../services/exam_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/responsive_layout_wrapper.dart';
@@ -1546,7 +1547,7 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
     try {
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
-        allowedExtensions: ['txt', 'docx', 'pdf'],
+        allowedExtensions: ['txt', 'docx'],
         allowMultiple: false,
       );
       
@@ -1576,7 +1577,7 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
     try {
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
-        allowedExtensions: ['txt', 'docx', 'pdf'],
+        allowedExtensions: ['txt', 'docx'],
         allowMultiple: false,
       );
       
@@ -1762,19 +1763,60 @@ d. Opsi D
     
     try {
       // Read files - handle both web (bytes) and mobile (file)
+      // Detect file extension to use appropriate parser
       String questionsContent;
       String answersContent;
       
-      if (_questionsBytes != null) {
-        questionsContent = String.fromCharCodes(_questionsBytes!);
-      } else {
-        questionsContent = await _questionsFile!.readAsString();
+      // Get file extensions
+      final questionsExt = _questionsFileName?.split('.').last.toLowerCase() ?? '';
+      final answersExt = _answersFileName?.split('.').last.toLowerCase() ?? '';
+      
+      // Validate file extensions
+      if (questionsExt != 'txt' && questionsExt != 'docx') {
+        ref.read(notificationProvider.notifier).showError('Ekstensi file soal tidak didukung. Gunakan .txt atau .docx');
+        setState(() => _isParsing = false);
+        return;
+      }
+      if (answersExt != 'txt' && answersExt != 'docx') {
+        ref.read(notificationProvider.notifier).showError('Ekstensi file kunci jawaban tidak didukung. Gunakan .txt atau .docx');
+        setState(() => _isParsing = false);
+        return;
       }
       
-      if (_answersBytes != null) {
-        answersContent = String.fromCharCodes(_answersBytes!);
+      // Parse questions file
+      if (questionsExt == 'docx') {
+        // Parse DOCX file
+        if (_questionsBytes != null) {
+          questionsContent = _parseDocxToText(_questionsBytes!);
+        } else {
+          final bytes = await _questionsFile!.readAsBytes();
+          questionsContent = _parseDocxToText(bytes);
+        }
       } else {
-        answersContent = await _answersFile!.readAsString();
+        // Parse TXT file (plain text)
+        if (_questionsBytes != null) {
+          questionsContent = String.fromCharCodes(_questionsBytes!);
+        } else {
+          questionsContent = await _questionsFile!.readAsString();
+        }
+      }
+      
+      // Parse answers file
+      if (answersExt == 'docx') {
+        // Parse DOCX file
+        if (_answersBytes != null) {
+          answersContent = _parseDocxToText(_answersBytes!);
+        } else {
+          final bytes = await _answersFile!.readAsBytes();
+          answersContent = _parseDocxToText(bytes);
+        }
+      } else {
+        // Parse TXT file (plain text)
+        if (_answersBytes != null) {
+          answersContent = String.fromCharCodes(_answersBytes!);
+        } else {
+          answersContent = await _answersFile!.readAsString();
+        }
       }
       
       // Parse questions
@@ -1995,6 +2037,51 @@ d. Opsi D
     }
     
     return result;
+  }
+
+  // Parse DOCX file to text
+  String _parseDocxToText(Uint8List bytes) {
+    try {
+      final archive = ZipDecoder().decodeBytes(bytes);
+      
+      // Find word/document.xml in the archive
+      final documentFile = archive.findFile('word/document.xml');
+      if (documentFile == null) {
+        throw Exception('Invalid DOCX file: word/document.xml not found');
+      }
+      
+      final documentXml = String.fromCharCodes(documentFile.content);
+      return _extractTextFromDocxXml(documentXml);
+    } catch (e) {
+      debugPrint('Error parsing DOCX: $e');
+      rethrow;
+    }
+  }
+
+  // Extract text from DOCX XML content
+  String _extractTextFromDocxXml(String xmlContent) {
+    final StringBuffer textBuffer = StringBuffer();
+    
+    // Parse paragraphs (<w:p>)
+    final paragraphRegex = RegExp(r'<w:p[^>]*>(.*?)</w:p>', dotAll: true);
+    final paragraphs = paragraphRegex.allMatches(xmlContent);
+    
+    for (var paraMatch in paragraphs) {
+      final paraContent = paraMatch.group(1) ?? '';
+      
+      // Extract text runs (<w:t>)
+      final textRegex = RegExp(r'<w:t[^>]*>(.*?)</w:t>');
+      final textMatches = textRegex.allMatches(paraContent);
+      
+      for (var textMatch in textMatches) {
+        textBuffer.write(textMatch.group(1) ?? '');
+      }
+      
+      // Add newline after each paragraph
+      textBuffer.writeln();
+    }
+    
+    return textBuffer.toString();
   }
 
   // Widget: Preview section for imported questions
