@@ -293,16 +293,16 @@ class _ExamResultScreenState extends ConsumerState<ExamResultScreen> {
   }
 
   Color _getScoreColor(double percentage) {
-    if (percentage >= 80) return AppTheme.materialGreen;
-    if (percentage >= 60) return AppTheme.primaryBlue;
-    if (percentage >= 40) return AppTheme.accentYellowOrange;
+    if (percentage >= 81) return AppTheme.materialGreen;
+    if (percentage >= 75) return AppTheme.primaryBlue;
+    if (percentage >= 50) return AppTheme.materialRed;
     return AppTheme.materialRed;
   }
 
   String _getScoreMessage(double percentage) {
-    if (percentage >= 80) return 'Sangat Baik! Pertahankan prestasi Anda!';
-    if (percentage >= 60) return 'Baik! Terus tingkatkan belajar Anda!';
-    if (percentage >= 40) return 'Cukup. Perlu lebih banyak belajar.';
-    return 'Perlu perbaikan. Jangan menyerah dan terus belajar!';
+    if (percentage >= 81) return 'Sangat Baik! Pertahankan prestasi Anda!';
+    if (percentage >= 75) return 'Baik! Terus tingkatkan belajar Anda!';
+    if (percentage >= 50) return 'Perlu perbaikan. Jangan menyerah dan terus semangat belajar!';
+    return 'Perlu perbaikan. Jangan menyerah dan terus semangat belajar!';
   }
 }

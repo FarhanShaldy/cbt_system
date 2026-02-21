@@ -1002,7 +1002,7 @@ docs: Update AI_CONTEXT.md with project context
 
 ## LAST UPDATED
 
-**Date**: 2026-02-01
+**Date**: 2026-02-20
 **Git Branch**: master
 **Status**: Production-Ready (Academic/Skripsi Context)
 **Completion**: ~99% complete
@@ -1016,6 +1016,7 @@ docs: Update AI_CONTEXT.md with project context
 - ✅ Minimalist blue theme with responsive design
 - ✅ Admin dashboard with system-wide statistics
 - ✅ Comprehensive security documentation
+- ✅ **Essay Question Feature**: Support for MultipleChoice, Essay, and Campuran (mixed) exams
 
 ### Recent Implementations (Feb 2026):
 - ✅ **Firebase FCM Push Notifications**: Complete end-to-end notification system
@@ -1025,6 +1026,21 @@ docs: Update AI_CONTEXT.md with project context
 - ✅ **Timezone Handling**: Proper WIB (UTC+7) display
 - ✅ **Security Documentation**: Comprehensive security notice and disclaimer
 - ✅ **Project Cleanup**: Organized files, removed duplicates, proper folder structure
+
+### Bug Fixes (2026-02-19):
+- ✅ **Edit Essay Question loads wrong data**: Fixed using `_mcQuestions[index]` and `_essayQuestions[index]` directly instead of combined `_questions` getter
+- ✅ **question_number conflict**: Fixed by calculating `existingMaxNumber` from database before assigning new question_numbers
+- ✅ **New question not showing in UI**: Fixed by using `this.setState()` instead of StatefulBuilder's `setState()`
+- ✅ **Edit question changes not saved**: Fixed by deleting old options and re-inserting updated ones during UPDATE
+- ✅ **JSON parsing error**: Fixed `calculate_keyword_match` function with safe JSON validation using `jsonb_valid()`
+
+### Bug Fixes (2026-02-20):
+- ✅ **Duplicate weight input in edit screen**: Removed duplicate weight input from Pengaturan section in both teacher and admin exam edit screens
+- ✅ **mc_weight not loaded from database**: Added `mc_weight` to SELECT query in both exam edit screens so weight loads correctly when editing exams
+
+### UI Enhancements (2026-02-19):
+- ✅ **Separate MC and Essay sections**: Added in exam_detail_screen.dart with two container sections
+- ✅ **Expandable/Collapsible sections**: Added AnimatedCrossFade for smooth expand/collapse animation
 
 ### Technical Debt Resolved:
 - ✅ **Auth Timing Issue**: Fixed FCM token upload timing with auth state listener

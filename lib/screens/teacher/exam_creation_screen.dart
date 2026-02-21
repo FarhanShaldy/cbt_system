@@ -33,6 +33,7 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
   bool _isLoading = false;
   bool _randomizeQuestions = false;
   bool _showResultsImmediately = true;
+  int _mcWeight = 50;  // Default 50%, essay will be 100 - mcWeight
 
   List<Map<String, dynamic>> _subjects = [];
   List<Map<String, dynamic>> _classes = [];
@@ -128,6 +129,7 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
   Widget _buildCampuranSection() {
     return Column(
       children: [
+        // MC Section with weight
         _buildQuestionListSection(
           'Soal Pilihan Ganda',
           _mcQuestions,
@@ -135,8 +137,16 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
           _addMCQuestion,
           _editMCQuestion,
           _deleteMCQuestion,
+          showWeight: true,
+          weightValue: _mcWeight,
+          onWeightChanged: (value) {
+            setState(() {
+              _mcWeight = value;
+            });
+          },
         ),
         const SizedBox(height: AppTheme.spacingLg),
+        // Essay Section with weight (auto-calculated) - uses key to force rebuild
         _buildQuestionListSection(
           'Soal Essay',
           _essayQuestions,
@@ -144,8 +154,50 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
           _addEssayQuestion,
           _editEssayQuestion,
           _deleteEssayQuestion,
+          showWeight: true,
+          weightValue: 100 - _mcWeight,
+          isReadOnly: true,
+          sectionKey: ValueKey('essay_weight_${_mcWeight}'),
         ),
       ],
+    );
+  }
+
+  // Dialog untuk input bobot
+  void _showWeightInputDialog() {
+    final controller = TextEditingController(text: _mcWeight.toString());
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Set Bobot PG'),
+        content: TextField(
+          controller: controller,
+          keyboardType: TextInputType.number,
+          autofocus: true,
+          decoration: const InputDecoration(
+            labelText: 'Bobot PG (%)',
+            suffixText: '%',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final value = int.tryParse(controller.text);
+              if (value != null && value >= 0 && value <= 100) {
+                setState(() {
+                  _mcWeight = value;
+                });
+              }
+              Navigator.pop(context);
+            },
+            child: const Text('Simpan'),
+          ),
+        ],
+      ),
     );
   }
 
@@ -156,50 +208,138 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
     IconData icon,
     VoidCallback onAdd,
     Function(int) onEdit,
-    Function(int) onDelete,
-  ) {
-    return _buildSection('$title (${questions.length})', [
-      if (questions.isEmpty)
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(AppTheme.spacingLg),
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surfaceContainer,
-            borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-            border: Border.all(color: Theme.of(context).colorScheme.outline),
-          ),
-          child: Column(
-            children: [
-              Icon(icon, size: 48, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5)),
-              const SizedBox(height: AppTheme.spacingMd),
-              Text('Belum Ada $title', style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
-              const SizedBox(height: AppTheme.spacingSm),
-              Text('Tambahkan soal untuk ujian ini', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
-              const SizedBox(height: AppTheme.spacingLg),
-              ElevatedButton.icon(onPressed: onAdd, icon: const Icon(Icons.add), label: const Text('Tambah')),
-            ],
-          ),
-        )
-      else
-        Column(children: questions.asMap().entries.map((entry) {
-          final index = entry.key;
-          final question = entry.value;
-          return Card(
-            margin: const EdgeInsets.only(bottom: AppTheme.spacingMd),
-            color: Theme.of(context).colorScheme.surfaceContainer,
-            child: ListTile(
-              title: Text('Soal ${index + 1}'),
-              subtitle: Text(question['question_text'], maxLines: 2, overflow: TextOverflow.ellipsis),
-              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                IconButton(icon: const Icon(Icons.edit), onPressed: () => onEdit(index)),
-                IconButton(icon: const Icon(Icons.delete), onPressed: () => onDelete(index)),
-              ]),
+    Function(int) onDelete, {
+    bool showWeight = false,
+    int weightValue = 0,
+    Function(int)? onWeightChanged,
+    bool isReadOnly = false,
+    Key? sectionKey,
+  }) {
+    // Build custom section with weight input
+    final Size screenSize = MediaQuery.of(context).size;
+    final bool isSmallScreen = screenSize.width < 400;
+    
+    return Card(
+      key: sectionKey,
+      elevation: AppTheme.elevationSm,
+      color: Theme.of(context).colorScheme.surfaceContainer,
+      child: Padding(
+        padding: EdgeInsets.all(isSmallScreen ? 12.0 : AppTheme.spacingLg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Title row with weight
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '$title (${questions.length})',
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurface,
+                      fontWeight: FontWeight.w600,
+                      fontSize: isSmallScreen ? 16 : 18,
+                    ),
+                  ),
+                ),
+                if (showWeight) ...[
+                  const SizedBox(width: 8),
+                  SizedBox(
+                    width: 85,
+                    child: TextFormField(
+                      initialValue: weightValue.toString(),
+                      keyboardType: TextInputType.number,
+                      textAlign: TextAlign.center,
+                      readOnly: isReadOnly,
+                      enabled: !isReadOnly,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: isReadOnly
+                            ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6)
+                            : Theme.of(context).colorScheme.onSecondaryContainer,
+                      ),
+                      decoration: InputDecoration(
+                        isDense: true,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                          borderSide: BorderSide(color: Theme.of(context).colorScheme.outline),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                          borderSide: BorderSide(color: Theme.of(context).colorScheme.primary, width: 2),
+                        ),
+                        filled: true,
+                        fillColor: isReadOnly
+                            ? Theme.of(context).colorScheme.surfaceContainerHighest
+                            : Theme.of(context).colorScheme.secondaryContainer,
+                        suffixText: '%',
+                        suffixStyle: TextStyle(
+                          color: isReadOnly
+                              ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6)
+                              : Theme.of(context).colorScheme.onSecondaryContainer,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      onChanged: (value) {
+                        final intValue = int.tryParse(value);
+                        if (intValue != null && intValue >= 0 && intValue <= 100) {
+                          onWeightChanged?.call(intValue);
+                        }
+                      },
+                    ),
+                  ),
+                ],
+              ],
             ),
-          );
-        }).toList()),
-      const SizedBox(height: AppTheme.spacingMd),
-      ElevatedButton.icon(onPressed: onAdd, icon: const Icon(Icons.add), label: Text('Tambah $title')),
-    ]);
+            SizedBox(height: isSmallScreen ? 8.0 : AppTheme.spacingMd),
+            if (questions.isEmpty)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(AppTheme.spacingLg),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surfaceContainer,
+                  borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                  border: Border.all(color: Theme.of(context).colorScheme.outline),
+                ),
+                child: Column(
+                  children: [
+                    Icon(icon, size: 48, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5)),
+                    const SizedBox(height: AppTheme.spacingMd),
+                    Text('Belum Ada $title', style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                    const SizedBox(height: AppTheme.spacingSm),
+                    Text('Tambahkan soal untuk ujian ini', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                    const SizedBox(height: AppTheme.spacingLg),
+                    ElevatedButton.icon(onPressed: onAdd, icon: const Icon(Icons.add), label: const Text('Tambah')),
+                  ],
+                ),
+              )
+            else
+              Column(children: questions.asMap().entries.map((entry) {
+                final index = entry.key;
+                final question = entry.value;
+                return Card(
+                  margin: const EdgeInsets.only(bottom: AppTheme.spacingMd),
+                  color: Theme.of(context).colorScheme.surfaceContainer,
+                  child: ListTile(
+                    title: Text('Soal ${index + 1}'),
+                    subtitle: Text(question['question_text'], maxLines: 2, overflow: TextOverflow.ellipsis),
+                    trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                      IconButton(icon: const Icon(Icons.edit), onPressed: () => onEdit(index)),
+                      IconButton(icon: const Icon(Icons.delete), onPressed: () => onDelete(index)),
+                    ]),
+                  ),
+                );
+              }).toList()),
+            const SizedBox(height: AppTheme.spacingMd),
+            ElevatedButton.icon(onPressed: onAdd, icon: const Icon(Icons.add), label: Text('Tambah $title')),
+          ],
+        ),
+      ),
+    );
   }
 
   // Handler methods untuk MC questions
@@ -389,8 +529,8 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
           },
         ];
 
-      case 'ipa':
-      case 'science':
+      case 'Biologi':
+      case 'Biology':
         return [
           {
             'question_text': 'Proses perubahan wujud dari gas menjadi cair disebut...',
@@ -577,6 +717,14 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
         'randomize_questions': _randomizeQuestions,
         'show_results_immediately': _showResultsImmediately,
         'max_attempts': 1,
+        // Auto-calculate mc_weight based on question types
+        'mc_weight': _mcQuestions.isNotEmpty && _essayQuestions.isEmpty
+            ? 100  // Only MC -> 100%
+            : _mcQuestions.isEmpty && _essayQuestions.isNotEmpty
+                ? 0   // Only Essay -> 0%
+                : _mcQuestions.isEmpty && _essayQuestions.isEmpty
+                    ? 50  // No questions -> default 50%
+                    : _mcWeight,  // Both have questions -> use user input
       };
 
       final createdExam = await ExamService.createExam(examData);

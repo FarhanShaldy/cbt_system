@@ -317,14 +317,6 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
     if (event is KeyDownEvent) {
       final key = event.logicalKey.keyLabel;
 
-      // Number keys 1-9 for quick navigation
-      if (key.length == 1 && '123456789'.contains(key)) {
-        final questionIndex = int.parse(key) - 1;
-        if (questionIndex < _questions.length) {
-          _navigateToQuestion(questionIndex);
-        }
-      }
-
       // Arrow key navigation
       switch (key) {
         case 'Arrow Left':
@@ -788,7 +780,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
     // Get existing essay answer text
     final selectedText = _answers
         .where((answer) => answer['question_id'] == question['id'])
-        .map((answer) => answer['selected_text'] as String?)
+        .map((answer) => answer['answer_text'] as String?)
         .firstOrNull;
 
     // Render essay question differently

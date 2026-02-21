@@ -36,6 +36,7 @@ class _AdminExamEditScreenState extends ConsumerState<AdminExamEditScreen> {
   DateTime? _endTime;
   bool _randomizeQuestions = false;
   bool _showResultsImmediately = true;
+  int _mcWeight = 50;  // Default 50%, essay will be 100 - mcWeight
 
   bool _isLoading = true;
   bool _isSaving = false;
@@ -84,6 +85,7 @@ class _AdminExamEditScreenState extends ConsumerState<AdminExamEditScreen> {
             class_id,
             exam_type_id,
             created_at,
+            mc_weight,
             subjects(name),
             classes(name, grade_level),
             exam_types(name, duration_minutes)
@@ -148,6 +150,7 @@ class _AdminExamEditScreenState extends ConsumerState<AdminExamEditScreen> {
         _endTime = DateTime.parse(examResponse['end_time']);
         _randomizeQuestions = examResponse['randomize_questions'] ?? false;
         _showResultsImmediately = examResponse['show_results_immediately'] ?? true;
+        _mcWeight = examResponse['mc_weight'] ?? 50;
         debugPrint('✅ [ADMIN_EXAM_EDIT] Form values set successfully');
 
         _isLoading = false;
@@ -187,6 +190,7 @@ class _AdminExamEditScreenState extends ConsumerState<AdminExamEditScreen> {
         'status': _selectedStatus,
         'randomize_questions': _randomizeQuestions,
         'show_results_immediately': _showResultsImmediately,
+        'mc_weight': _mcWeight,
         'updated_at': DateTime.now().toIso8601String(),
       };
 
