@@ -1067,11 +1067,6 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
                 child: const Text('Batal'),
               ),
             IconButton(
-              icon: const Icon(Icons.upload_file),
-              tooltip: 'Import dari File',
-              onPressed: () => context.push('/teacher/exams/import'),
-            ),
-            IconButton(
               onPressed: _createExam,
               icon: _isLoading
                   ? const SizedBox(
