@@ -15,6 +15,41 @@ import 'package:archive/archive.dart';
 import '../../../services/exam_service.dart';
 import '../../../providers/notification_provider.dart';
 
+/// Deteksi apakah [line] adalah header seksi soal.
+/// Return: 'mc', 'essay', 'auto', atau null (bukan header).
+/// Prioritas: MC > Essay > auto.
+String? detectSectionHeader(String line) {
+  final trimmed = line.trim();
+  if (trimmed.isEmpty) return null;
+  // Baris diawali angka → bukan header
+  if (RegExp(r'^\d').hasMatch(trimmed)) return null;
+
+  final lower = trimmed.toLowerCase();
+
+  // MC (prioritas tertinggi)
+  if (lower.contains('pilihan ganda') ||
+      lower.contains('multiple choice') ||
+      lower.contains('---mc---') ||
+      lower.contains('---multiple choice---')) {
+    return 'mc';
+  }
+
+  // Essay
+  if (lower.contains('uraian') ||
+      lower.contains('essay') ||
+      lower.contains('---essay---')) {
+    return 'essay';
+  }
+
+  // Auto-detect: baris pendek yang didominasi kata "soal"
+  if (RegExp(r'^[a-z\d\s\.\:\-]{0,5}soal[a-z\d\s\.\:\-]{0,20}$')
+      .hasMatch(lower)) {
+    return 'auto';
+  }
+
+  return null;
+}
+
 class ExamCreationState {
   // ── Basic Info ──────────────────────────────────────────────
   final String title;
@@ -532,6 +567,8 @@ class ExamCreationNotifier extends StateNotifier<ExamCreationState> {
         return '$count.';
     }
   }
+
+  String? _detectSectionHeader(String line) => detectSectionHeader(line);
 
   // Helper: ekstrak teks dari file DOCX menggunakan package archive
   // Mendukung manual numbering (1. teks) DAN automatic numbering (Word list feature)
