@@ -192,44 +192,38 @@ class ExamCreationNotifier extends StateNotifier<ExamCreationState> {
   Future<void> loadInitialData() async {
     debugPrint('=== [ExamCreation] loadInitialData() ===');
     try {
-      final subjects = await _supabase
-          .from('subjects')
-          .select('id, name')
-          .order('name');
+      final results = await Future.wait([
+        _supabase.from('subjects').select('id, name').order('name'),
+        _supabase.from('classes').select('id, name, grade_level').order('grade_level, name'),
+        _supabase.from('exam_types').select('id, name, duration_minutes').order('name'),
+      ]);
 
-      final classes = await _supabase
-          .from('classes')
-          .select('id, name, grade_level')
-          .order('grade_level, name');
+      if (!mounted) return;
 
-      final examTypes = await _supabase
-          .from('exam_types')
-          .select('id, name, duration_minutes')
-          .order('name');
-
-      final subjectList = List<Map<String, dynamic>>.from(subjects);
-      final classList = List<Map<String, dynamic>>.from(classes);
-      final examTypeList = List<Map<String, dynamic>>.from(examTypes);
+      final subjectList = List<Map<String, dynamic>>.from(results[0] as List);
+      final classList = List<Map<String, dynamic>>.from(results[1] as List);
+      final examTypeList = List<Map<String, dynamic>>.from(results[2] as List);
 
       String? defaultExamTypeId;
       int defaultDuration = 60;
       if (examTypeList.isNotEmpty) {
-        defaultExamTypeId = examTypeList.first['id'] as String;
-        defaultDuration = examTypeList.first['duration_minutes'] as int;
+        defaultExamTypeId = examTypeList.first['id'] as String?;
+        defaultDuration = (examTypeList.first['duration_minutes'] as int?) ?? 60;
       }
 
       state = state.copyWith(
         subjects: subjectList,
         classes: classList,
         examTypes: examTypeList,
-        selectedSubjectId: subjectList.isNotEmpty ? subjectList.first['id'] as String : null,
-        selectedClassId: classList.isNotEmpty ? classList.first['id'] as String : null,
+        selectedSubjectId: subjectList.isNotEmpty ? subjectList.first['id'] as String? : null,
+        selectedClassId: classList.isNotEmpty ? classList.first['id'] as String? : null,
         selectedExamTypeId: defaultExamTypeId,
         durationMinutes: defaultDuration,
       );
 
       debugPrint('[ExamCreation] Data berhasil dimuat');
     } catch (e, stackTrace) {
+      if (!mounted) return;
       debugPrint('[ExamCreation] ERROR loadInitialData: $e');
       debugPrint('[ExamCreation] StackTrace: $stackTrace');
       _ref.read(notificationProvider.notifier).showError('Gagal memuat data: $e');
