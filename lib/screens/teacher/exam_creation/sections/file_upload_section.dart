@@ -133,27 +133,62 @@ class FileUploadSection extends ConsumerWidget {
 
   void _showTemplateContent(BuildContext context, String type) {
     final content = type == 'questions'
-        ? '''---MULTIPLE CHOICE---
+        ? '''Format 1 — Dua seksi (disarankan):
+
+A. Pilihan Ganda
+
 1. Pertanyaan pertama?
-a. Opsi A
-b. Opsi B
-c. Opsi C
-d. Opsi D
+   a. Opsi A
+   b. Opsi B
+   c. Opsi C
+   d. Opsi D
 
----ESSAY---
-2. Pertanyaan essay?
-'''
-        : '''---MULTIPLE CHOICE---
+2. Pertanyaan kedua?
+   a. Opsi A
+   b. Opsi B
+   c. Opsi C
+   d. Opsi D
+
+B. Uraian
+
+1. Pertanyaan essay pertama?
+2. Pertanyaan essay kedua?
+
+---
+Format 2 — Satu seksi campuran (auto-detect):
+
+SOAL
+
+1. Pertanyaan pilihan ganda?
+   a. Opsi A
+   b. Opsi B
+   c. Opsi C
+   d. Opsi D
+
+2. Pertanyaan essay? (tanpa pilihan = otomatis essay)
+
+---
+Catatan: Format lama ---MULTIPLE CHOICE--- dan ---ESSAY---
+masih didukung.'''
+        : '''Format 1 — Dua seksi:
+
+A. Pilihan Ganda
 1. a
+2. c
+3. b
 
----ESSAY---
-2. keyword1, keyword2, keyword3
-''';
+B. Uraian
+1. keyword1, keyword2, keyword3
+2. keyword4, keyword5
+
+---
+Catatan: Penomoran per seksi dimulai dari 1.
+Format lama ---MULTIPLE CHOICE--- dan ---ESSAY--- masih didukung.''';
 
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Template $type'),
+        title: Text('Template ${type == 'questions' ? 'Soal' : 'Kunci Jawaban'}'),
         content: SingleChildScrollView(
           child: SelectableText(
             content,
