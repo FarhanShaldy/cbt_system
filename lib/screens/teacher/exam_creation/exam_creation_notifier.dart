@@ -469,24 +469,129 @@ class ExamCreationNotifier extends StateNotifier<ExamCreationState> {
     return await file!.readAsString();
   }
 
+  // Helper: baca word/numbering.xml → map "numId:ilvl" → format (decimal/upperLetter/lowerLetter/...)
+  Map<String, String> _parseNumberingFormats(Archive archive) {
+    final result = <String, String>{};
+    final numberingFile = archive.findFile('word/numbering.xml');
+    if (numberingFile == null) return result;
+
+    final xml = String.fromCharCodes(numberingFile.content as List<int>);
+
+    // Kumpulkan abstractNumId → (ilvl → numFmt)
+    final abstractFormats = <String, Map<int, String>>{};
+    final absRegex = RegExp(
+        r'<w:abstractNum\s+w:abstractNumId="(\d+)".*?</w:abstractNum>',
+        dotAll: true);
+    for (var absMatch in absRegex.allMatches(xml)) {
+      final absId = absMatch.group(1)!;
+      final absContent = absMatch.group(0)!;
+      final lvlMap = <int, String>{};
+      final lvlRegex =
+          RegExp(r'<w:lvl\s+w:ilvl="(\d+)".*?</w:lvl>', dotAll: true);
+      for (var lvlMatch in lvlRegex.allMatches(absContent)) {
+        final ilvl = int.tryParse(lvlMatch.group(1)!) ?? 0;
+        final lvlContent = lvlMatch.group(0)!;
+        final fmtMatch =
+            RegExp(r'<w:numFmt\s+w:val="([^"]+)"').firstMatch(lvlContent);
+        if (fmtMatch != null) lvlMap[ilvl] = fmtMatch.group(1)!;
+      }
+      abstractFormats[absId] = lvlMap;
+    }
+
+    // Map numId → abstractNumId, lalu isi result
+    final numRegex = RegExp(
+        r'<w:num\s+w:numId="(\d+)".*?</w:num>',
+        dotAll: true);
+    for (var numMatch in numRegex.allMatches(xml)) {
+      final numId = numMatch.group(1)!;
+      final numContent = numMatch.group(0)!;
+      final absIdMatch =
+          RegExp(r'<w:abstractNumId\s+w:val="(\d+)"').firstMatch(numContent);
+      if (absIdMatch == null) continue;
+      final absId = absIdMatch.group(1)!;
+      final fmtMap = abstractFormats[absId] ?? {};
+      for (var entry in fmtMap.entries) {
+        result['$numId:${entry.key}'] = entry.value;
+      }
+    }
+    return result;
+  }
+
+  // Helper: ubah angka ke format sesuai numFmt Word
+  String _formatListPrefix(int count, String numFmt) {
+    switch (numFmt) {
+      case 'upperLetter':
+        return count >= 1 && count <= 26
+            ? '${String.fromCharCode(64 + count)}.'
+            : '$count.';
+      case 'lowerLetter':
+        return count >= 1 && count <= 26
+            ? '${String.fromCharCode(96 + count)}.'
+            : '$count.';
+      default: // decimal dan lainnya
+        return '$count.';
+    }
+  }
+
   // Helper: ekstrak teks dari file DOCX menggunakan package archive
+  // Mendukung manual numbering (1. teks) DAN automatic numbering (Word list feature)
+  // Membaca word/numbering.xml untuk mendapatkan format yang benar (angka vs huruf)
   String _extractTextFromDocx(Uint8List bytes) {
     final archive = ZipDecoder().decodeBytes(bytes);
     final wordXml = archive.findFile('word/document.xml');
     if (wordXml == null) return '';
     final content = String.fromCharCodes(wordXml.content as List<int>);
-    // Use paragraph-aware extraction for better line separation
+
+    // Baca format list dari numbering.xml
+    final numFormats = _parseNumberingFormats(archive);
+
     final StringBuffer textBuffer = StringBuffer();
-    final paragraphRegex = RegExp(r'<w:p[^>]*>(.*?)</w:p>', dotAll: true);
+    final paragraphRegex = RegExp(r'<w:p[ >](.*?)</w:p>', dotAll: true);
     final paragraphs = paragraphRegex.allMatches(content);
+
+    // Counter per "numId:ilvl"; reset sub-level saat level induk naik
+    final Map<String, int> numCounters = {};
+
     for (var paraMatch in paragraphs) {
       final paraContent = paraMatch.group(1) ?? '';
+
+      // Ekstrak teks dari semua <w:t> di paragraf ini
       final textRegex = RegExp(r'<w:t[^>]*>(.*?)</w:t>');
-      final textMatches = textRegex.allMatches(paraContent);
-      for (var textMatch in textMatches) {
-        textBuffer.write(textMatch.group(1) ?? '');
+      final paraText = textRegex
+          .allMatches(paraContent)
+          .map((m) => m.group(1) ?? '')
+          .join();
+
+      // Deteksi auto-numbering: paragraf punya <w:numPr>
+      final hasNumPr = paraContent.contains('<w:numPr>') ||
+          paraContent.contains('<w:numPr ');
+
+      if (hasNumPr && paraText.trim().isNotEmpty) {
+        final numIdMatch =
+            RegExp(r'<w:numId w:val="(\d+)"').firstMatch(paraContent);
+        final ilvlMatch =
+            RegExp(r'<w:ilvl w:val="(\d+)"').firstMatch(paraContent);
+
+        final numId = numIdMatch?.group(1) ?? '0';
+        final ilvlInt = int.tryParse(ilvlMatch?.group(1) ?? '0') ?? 0;
+        final counterKey = '$numId:$ilvlInt';
+
+        // Increment counter level ini
+        numCounters[counterKey] = (numCounters[counterKey] ?? 0) + 1;
+
+        // Reset semua sub-level yang lebih dalam untuk numId yang sama
+        for (int deeper = ilvlInt + 1; deeper < 9; deeper++) {
+          numCounters.remove('$numId:$deeper');
+        }
+
+        final count = numCounters[counterKey]!;
+        final numFmt = numFormats['$numId:$ilvlInt'] ?? 'decimal';
+        final prefix = _formatListPrefix(count, numFmt);
+
+        textBuffer.writeln('$prefix $paraText');
+      } else {
+        textBuffer.writeln(paraText);
       }
-      textBuffer.writeln();
     }
     return textBuffer.toString();
   }
