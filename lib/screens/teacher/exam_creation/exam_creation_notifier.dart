@@ -384,6 +384,7 @@ class ExamCreationNotifier extends StateNotifier<ExamCreationState> {
         } else {
           _questionsFile = File(file.path!);
         }
+        if (!mounted) return;
         state = state.copyWith(questionsFileName: file.name);
       }
     } catch (e, stackTrace) {
@@ -408,6 +409,7 @@ class ExamCreationNotifier extends StateNotifier<ExamCreationState> {
         } else {
           _answersFile = File(file.path!);
         }
+        if (!mounted) return;
         state = state.copyWith(answersFileName: file.name);
       }
     } catch (e, stackTrace) {
