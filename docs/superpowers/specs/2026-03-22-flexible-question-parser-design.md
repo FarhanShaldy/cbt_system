@@ -28,41 +28,55 @@ Perubahan hanya pada method `_parseQuestionsRaw` dan `_parseAnswersRaw` di `Exam
 
 ### 1. Deteksi Header (Keyword-Based)
 
-Header dideteksi berbasis keyword, **case-insensitive**. Deteksi hanya berlaku untuk baris yang **tidak diawali angka** (mencegah false positive dari teks soal).
+Header dideteksi oleh helper `_detectSectionHeader(String line)`. Aturan deteksi:
 
-| Keyword yang dikenali | Seksi |
-|-----------------------|-------|
-| `pilihan ganda`, `multiple choice`, `---mc---`, `---multiple choice---` | MC |
-| `uraian`, `essay`, `---essay---` | Essay |
-| `soal` (tanpa keyword MC/Essay) | Auto-detect |
+1. Baris yang **diawali angka** (`^\d`) → selalu `null` (bukan header)
+2. Baris yang mengandung keyword MC (case-insensitive) → `'mc'`
+3. Baris yang mengandung keyword Essay (case-insensitive) → `'essay'`
+4. Baris yang cocok pola header `SOAL` **tanpa** keyword MC/Essay → `'auto'`
+5. Semua lainnya → `null`
 
-Format lama `---MULTIPLE CHOICE---` dan `---ESSAY---` tetap didukung (backward compatible).
+**Urutan prioritas:** MC > Essay > auto. Jika satu baris mengandung keyword dari beberapa kategori (contoh: `Soal Pilihan Ganda dan Uraian`), kategori yang lebih spesifik menang (MC diprioritaskan atas Essay, Essay atas auto).
+
+**Keyword MC:** `pilihan ganda`, `multiple choice`, `---mc---`, `---multiple choice---`
+
+**Keyword Essay:** `uraian`, `essay`, `---essay---`
+
+**Pola header SOAL:** baris yang (setelah di-trim dan di-lowercase) cocok regex `^[a-z\d\s\.\:\-]{0,5}soal[a-z\d\s\.\:\-]{0,20}$` — yaitu baris pendek yang didominasi kata "soal" tanpa kalimat panjang. Ini mencegah false positive dari teks soal yang kebetulan mengandung kata "soal" (contoh: `Tuliskan pengertian soal cerita!` terlalu panjang untuk cocok pola ini). Header yang mengandung angka seperti `SOAL 1` atau `SOAL BAGIAN 2` juga didukung karena digit termasuk dalam character class.
+
+**Penanganan line endings:** parser menggunakan `split('\n')` diikuti `.trim()` per baris, sehingga file Windows dengan `\r\n` ditangani secara otomatis.
 
 **Contoh header yang semuanya valid:**
 ```
-A. Pilihan Ganda
-SOAL PILIHAN GANDA
-Pilihan Ganda:
-I. Multiple Choice
----MULTIPLE CHOICE---
+A. Pilihan Ganda       → mc
+SOAL PILIHAN GANDA     → mc
+Pilihan Ganda:         → mc
+I. Multiple Choice     → mc
+---MULTIPLE CHOICE---  → mc
 
-B. Uraian
-Soal Uraian
----ESSAY---
+B. Uraian              → essay
+Soal Uraian            → essay
+---ESSAY---            → essay
 
-SOAL:
-SOAL
+SOAL:                  → auto
+SOAL                   → auto
 ```
 
 ### 2. Auto-Detect Per Soal
 
-Ketika header terdeteksi sebagai `soal` (tanpa tipe eksplisit), parser menentukan tipe per soal dalam satu pass:
+`currentSection` diinisialisasi ke `'auto'` sebagai default sebelum baris pertama dibaca. Ini memastikan file yang tidak memiliki header apapun langsung diproses sebagai auto-detect tanpa ada soal yang hilang.
 
-1. Baca baris bernomor `^\d+[\.\)]\s*(.+)` → mulai soal baru
-2. Kumpulkan baris berikutnya yang cocok pola pilihan `^[a-dA-D][\.\)]\s*(.+)`
-3. Saat soal berikutnya atau EOF ditemukan, tutup soal sebelumnya:
-   - Ada pilihan terkumpul → simpan sebagai MC
-   - Tidak ada pilihan → simpan sebagai Essay
+Ketika header terdeteksi sebagai `'auto'` (atau tidak ada header sama sekali di awal file), parser menentukan tipe per soal dalam satu pass:
+
+1. Baca baris bernomor `^\d+[\.\)]\s*(.+)` → flush soal sebelumnya (lihat aturan flush di bawah), mulai soal baru
+2. Kumpulkan baris berikutnya yang cocok pola pilihan `^[a-dA-D][\.\)]\s*(.+)` (pilihan a–d; option e tidak didukung secara intentional)
+3. **Flush soal** terjadi saat: soal baru ditemukan, ganti seksi, atau EOF
+
+**Aturan flush di mode auto-detect:**
+- Ada pilihan terkumpul (`currentOptions.isNotEmpty`) → simpan sebagai MC
+- Tidak ada pilihan → simpan sebagai Essay
+
+**Flush di EOF** (soal terakhir dalam file): logika flush dipanggil eksplisit setelah loop selesai, sama seperti mode MC/Essay. Soal terakhir di seksi auto-detect tidak boleh hilang.
 
 Contoh input:
 ```
@@ -87,9 +101,11 @@ Hasil: soal 1 & 3 → MC, soal 2 → Essay.
 
 ### 3. File Kunci Jawaban
 
-Header kunci jawaban menggunakan keyword-based detection yang sama. Struktur dan format isi tidak berubah.
+Header kunci jawaban menggunakan `_detectSectionHeader()` yang sama. Format isi per baris tidak berubah: `N. jawaban`.
 
-Kalau file soal menggunakan seksi auto-detect (`SOAL`), file kunci jawaban **harus** menggunakan header eksplisit (`A. Pilihan Ganda` / `B. Uraian`) agar parser dapat membedakan tipe jawaban.
+**Penomoran jawaban bersifat lokal per seksi** (bukan global). Contoh: soal MC 1–3 di seksi `A. Pilihan Ganda`, jawaban ditulis `1.`, `2.`, `3.`. Soal Essay 1–2 di seksi `B. Uraian`, jawaban ditulis `1.`, `2.`. Parser menyimpan jawaban dalam map terpisah per tipe dan mencocokkan berdasarkan `question_number` dari masing-masing seksi.
+
+**Ketika file soal menggunakan auto-detect (`SOAL`):** file kunci jawaban sebaiknya menggunakan header eksplisit (`A. Pilihan Ganda` / `B. Uraian`) agar parser dapat membedakan tipe jawaban. Jika kunci jawaban tidak memiliki header, semua jawaban diperlakukan sebagai MC (fallback). Ketika fallback ini terjadi, sebuah pesan `debugPrint` ditulis ke konsol untuk observabilitas selama pengembangan. Tidak ada error atau dialog yang ditampilkan ke pengguna — guru yang menggunakan format auto-detect bertanggung jawab atas konsistensi format kunci jawaban mereka.
 
 Contoh:
 ```
@@ -99,8 +115,8 @@ A. Pilihan Ganda
 3. b
 
 B. Uraian
-4. pengurangan, 120-45-38, sisa 37
-5. bilangan prima, hanya dibagi 1 dan dirinya sendiri
+1. pengurangan, 120-45-38, sisa 37
+2. bilangan prima, hanya dibagi 1 dan dirinya sendiri
 ```
 
 ### 4. Update Template di Aplikasi
@@ -146,7 +162,7 @@ B. Uraian
 1. keyword1, keyword2, keyword3
 ```
 
-Catatan di template menyebutkan bahwa format lama `---MULTIPLE CHOICE---` / `---ESSAY---` masih didukung.
+Catatan di template menyebutkan bahwa format lama `---MULTIPLE CHOICE---` / `---ESSAY---` masih didukung. Catatan juga menyebutkan bahwa penomoran di kunci jawaban bersifat lokal per seksi.
 
 ---
 
@@ -155,8 +171,9 @@ Catatan di template menyebutkan bahwa format lama `---MULTIPLE CHOICE---` / `---
 ### Method yang Diubah
 
 **`_parseQuestionsRaw(String content)`**
-- Ganti blok `if (line.contains('---MULTIPLE CHOICE---'))` dengan fungsi helper `_detectSectionHeader(String line)` yang mengembalikan `'mc'`, `'essay'`, `'auto'`, atau `null`
+- Ganti blok `if (line.contains('---MULTIPLE CHOICE---'))` dengan `_detectSectionHeader(line)`
 - Tambah penanganan `currentSection == 'auto'` dengan logika auto-detect per soal
+- Pastikan flush di EOF mencakup mode `'auto'`
 
 **`_parseAnswersRaw(String content)`**
 - Ganti deteksi header dengan `_detectSectionHeader()` yang sama
@@ -165,8 +182,9 @@ Catatan di template menyebutkan bahwa format lama `---MULTIPLE CHOICE---` / `---
 
 **`String? _detectSectionHeader(String line)`**
 - Input: satu baris teks (sudah di-trim)
-- Jika baris diawali angka → return `null` (bukan header)
-- Cek keyword case-insensitive → return `'mc'`, `'essay'`, `'auto'`, atau `null`
+- Operasi pertama: lowercase baris sebelum semua pengecekan keyword dan regex
+- Return: `'mc'`, `'essay'`, `'auto'`, atau `null`
+- Prioritas: baris diawali angka → `null`; keyword MC → `'mc'`; keyword Essay → `'essay'`; pola SOAL → `'auto'`; lainnya → `null`
 
 ### File yang Diubah
 
@@ -193,5 +211,8 @@ Format lama tetap berfungsi tanpa perubahan:
 |-------|-----------|
 | Soal MC tanpa pilihan di seksi auto-detect | Disimpan sebagai Essay |
 | Header di dalam numbered list Word (`1. SOAL`) | Baris diawali angka → diabaikan sebagai header |
-| File hanya berisi soal tanpa header apapun | Semua soal masuk auto-detect dari awal |
-| Kunci jawaban tanpa header saat soal auto-detect | Essay dan MC tidak bisa dibedakan → semua dianggap MC (perilaku fallback) |
+| File hanya berisi soal tanpa header apapun | Semua soal masuk auto-detect dari awal file |
+| Teks soal mengandung kata "soal" (`Tuliskan pengertian soal cerita!`) | Baris terlalu panjang → tidak cocok pola SOAL header → tidak memicu ganti seksi |
+| Soal terakhir di seksi auto-detect | Flush dipanggil eksplisit setelah loop (EOF flush) — soal tidak hilang |
+| Kunci jawaban tanpa header saat soal auto-detect | Semua jawaban dianggap MC (fallback diam-diam, tidak ada error) |
+| Pilihan e pada soal MC | Tidak didukung secara intentional — parser hanya mengenali a–d |
