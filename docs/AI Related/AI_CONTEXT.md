@@ -228,10 +228,35 @@ lib/
 │   │   ├── dashboard_screen.dart
 │   │   ├── exam_list_screen.dart
 │   │   ├── exam_detail_screen.dart
-│   │   ├── exam_create_screen.dart
 │   │   ├── exam_monitor_screen.dart
 │   │   ├── results_screen.dart
-│   │   └── profile_screen.dart
+│   │   ├── profile_screen.dart
+│   │   ├── exam_creation/              # Refactored (Feature Folder + Riverpod)
+│   │   │   ├── exam_creation_screen.dart
+│   │   │   ├── exam_creation_notifier.dart
+│   │   │   └── sections/
+│   │   │       ├── basic_info_section.dart
+│   │   │       ├── config_section.dart
+│   │   │       ├── schedule_section.dart
+│   │   │       ├── settings_section.dart
+│   │   │       ├── status_indicator_section.dart
+│   │   │       └── questions/
+│   │   │           ├── question_section.dart
+│   │   │           ├── mc_question_dialog.dart
+│   │   │           └── essay_question_dialog.dart
+│   │   └── exam_edit/                  # Refactored (Feature Folder + Riverpod)
+│   │       ├── exam_edit_screen.dart
+│   │       ├── exam_edit_notifier.dart
+│   │       └── sections/
+│   │           ├── basic_info_section.dart
+│   │           ├── config_section.dart
+│   │           ├── schedule_section.dart
+│   │           ├── settings_section.dart
+│   │           ├── status_indicator_section.dart
+│   │           └── questions/
+│   │               ├── question_section.dart
+│   │               ├── mc_question_dialog.dart
+│   │               └── essay_question_dialog.dart
 │   ├── admin/
 │   │   ├── dashboard_screen.dart
 │   │   ├── user_management_screen.dart
@@ -953,11 +978,16 @@ docs: Update AI_CONTEXT.md with project context
 
 ### Recent Major Commits
 ```
-841ca10 feat: Hide back button on web mode
-60254de feat: Implement edit profile dialog and update user information
-22269a2 feat: Reduce exam card opacity to 65%
-246756f feat: Reduce exam card opacity to 70% for better icon visibility
-546e7c7 feat: Add transparency to exam cards for better icon visibility
+19555b3 feat: complete exam_edit screen refactor to Riverpod StateNotifier.family
+9129155 feat: update app_router import to new exam_edit folder
+ec98037 feat: add new TeacherExamEditScreen using Riverpod StateNotifier.family
+cf84fc7 feat: add QuestionSection for exam edit
+a83c43b feat: add EssayQuestionDialog for exam edit
+31ca55c feat: add MCQuestionDialog for exam edit
+e60ae14 Merge feat/flexible-question-parser into master
+5861618 feat: update template dialog and docs for flexible parser format
+12a82e1 feat: refactor _parseAnswersRaw — flexible headers with fallback
+94c29ed feat: refactor _parseQuestionsRaw — flexible headers + auto-detect mode
 ```
 
 ---
@@ -1002,7 +1032,7 @@ docs: Update AI_CONTEXT.md with project context
 
 ## LAST UPDATED
 
-**Date**: 2026-02-20
+**Date**: 2026-03-22
 **Git Branch**: master
 **Status**: Production-Ready (Academic/Skripsi Context)
 **Completion**: ~99% complete
@@ -1017,15 +1047,14 @@ docs: Update AI_CONTEXT.md with project context
 - ✅ Admin dashboard with system-wide statistics
 - ✅ Comprehensive security documentation
 - ✅ **Essay Question Feature**: Support for MultipleChoice, Essay, and Campuran (mixed) exams
+- ✅ **Flexible Question Parser**: DOCX import with keyword-based section detection and auto-detect mode
+- ✅ **ExamCreationScreen Refactor**: Feature Folder + Riverpod StateNotifier
+- ✅ **ExamEditScreen Refactor**: Feature Folder + Riverpod StateNotifier.autoDispose.family
 
-### Recent Implementations (Feb 2026):
-- ✅ **Firebase FCM Push Notifications**: Complete end-to-end notification system
-- ✅ **Edge Functions**: Deno-based serverless notification trigger
-- ✅ **OAuth2 JWT Generation**: Firebase service account authentication
-- ✅ **FCM Token Management**: Auto-upload and refresh handling
-- ✅ **Timezone Handling**: Proper WIB (UTC+7) display
-- ✅ **Security Documentation**: Comprehensive security notice and disclaimer
-- ✅ **Project Cleanup**: Organized files, removed duplicates, proper folder structure
+### Recent Implementations (Mar 2026):
+- ✅ **ExamCreationScreen Refactor** (2026-03-21): File monolitik ±2.473 baris dipecah menjadi 11 file terstruktur menggunakan Riverpod `StateNotifierProvider.autoDispose<ExamCreationNotifier, ExamCreationState>`. Fitur baru: `hasUnsavedData` dirty flag, `PopScope` back gesture interception, file upload & parsing DOCX/TXT terintegrasi di `file_upload_section.dart`. Sections tidak membutuhkan `examId` (bukan family). Docs: `docs/Fitur/Teacher/exam_creation_refactor_design.md`.
+- ✅ **ExamEditScreen Refactor** (2026-03-22): File monolitik ±1.719 baris dipecah menjadi 10 file terstruktur menggunakan Riverpod `StateNotifier.autoDispose.family<ExamEditNotifier, ExamEditState, String>`. Fitur baru: `hasUnsavedData` dirty flag, `PopScope` back gesture interception, sentinel pattern untuk nullable `copyWith`, bug fix `_updateQuestions` existingMaxNumber. Docs: `docs/Fitur/Teacher/exam_edit_refactor_design.md`.
+- ✅ **Flexible Question Parser** (2026-03-22): Parser DOCX direfactor agar mendukung header fleksibel (keyword-based detection) dengan fallback posisional. Auto-detect mode untuk tipe soal.
 
 ### Bug Fixes (2026-02-19):
 - ✅ **Edit Essay Question loads wrong data**: Fixed using `_mcQuestions[index]` and `_essayQuestions[index]` directly instead of combined `_questions` getter
@@ -1038,9 +1067,16 @@ docs: Update AI_CONTEXT.md with project context
 - ✅ **Duplicate weight input in edit screen**: Removed duplicate weight input from Pengaturan section in both teacher and admin exam edit screens
 - ✅ **mc_weight not loaded from database**: Added `mc_weight` to SELECT query in both exam edit screens so weight loads correctly when editing exams
 
+### Bug Fixes (2026-03-22):
+- ✅ **_updateQuestions existingMaxNumber**: Excludes IDs scheduled for deletion before computing max question number to avoid conflict on edit
+- ✅ **DropdownButtonFormField deprecation**: Replaced all `value:` with `initialValue:` in config_section.dart (Flutter 3.33+)
+
 ### UI Enhancements (2026-02-19):
 - ✅ **Separate MC and Essay sections**: Added in exam_detail_screen.dart with two container sections
 - ✅ **Expandable/Collapsible sections**: Added AnimatedCrossFade for smooth expand/collapse animation
+
+### UI Enhancements (2026-03-22):
+- ✅ **question_section.dart UI/UX parity**: exam_edit QuestionSection kini identik dengan exam_creation — weight field inline di header, empty state dengan icon besar + ElevatedButton, item Card per soal, delete icon merah, tombol Tambah di bawah list.
 
 ### Technical Debt Resolved:
 - ✅ **Auth Timing Issue**: Fixed FCM token upload timing with auth state listener
@@ -1048,6 +1084,7 @@ docs: Update AI_CONTEXT.md with project context
 - ✅ **CryptoKey Error**: Implemented proper RSA key handling for Deno
 - ✅ **Timezone Display**: Fixed UTC to WIB conversion
 - ✅ **Error Handling**: Graceful degradation for notification failures
+- ✅ **Monolithic screens**: ExamCreationScreen dan ExamEditScreen telah direfactor ke Feature Folder
 
 ---
 

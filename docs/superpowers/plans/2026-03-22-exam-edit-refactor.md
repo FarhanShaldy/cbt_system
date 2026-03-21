@@ -1765,108 +1765,83 @@ class _QuestionList extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header
-            Row(
-              children: [
-                Icon(icon, size: 20),
-                const SizedBox(width: 8),
-                Text(title,
+            // Header — judul + jumlah soal + weight field (inline, campuran mode)
+            Row(children: [
+              Expanded(
+                child: Text('$title (${questions.length})',
                     style: Theme.of(context).textTheme.headlineSmall),
-                const Spacer(),
-                TextButton.icon(
-                  onPressed: openAddDialog,
-                  icon: const Icon(Icons.add),
-                  label: const Text('Tambah'),
+              ),
+              if (showWeight) ...[
+                const SizedBox(width: 8),
+                SizedBox(
+                  width: 85,
+                  child: TextFormField(
+                    key: ValueKey('weight_${isMC}_$weight'),
+                    initialValue: weight.toString(),
+                    readOnly: isWeightReadOnly,
+                    textAlign: TextAlign.center,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      isDense: true,
+                      suffixText: '%',
+                      border: OutlineInputBorder(),
+                    ),
+                    onChanged: isWeightReadOnly ? null : (v) {
+                      final parsed = int.tryParse(v);
+                      if (parsed != null) onWeightChanged(parsed);
+                    },
+                  ),
                 ),
               ],
-            ),
+            ]),
 
-            // Weight input (campuran mode)
-            if (showWeight) ...[
-              const SizedBox(height: 8),
-              if (isWeightReadOnly)
-                Text('Bobot Essay: $weight%',
-                    style: Theme.of(context).textTheme.bodyMedium)
-              else
-                Row(
-                  children: [
-                    const Text('Bobot PG (%): '),
-                    SizedBox(
-                      width: 80,
-                      child: TextFormField(
-                        key: ValueKey('mcweight_$weight'),
-                        initialValue: weight.toString(),
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          border: OutlineInputBorder(),
-                          contentPadding:
-                              EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        ),
-                        onChanged: (v) {
-                          final parsed = int.tryParse(v);
-                          if (parsed != null &&
-                              parsed >= 0 &&
-                              parsed <= 100) {
-                            onWeightChanged(parsed);
-                          }
-                        },
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                          'Essay: ${100 - weight}%',
-                          style: Theme.of(context).textTheme.bodySmall),
-                    ),
-                  ],
-                ),
-            ],
-
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
 
             // Daftar soal
             if (questions.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 16),
-                child: Center(child: Text('Belum ada soal')),
+              Center(
+                child: Column(children: [
+                  Icon(icon, size: 48, color: Colors.grey),
+                  const SizedBox(height: 8),
+                  Text('Belum ada $title'),
+                  const SizedBox(height: 12),
+                  ElevatedButton.icon(
+                    onPressed: openAddDialog,
+                    icon: const Icon(Icons.add),
+                    label: const Text('Tambah'),
+                  ),
+                ]),
               )
-            else
-              ListView.separated(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: questions.length,
-                separatorBuilder: (_, __) =>
-                    const Divider(height: 1),
-                itemBuilder: (context, index) {
-                  final q = questions[index];
-                  return ListTile(
-                    leading: CircleAvatar(child: Text('${index + 1}')),
-                    title: Text(
-                      q['question_text'] as String? ?? '',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+            else ...[
+              ...questions.asMap().entries.map((e) => Card(
+                margin: const EdgeInsets.only(bottom: 8),
+                child: ListTile(
+                  leading: CircleAvatar(child: Text('${e.key + 1}')),
+                  title: Text('Soal ${e.key + 1}'),
+                  subtitle: Text(
+                    e.value['question_text'] as String? ?? '',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    IconButton(
+                      icon: const Icon(Icons.edit),
+                      onPressed: () => openEditDialog(e.key),
                     ),
-                    subtitle: Text(
-                        '${q['points'] ?? 1} poin',
-                        style: Theme.of(context).textTheme.bodySmall),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          icon: const Icon(Icons.edit, size: 20),
-                          onPressed: () => openEditDialog(index),
-                          tooltip: 'Edit',
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.delete_outline, size: 20),
-                          onPressed: () => delete(index),
-                          tooltip: 'Hapus',
-                        ),
-                      ],
+                    IconButton(
+                      icon: const Icon(Icons.delete, color: Colors.red),
+                      onPressed: () => delete(e.key),
                     ),
-                  );
-                },
+                  ]),
+                ),
+              )),
+              const SizedBox(height: 8),
+              ElevatedButton.icon(
+                onPressed: openAddDialog,
+                icon: const Icon(Icons.add),
+                label: Text('Tambah $title'),
               ),
+            ],
           ],
         ),
       ),
