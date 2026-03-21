@@ -50,6 +50,103 @@ String? detectSectionHeader(String line) {
   return null;
 }
 
+/// Exposed for testing. Parses questions content into mc/essay lists.
+Map<String, List<Map<String, dynamic>>> parseQuestionsRaw(String content) {
+  final result = <String, List<Map<String, dynamic>>>{
+    'mc': [],
+    'essay': [],
+  };
+
+  try {
+    final lines = content.split('\n');
+    // Default 'auto': file tanpa header langsung di-auto-detect
+    String currentSection = 'auto';
+    int currentQuestionNum = 0;
+    Map<String, dynamic>? currentQuestion;
+    List<String> currentOptions = [];
+
+    void flushCurrentQuestion() {
+      if (currentQuestion == null) return;
+      if (currentSection == 'mc') {
+        if (currentOptions.isNotEmpty) {
+          currentQuestion!['options'] = List<String>.from(currentOptions);
+          result['mc']!.add(currentQuestion!);
+        } else {
+          debugPrint('[ExamCreation] Soal MC nomor '
+              '${currentQuestion!['question_number']} tidak memiliki pilihan — dilewati.');
+        }
+      } else if (currentSection == 'essay') {
+        result['essay']!.add(currentQuestion!);
+      } else if (currentSection == 'auto') {
+        if (currentOptions.isNotEmpty) {
+          currentQuestion!['question_type'] = 'MultipleChoice';
+          currentQuestion!['options'] = List<String>.from(currentOptions);
+          result['mc']!.add(currentQuestion!);
+        } else {
+          currentQuestion!['question_type'] = 'Essay';
+          result['essay']!.add(currentQuestion!);
+        }
+      }
+      currentQuestion = null;
+      currentOptions = [];
+    }
+
+    for (var line in lines) {
+      line = line.trim();
+
+      final detectedSection = detectSectionHeader(line);
+      if (detectedSection != null) {
+        flushCurrentQuestion();
+        currentSection = detectedSection;
+        continue;
+      }
+
+      if (line.isEmpty) continue;
+
+      if (currentSection == 'mc' || currentSection == 'auto') {
+        final questionMatch =
+            RegExp(r'^(\d+)[\.\)]\s*(.+)').firstMatch(line);
+        if (questionMatch != null) {
+          flushCurrentQuestion();
+          currentQuestionNum = int.parse(questionMatch.group(1)!);
+          currentQuestion = {
+            'question_number': currentQuestionNum,
+            'question_type': 'MultipleChoice',
+            'question_text': questionMatch.group(2)!.trim(),
+            'points': 1,
+          };
+        } else if (currentQuestion != null) {
+          final optionMatch =
+              RegExp(r'^([a-dA-D])[\.\)]\s*(.+)').firstMatch(line);
+          if (optionMatch != null) {
+            currentOptions.add(optionMatch.group(2)!.trim());
+          }
+        }
+      } else if (currentSection == 'essay') {
+        final questionMatch =
+            RegExp(r'^(\d+)[\.\)]\s*(.+)').firstMatch(line);
+        if (questionMatch != null) {
+          flushCurrentQuestion();
+          currentQuestionNum = int.parse(questionMatch.group(1)!);
+          currentQuestion = {
+            'question_number': currentQuestionNum,
+            'question_type': 'Essay',
+            'question_text': questionMatch.group(2)!.trim(),
+            'points': 1,
+          };
+        }
+      }
+    }
+
+    // EOF flush: simpan soal terakhir
+    flushCurrentQuestion();
+  } catch (e) {
+    debugPrint('[ExamCreation] Error in _parseQuestionsRaw: $e');
+  }
+
+  return result;
+}
+
 class ExamCreationState {
   // ── Basic Info ──────────────────────────────────────────────
   final String title;
@@ -687,109 +784,8 @@ class ExamCreationNotifier extends StateNotifier<ExamCreationState> {
   }
 
   // Helper: parse raw questions content → list per tipe
-  Map<String, List<Map<String, dynamic>>> _parseQuestionsRaw(String content) {
-    final result = <String, List<Map<String, dynamic>>>{
-      'mc': [],
-      'essay': [],
-    };
-
-    try {
-      final lines = content.split('\n');
-      String currentSection = '';
-      int currentQuestionNum = 0;
-      Map<String, dynamic>? currentQuestion;
-      List<String> currentOptions = [];
-
-      for (var line in lines) {
-        line = line.trim();
-
-        // Detect section headers
-        if (line.toUpperCase().contains('---MULTIPLE CHOICE---') ||
-            line.toUpperCase().contains('---MC---')) {
-          if (currentSection == 'mc' &&
-              currentQuestion != null &&
-              currentOptions.isNotEmpty) {
-            currentQuestion['options'] = currentOptions;
-            result['mc']!.add(currentQuestion);
-            currentQuestion = null;
-            currentOptions = [];
-          }
-          currentSection = 'mc';
-          continue;
-        } else if (line.toUpperCase().contains('---ESSAY---')) {
-          if (currentSection == 'mc' &&
-              currentQuestion != null &&
-              currentOptions.isNotEmpty) {
-            currentQuestion['options'] = currentOptions;
-            result['mc']!.add(currentQuestion);
-            currentQuestion = null;
-            currentOptions = [];
-          }
-          currentSection = 'essay';
-          currentQuestion = null;
-          continue;
-        }
-
-        if (line.isEmpty) continue;
-
-        if (currentSection == 'mc') {
-          final questionMatch =
-              RegExp(r'^(\d+)[\.\)]\s*(.+)').firstMatch(line);
-          if (questionMatch != null) {
-            if (currentQuestion != null && currentOptions.isNotEmpty) {
-              currentQuestion['options'] = currentOptions;
-              result['mc']!.add(currentQuestion);
-            }
-
-            currentQuestionNum = int.parse(questionMatch.group(1)!);
-            currentQuestion = {
-              'question_number': currentQuestionNum,
-              'question_type': 'MultipleChoice',
-              'question_text': questionMatch.group(2)!.trim(),
-              'points': 1,
-            };
-            currentOptions = [];
-          } else if (currentQuestion != null) {
-            final optionMatch =
-                RegExp(r'^([a-dA-D])[\.\)]\s*(.+)').firstMatch(line);
-            if (optionMatch != null) {
-              currentOptions.add(optionMatch.group(2)!.trim());
-            }
-          }
-        } else if (currentSection == 'essay') {
-          final questionMatch =
-              RegExp(r'^(\d+)[\.\)]\s*(.+)').firstMatch(line);
-          if (questionMatch != null) {
-            if (currentQuestion != null) {
-              result['essay']!.add(currentQuestion);
-            }
-
-            currentQuestionNum = int.parse(questionMatch.group(1)!);
-            currentQuestion = {
-              'question_number': currentQuestionNum,
-              'question_type': 'Essay',
-              'question_text': questionMatch.group(2)!.trim(),
-              'points': 1,
-            };
-          }
-        }
-      }
-
-      // Save last question
-      if (currentQuestion != null) {
-        if (currentSection == 'mc' && currentOptions.isNotEmpty) {
-          currentQuestion['options'] = currentOptions;
-          result['mc']!.add(currentQuestion);
-        } else if (currentSection == 'essay') {
-          result['essay']!.add(currentQuestion);
-        }
-      }
-    } catch (e) {
-      debugPrint('[ExamCreation] Error in _parseQuestionsRaw: $e');
-    }
-
-    return result;
-  }
+  Map<String, List<Map<String, dynamic>>> _parseQuestionsRaw(String content) =>
+      parseQuestionsRaw(content);
 
   // Helper: parse raw answers content → map per tipe
   Map<String, Map<int, String>> _parseAnswersRaw(String content) {

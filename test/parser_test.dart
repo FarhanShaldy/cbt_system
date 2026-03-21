@@ -64,4 +64,102 @@ void main() {
       expect(detectSectionHeader('Soal Pilihan Ganda dan Uraian'), 'mc');
     });
   });
+
+  group('parseQuestionsRaw (via helper)', () {
+    test('format "A. Pilihan Ganda" + "B. Uraian" — parse benar', () {
+      const input = '''
+A. Pilihan Ganda
+
+1. Soal MC pertama?
+a. Opsi A
+b. Opsi B
+c. Opsi C
+d. Opsi D
+
+B. Uraian
+
+1. Soal essay pertama?
+''';
+      final result = parseQuestionsRaw(input);
+      expect(result['mc']!.length, 1);
+      expect(result['essay']!.length, 1);
+      expect(result['mc']![0]['question_text'], 'Soal MC pertama?');
+      expect((result['mc']![0]['options'] as List).length, 4);
+      expect(result['essay']![0]['question_text'], 'Soal essay pertama?');
+    });
+
+    test('format "SOAL" auto-detect — MC dan Essay terdeteksi', () {
+      const input = '''
+SOAL
+
+1. Soal dengan pilihan?
+a. Opsi A
+b. Opsi B
+c. Opsi C
+d. Opsi D
+
+2. Soal tanpa pilihan?
+
+3. Soal MC lagi?
+a. Opsi A
+b. Opsi B
+c. Opsi C
+d. Opsi D
+''';
+      final result = parseQuestionsRaw(input);
+      expect(result['mc']!.length, 2);
+      expect(result['essay']!.length, 1);
+    });
+
+    test('file tanpa header → semua soal diproses sebagai auto-detect', () {
+      const input = '''
+1. Soal MC?
+a. Opsi A
+b. Opsi B
+c. Opsi C
+d. Opsi D
+
+2. Soal essay?
+''';
+      final result = parseQuestionsRaw(input);
+      expect(result['mc']!.length, 1);
+      expect(result['essay']!.length, 1);
+    });
+
+    test('format lama ---MULTIPLE CHOICE--- tetap bekerja', () {
+      const input = '''
+---MULTIPLE CHOICE---
+1. Soal lama?
+a. A
+b. B
+c. C
+d. D
+
+---ESSAY---
+1. Essay lama?
+''';
+      final result = parseQuestionsRaw(input);
+      expect(result['mc']!.length, 1);
+      expect(result['essay']!.length, 1);
+    });
+
+    test('MC tanpa pilihan di seksi mc → tidak tersimpan', () {
+      const input = '''
+---MULTIPLE CHOICE---
+1. Soal MC tanpa pilihan?
+''';
+      final result = parseQuestionsRaw(input);
+      expect(result['mc']!.length, 0);
+      expect(result['essay']!.length, 0);
+    });
+
+    test('soal terakhir di auto-detect tersimpan', () {
+      const input = '''
+SOAL
+1. Soal essay terakhir tanpa trailing newline?''';
+      final result = parseQuestionsRaw(input);
+      expect(result['essay']!.length, 1);
+      expect(result['essay']![0]['question_text'], 'Soal essay terakhir tanpa trailing newline?');
+    });
+  });
 }
