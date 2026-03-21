@@ -365,6 +365,500 @@ class ExamCreationNotifier extends StateNotifier<ExamCreationState> {
     final updated = [...state.essayQuestions]..removeAt(index);
     state = state.copyWith(essayQuestions: updated);
   }
+
+  // ========= GROUP: File Upload =========
+
+  // Buka file picker untuk file soal (.txt / .docx)
+  // Dipanggil oleh: file_upload_section.dart → tombol pilih file soal
+  Future<void> pickQuestionsFile() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['txt', 'docx'],
+        allowMultiple: false,
+      );
+      if (result != null && result.files.isNotEmpty) {
+        final file = result.files.first;
+        if (kIsWeb) {
+          _questionsBytes = file.bytes;
+        } else {
+          _questionsFile = File(file.path!);
+        }
+        state = state.copyWith(questionsFileName: file.name);
+      }
+    } catch (e, stackTrace) {
+      debugPrint('[ExamCreation] ERROR pickQuestionsFile: $e');
+      debugPrint('[ExamCreation] StackTrace: $stackTrace');
+    }
+  }
+
+  // Buka file picker untuk file kunci jawaban (.txt / .docx)
+  // Dipanggil oleh: file_upload_section.dart → tombol pilih file jawaban
+  Future<void> pickAnswersFile() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['txt', 'docx'],
+        allowMultiple: false,
+      );
+      if (result != null && result.files.isNotEmpty) {
+        final file = result.files.first;
+        if (kIsWeb) {
+          _answersBytes = file.bytes;
+        } else {
+          _answersFile = File(file.path!);
+        }
+        state = state.copyWith(answersFileName: file.name);
+      }
+    } catch (e, stackTrace) {
+      debugPrint('[ExamCreation] ERROR pickAnswersFile: $e');
+      debugPrint('[ExamCreation] StackTrace: $stackTrace');
+    }
+  }
+
+  // Parse file soal dan jawaban → isi mcQuestions / essayQuestions
+  // Dipanggil oleh: file_upload_section.dart → tombol Upload & Preview
+  Future<void> parseFiles() async {
+    if (state.questionsFileName == null) {
+      state = state.copyWith(errorMessage: 'Pilih file soal terlebih dahulu');
+      return;
+    }
+    debugPrint('=== [ExamCreation] parseFiles() ===');
+    state = state.copyWith(isParsing: true, errorMessage: null);
+    try {
+      final questionsContent = await _readFileContent(
+          _questionsFile, _questionsBytes, state.questionsFileName!);
+
+      String? answersContent;
+      if (state.answersFileName != null) {
+        answersContent = await _readFileContent(
+            _answersFile, _answersBytes, state.answersFileName!);
+      }
+
+      if (!mounted) return;
+
+      final parsed = _parseQuestionsContent(questionsContent, answersContent);
+      debugPrint('[ExamCreation] Parsed ${parsed['mc']?.length ?? 0} soal MC');
+      debugPrint('[ExamCreation] Parsed ${parsed['essay']?.length ?? 0} soal Essay');
+
+      state = state.copyWith(
+        mcQuestions: [...state.mcQuestions, ...parsed['mc'] ?? []],
+        essayQuestions: [...state.essayQuestions, ...parsed['essay'] ?? []],
+      );
+      debugPrint('=== [ExamCreation] parseFiles() SELESAI ===');
+    } catch (e, stackTrace) {
+      debugPrint('[ExamCreation] ERROR parseFiles: $e');
+      debugPrint('[ExamCreation] StackTrace: $stackTrace');
+      if (!mounted) return;
+      state = state.copyWith(errorMessage: 'Gagal memproses file: $e');
+    } finally {
+      if (mounted) state = state.copyWith(isParsing: false);
+    }
+  }
+
+  // Helper: baca konten file sebagai String (support mobile File & web Uint8List)
+  Future<String> _readFileContent(
+      File? file, Uint8List? bytes, String fileName) async {
+    if (fileName.endsWith('.docx')) {
+      final docxBytes = bytes ?? await file!.readAsBytes();
+      return _extractTextFromDocx(docxBytes);
+    }
+    if (bytes != null) return String.fromCharCodes(bytes);
+    return await file!.readAsString();
+  }
+
+  // Helper: ekstrak teks dari file DOCX menggunakan package archive
+  String _extractTextFromDocx(Uint8List bytes) {
+    final archive = ZipDecoder().decodeBytes(bytes);
+    final wordXml = archive.findFile('word/document.xml');
+    if (wordXml == null) return '';
+    final content = String.fromCharCodes(wordXml.content as List<int>);
+    // Use paragraph-aware extraction for better line separation
+    final StringBuffer textBuffer = StringBuffer();
+    final paragraphRegex = RegExp(r'<w:p[^>]*>(.*?)</w:p>', dotAll: true);
+    final paragraphs = paragraphRegex.allMatches(content);
+    for (var paraMatch in paragraphs) {
+      final paraContent = paraMatch.group(1) ?? '';
+      final textRegex = RegExp(r'<w:t[^>]*>(.*?)</w:t>');
+      final textMatches = textRegex.allMatches(paraContent);
+      for (var textMatch in textMatches) {
+        textBuffer.write(textMatch.group(1) ?? '');
+      }
+      textBuffer.writeln();
+    }
+    return textBuffer.toString();
+  }
+
+  // Parse soal dan jawaban dari konten file → kembalikan map 'mc' dan 'essay'
+  // Dipanggil oleh: parseFiles()
+  Map<String, List<Map<String, dynamic>>> _parseQuestionsContent(
+      String questionsContent, String? answersContent) {
+    // Step 1: parse questions by section
+    final parsedQuestions = _parseQuestionsRaw(questionsContent);
+
+    // Step 2: parse answers if provided
+    final parsedAnswers = answersContent != null
+        ? _parseAnswersRaw(answersContent)
+        : <String, Map<int, String>>{'mc': {}, 'essay': {}};
+
+    // Step 3: merge answers into MC questions
+    final mcQuestionsWithAnswers = <Map<String, dynamic>>[];
+    final mcAnswersMap = parsedAnswers['mc'] ?? {};
+
+    for (var q in (parsedQuestions['mc'] ?? [])) {
+      final optionsList = q['options'] as List<String>? ?? [];
+      final correctAnswerLetter =
+          mcAnswersMap[q['question_number'] as int] ?? '';
+
+      final formattedOptions = <Map<String, dynamic>>[];
+      for (int i = 0; i < optionsList.length; i++) {
+        final optionLetter = String.fromCharCode(97 + i); // a, b, c, d
+        formattedOptions.add({
+          'option_text': optionsList[i],
+          'is_correct': optionLetter == correctAnswerLetter.toLowerCase(),
+        });
+      }
+
+      q['options'] = formattedOptions;
+      mcQuestionsWithAnswers.add(q);
+    }
+
+    // Step 4: merge answers into Essay questions
+    final essayQuestionsWithAnswers = <Map<String, dynamic>>[];
+    final essayAnswersMap = parsedAnswers['essay'] ?? {};
+
+    for (var q in (parsedQuestions['essay'] ?? [])) {
+      final qNum = q['question_number'] as int;
+      final answer = essayAnswersMap[qNum] ?? '';
+
+      debugPrint('[ExamCreation] Essay qNum: $qNum, answer: "$answer"');
+
+      q['keywords'] =
+          answer.split(',').map((e) => e.trim()).toList().cast<dynamic>();
+      essayQuestionsWithAnswers.add(q);
+    }
+
+    return {
+      'mc': mcQuestionsWithAnswers,
+      'essay': essayQuestionsWithAnswers,
+    };
+  }
+
+  // Helper: parse raw questions content → list per tipe
+  Map<String, List<Map<String, dynamic>>> _parseQuestionsRaw(String content) {
+    final result = <String, List<Map<String, dynamic>>>{
+      'mc': [],
+      'essay': [],
+    };
+
+    try {
+      final lines = content.split('\n');
+      String currentSection = '';
+      int currentQuestionNum = 0;
+      Map<String, dynamic>? currentQuestion;
+      List<String> currentOptions = [];
+
+      for (var line in lines) {
+        line = line.trim();
+
+        // Detect section headers
+        if (line.toUpperCase().contains('---MULTIPLE CHOICE---') ||
+            line.toUpperCase().contains('---MC---')) {
+          if (currentSection == 'mc' &&
+              currentQuestion != null &&
+              currentOptions.isNotEmpty) {
+            currentQuestion['options'] = currentOptions;
+            result['mc']!.add(currentQuestion);
+            currentQuestion = null;
+            currentOptions = [];
+          }
+          currentSection = 'mc';
+          continue;
+        } else if (line.toUpperCase().contains('---ESSAY---')) {
+          if (currentSection == 'mc' &&
+              currentQuestion != null &&
+              currentOptions.isNotEmpty) {
+            currentQuestion['options'] = currentOptions;
+            result['mc']!.add(currentQuestion);
+            currentQuestion = null;
+            currentOptions = [];
+          }
+          currentSection = 'essay';
+          currentQuestion = null;
+          continue;
+        }
+
+        if (line.isEmpty) continue;
+
+        if (currentSection == 'mc') {
+          final questionMatch =
+              RegExp(r'^(\d+)[\.\)]\s*(.+)').firstMatch(line);
+          if (questionMatch != null) {
+            if (currentQuestion != null && currentOptions.isNotEmpty) {
+              currentQuestion['options'] = currentOptions;
+              result['mc']!.add(currentQuestion);
+            }
+
+            currentQuestionNum = int.parse(questionMatch.group(1)!);
+            currentQuestion = {
+              'question_number': currentQuestionNum,
+              'question_type': 'MultipleChoice',
+              'question_text': questionMatch.group(2)!.trim(),
+              'points': 1,
+            };
+            currentOptions = [];
+          } else if (currentQuestion != null) {
+            final optionMatch =
+                RegExp(r'^([a-dA-D])[\.\)]\s*(.+)').firstMatch(line);
+            if (optionMatch != null) {
+              currentOptions.add(optionMatch.group(2)!.trim());
+            }
+          }
+        } else if (currentSection == 'essay') {
+          final questionMatch =
+              RegExp(r'^(\d+)[\.\)]\s*(.+)').firstMatch(line);
+          if (questionMatch != null) {
+            if (currentQuestion != null) {
+              result['essay']!.add(currentQuestion);
+            }
+
+            currentQuestionNum = int.parse(questionMatch.group(1)!);
+            currentQuestion = {
+              'question_number': currentQuestionNum,
+              'question_type': 'Essay',
+              'question_text': questionMatch.group(2)!.trim(),
+              'points': 1,
+            };
+          }
+        }
+      }
+
+      // Save last question
+      if (currentQuestion != null) {
+        if (currentSection == 'mc' && currentOptions.isNotEmpty) {
+          currentQuestion['options'] = currentOptions;
+          result['mc']!.add(currentQuestion);
+        } else if (currentSection == 'essay') {
+          result['essay']!.add(currentQuestion);
+        }
+      }
+    } catch (e) {
+      debugPrint('[ExamCreation] Error in _parseQuestionsRaw: $e');
+    }
+
+    return result;
+  }
+
+  // Helper: parse raw answers content → map per tipe
+  Map<String, Map<int, String>> _parseAnswersRaw(String content) {
+    final result = <String, Map<int, String>>{
+      'mc': {},
+      'essay': {},
+    };
+
+    try {
+      final lines = content.split('\n');
+      String currentSection = '';
+
+      for (var line in lines) {
+        line = line.trim();
+
+        if (line.toUpperCase().contains('---MULTIPLE CHOICE---') ||
+            line.toUpperCase().contains('---MC---')) {
+          currentSection = 'mc';
+          continue;
+        } else if (line.toUpperCase().contains('---ESSAY---')) {
+          currentSection = 'essay';
+          continue;
+        }
+
+        if (line.isEmpty) continue;
+
+        final answerMatch = RegExp(r'^(\d+)[\.\)]\s*(.+)').firstMatch(line);
+        if (answerMatch != null) {
+          final questionNum = int.parse(answerMatch.group(1)!);
+          final answer = answerMatch.group(2)!.trim();
+
+          if (currentSection == 'mc') {
+            result['mc']![questionNum] = answer.toLowerCase();
+          } else if (currentSection == 'essay') {
+            result['essay']![questionNum] = answer;
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint('[ExamCreation] Error in _parseAnswersRaw: $e');
+    }
+
+    return result;
+  }
+
+  // ========= GROUP: Submit =========
+
+  // Validasi bisnis dan simpan ujian + soal ke Supabase
+  // Dipanggil oleh: exam_creation_screen.dart → _handleSubmit()
+  // Return: true jika berhasil, false jika gagal
+  Future<bool> createExam() async {
+    debugPrint('=== [ExamCreation] createExam() dipanggil ===');
+    debugPrint('[ExamCreation] examType: ${state.examType}');
+    debugPrint('[ExamCreation] mcQuestions: ${state.mcQuestions.length} soal');
+    debugPrint('[ExamCreation] essayQuestions: ${state.essayQuestions.length} soal');
+    debugPrint('[ExamCreation] subjectId: ${state.selectedSubjectId}');
+    debugPrint('[ExamCreation] classId: ${state.selectedClassId}');
+    debugPrint('[ExamCreation] startTime: ${state.startTime}');
+    debugPrint('[ExamCreation] endTime: ${state.endTime}');
+
+    if (state.examType == 'multiple_choice' && state.mcQuestions.isEmpty) {
+      _ref
+          .read(notificationProvider.notifier)
+          .showError('Harus ada minimal 1 soal Pilihan Ganda');
+      return false;
+    }
+    if (state.examType == 'essay' && state.essayQuestions.isEmpty) {
+      _ref
+          .read(notificationProvider.notifier)
+          .showError('Harus ada minimal 1 soal Essay');
+      return false;
+    }
+    if (state.examType == 'campuran' &&
+        state.mcQuestions.isEmpty &&
+        state.essayQuestions.isEmpty) {
+      _ref
+          .read(notificationProvider.notifier)
+          .showError('Harus ada minimal 1 soal');
+      return false;
+    }
+    if (!state.endTime.isAfter(state.startTime)) {
+      _ref
+          .read(notificationProvider.notifier)
+          .showError('Waktu selesai harus setelah waktu mulai');
+      return false;
+    }
+
+    state = state.copyWith(isLoading: true);
+    try {
+      final int mcWeight;
+      if (state.mcQuestions.isNotEmpty && state.essayQuestions.isEmpty) {
+        mcWeight = 100;
+      } else if (state.mcQuestions.isEmpty && state.essayQuestions.isNotEmpty) {
+        mcWeight = 0;
+      } else if (state.mcQuestions.isEmpty && state.essayQuestions.isEmpty) {
+        mcWeight = 50;
+      } else {
+        mcWeight = state.mcWeight;
+      }
+
+      final examData = {
+        'title': state.title.trim(),
+        'description': state.description.trim(),
+        'subject_id': state.selectedSubjectId,
+        'class_id': state.selectedClassId,
+        'exam_type_id': state.selectedExamTypeId,
+        'start_time': state.startTime.toIso8601String(),
+        'end_time': state.endTime.toIso8601String(),
+        'status': state.selectedStatus,
+        'randomize_questions': state.randomizeQuestions,
+        'show_results_immediately': state.showResultsImmediately,
+        'max_attempts': 1,
+        'mc_weight': mcWeight,
+      };
+
+      debugPrint('[ExamCreation] Mengirim data ke ExamService...');
+      final createdExam = await ExamService.createExam(examData);
+      debugPrint('[ExamCreation] Exam berhasil dibuat. id: ${createdExam['id']}');
+
+      await _saveQuestions(createdExam['id'] as String);
+
+      debugPrint('=== [ExamCreation] createExam() SELESAI ===');
+      return true;
+    } catch (e, stackTrace) {
+      debugPrint('=== [ExamCreation] ERROR di createExam() ===');
+      debugPrint('[ExamCreation] Error: $e');
+      debugPrint('[ExamCreation] StackTrace: $stackTrace');
+      if (!mounted) return false;
+      _ref
+          .read(notificationProvider.notifier)
+          .showError('Gagal membuat ujian: $e');
+      return false;
+    } finally {
+      if (mounted) state = state.copyWith(isLoading: false);
+    }
+  }
+
+  // Simpan semua soal MC dan Essay ke Supabase
+  // Private — dipanggil oleh createExam()
+  Future<void> _saveQuestions(String examId) async {
+    debugPrint('[ExamCreation] _saveQuestions() untuk examId: $examId');
+    debugPrint('[ExamCreation] Total MC: ${state.mcQuestions.length}');
+    debugPrint('[ExamCreation] Total Essay: ${state.essayQuestions.length}');
+    try {
+      // Save Multiple Choice questions
+      for (int i = 0; i < state.mcQuestions.length; i++) {
+        final question = state.mcQuestions[i];
+
+        final questionData = {
+          'exam_id': examId,
+          'question_text': question['question_text'],
+          'question_type': question['question_type'],
+          'points': question['points'],
+          'question_number': i + 1,
+        };
+
+        final createdQuestion = await _supabase
+            .from('questions')
+            .insert(questionData)
+            .select()
+            .single();
+
+        final options = question['options'] as List;
+        for (int j = 0; j < options.length; j++) {
+          final option = options[j];
+          final optionData = {
+            'question_id': createdQuestion['id'],
+            'option_text': option['option_text'],
+            'is_correct': option['is_correct'],
+          };
+
+          await _supabase.from('options').insert(optionData);
+        }
+      }
+
+      // Save Essay questions
+      final mcCount = state.mcQuestions.length;
+      for (int i = 0; i < state.essayQuestions.length; i++) {
+        final question = state.essayQuestions[i];
+
+        final questionData = {
+          'exam_id': examId,
+          'question_text': question['question_text'],
+          'question_type': question['question_type'],
+          'points': question['points'],
+          'question_number': mcCount + i + 1,
+        };
+
+        final createdQuestion = await _supabase
+            .from('questions')
+            .insert(questionData)
+            .select()
+            .single();
+
+        // Store keywords as JSON array in a single option row
+        final keywords = question['keywords'] as List<dynamic>;
+        final optionData = {
+          'question_id': createdQuestion['id'],
+          'option_text': jsonEncode(keywords), // Store as JSON array
+          'is_correct': true, // All keywords are correct answers
+        };
+
+        await _supabase.from('options').insert(optionData);
+      }
+
+      debugPrint('[ExamCreation] Semua soal berhasil disimpan.');
+    } catch (e) {
+      debugPrint('[ExamCreation] Error saving questions: $e');
+      throw Exception('Gagal menyimpan soal: ${e.toString()}');
+    }
+  }
 }
 
 // Provider definition — autoDispose agar state bersih saat keluar halaman
