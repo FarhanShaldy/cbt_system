@@ -166,3 +166,89 @@ class ExamCreationState {
   // Sentinel value untuk membedakan "tidak dipass" vs "dipass null"
   static const Object _keep = Object();
 }
+
+class ExamCreationNotifier extends StateNotifier<ExamCreationState> {
+  final Ref _ref;
+  static final _supabase = Supabase.instance.client;
+
+  // Instance variables untuk file — tidak masuk state karena sementara
+  File? _questionsFile;
+  File? _answersFile;
+  Uint8List? _questionsBytes;
+  Uint8List? _answersBytes;
+
+  ExamCreationNotifier(this._ref)
+      : super(ExamCreationState(
+          startTime: DateTime.now().toUtc().add(const Duration(hours: 1)),
+          endTime: DateTime.now().toUtc().add(const Duration(hours: 2)),
+        )) {
+    loadInitialData();
+  }
+
+  // ========= GROUP: Inisialisasi =========
+
+  // Memuat data awal dari Supabase dan menginisialisasi nilai default waktu
+  // Dipanggil otomatis saat notifier dibuat
+  Future<void> loadInitialData() async {
+    debugPrint('=== [ExamCreation] loadInitialData() ===');
+    try {
+      final subjects = await _supabase
+          .from('subjects')
+          .select('id, name')
+          .order('name');
+
+      final classes = await _supabase
+          .from('classes')
+          .select('id, name, grade_level')
+          .order('grade_level, name');
+
+      final examTypes = await _supabase
+          .from('exam_types')
+          .select('id, name, duration_minutes')
+          .order('name');
+
+      final subjectList = List<Map<String, dynamic>>.from(subjects);
+      final classList = List<Map<String, dynamic>>.from(classes);
+      final examTypeList = List<Map<String, dynamic>>.from(examTypes);
+
+      String? defaultExamTypeId;
+      int defaultDuration = 60;
+      if (examTypeList.isNotEmpty) {
+        defaultExamTypeId = examTypeList.first['id'] as String;
+        defaultDuration = examTypeList.first['duration_minutes'] as int;
+      }
+
+      state = state.copyWith(
+        subjects: subjectList,
+        classes: classList,
+        examTypes: examTypeList,
+        selectedSubjectId: subjectList.isNotEmpty ? subjectList.first['id'] as String : null,
+        selectedClassId: classList.isNotEmpty ? classList.first['id'] as String : null,
+        selectedExamTypeId: defaultExamTypeId,
+        durationMinutes: defaultDuration,
+      );
+
+      debugPrint('[ExamCreation] Data berhasil dimuat');
+    } catch (e, stackTrace) {
+      debugPrint('[ExamCreation] ERROR loadInitialData: $e');
+      debugPrint('[ExamCreation] StackTrace: $stackTrace');
+      _ref.read(notificationProvider.notifier).showError('Gagal memuat data: $e');
+    }
+  }
+
+  // ========= GROUP: Basic Info =========
+
+  // Update judul ujian di state
+  // Dipanggil oleh: basic_info_section.dart → TextFormField onChanged
+  void updateTitle(String value) => state = state.copyWith(title: value);
+
+  // Update deskripsi ujian di state
+  // Dipanggil oleh: basic_info_section.dart → TextFormField onChanged
+  void updateDescription(String value) => state = state.copyWith(description: value);
+}
+
+// Provider definition — autoDispose agar state bersih saat keluar halaman
+final examCreationProvider =
+    StateNotifierProvider.autoDispose<ExamCreationNotifier, ExamCreationState>(
+  (ref) => ExamCreationNotifier(ref),
+);
