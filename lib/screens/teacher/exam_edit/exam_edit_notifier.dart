@@ -12,6 +12,9 @@ import '../../../providers/notification_provider.dart';
 
 // ─── State ───────────────────────────────────────────────────
 
+// Sentinel untuk nullable clearable fields
+const _keep = Object();
+
 class ExamEditState {
   // Identitas
   final String examId;
@@ -140,9 +143,6 @@ class ExamEditState {
     );
   }
 }
-
-// Sentinel untuk nullable clearable fields
-const _keep = Object();
 
 // ─── Notifier ─────────────────────────────────────────────────
 
