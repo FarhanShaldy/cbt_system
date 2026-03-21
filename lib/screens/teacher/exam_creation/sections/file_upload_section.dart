@@ -1,0 +1,221 @@
+// ══════════════════════════════════════════════════════════════
+// FILE   : file_upload_section.dart
+// SECTION: Upload File
+// Fungsi : Upload file soal (.txt/.docx) dan file kunci jawaban,
+//          parsing ke daftar soal, download template
+// State  : ExamCreationState via examCreationProvider
+// Methods: pickQuestionsFile(), pickAnswersFile(), parseFiles()
+// ══════════════════════════════════════════════════════════════
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../exam_creation_notifier.dart';
+
+class FileUploadSection extends ConsumerWidget {
+  const FileUploadSection({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(examCreationProvider);
+    final notifier = ref.read(examCreationProvider.notifier);
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Upload File',
+                style: Theme.of(context).textTheme.headlineSmall),
+            const SizedBox(height: 16),
+
+            // File Soal
+            _FilePickerCard(
+              title: 'File Soal (Questions)',
+              icon: Icons.description,
+              fileName: state.questionsFileName,
+              onPick: notifier.pickQuestionsFile,
+            ),
+            const SizedBox(height: 12),
+
+            // File Kunci Jawaban
+            _FilePickerCard(
+              title: 'File Kunci Jawaban (Answers)',
+              icon: Icons.key,
+              fileName: state.answersFileName,
+              onPick: notifier.pickAnswersFile,
+            ),
+            const SizedBox(height: 16),
+
+            // Download Template
+            OutlinedButton.icon(
+              onPressed: () => _showTemplateDialog(context),
+              icon: const Icon(Icons.download),
+              label: const Text('Download Template'),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(double.infinity, 48),
+              ),
+            ),
+            const SizedBox(height: 8),
+
+            // Upload & Preview
+            FilledButton.icon(
+              onPressed: state.isParsing ? null : notifier.parseFiles,
+              icon: state.isParsing
+                  ? const SizedBox(
+                      width: 16, height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2,
+                          color: Colors.white))
+                  : const Icon(Icons.upload),
+              label: Text(state.isParsing ? 'Memproses...' : 'Upload & Preview'),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(double.infinity, 48),
+              ),
+            ),
+
+            // Error message
+            if (state.errorMessage != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                state.errorMessage!,
+                style: TextStyle(
+                    color: Theme.of(context).colorScheme.error, fontSize: 12),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showTemplateDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Download Template'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Gunakan template berikut untuk membuat soal:'),
+            const SizedBox(height: 16),
+            ListTile(
+              leading: const Icon(Icons.description),
+              title: const Text('questions.txt'),
+              subtitle: const Text('File soal'),
+              trailing: const Icon(Icons.download),
+              onTap: () {
+                Navigator.pop(context);
+                _showTemplateContent(context, 'questions');
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.key),
+              title: const Text('answers.txt'),
+              subtitle: const Text('File kunci jawaban'),
+              trailing: const Icon(Icons.download),
+              onTap: () {
+                Navigator.pop(context);
+                _showTemplateContent(context, 'answers');
+              },
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Tutup'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showTemplateContent(BuildContext context, String type) {
+    final content = type == 'questions'
+        ? '''---MULTIPLE CHOICE---
+1. Pertanyaan pertama?
+a. Opsi A
+b. Opsi B
+c. Opsi C
+d. Opsi D
+
+---ESSAY---
+2. Pertanyaan essay?
+'''
+        : '''---MULTIPLE CHOICE---
+1. a
+
+---ESSAY---
+2. keyword1, keyword2, keyword3
+''';
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Template $type'),
+        content: SingleChildScrollView(
+          child: SelectableText(
+            content,
+            style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Tutup'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// Sub-widget card untuk satu tombol file picker
+class _FilePickerCard extends StatelessWidget {
+  final String title;
+  final IconData icon;
+  final String? fileName;
+  final Future<void> Function() onPick;
+
+  const _FilePickerCard({
+    required this.title,
+    required this.icon,
+    required this.fileName,
+    required this.onPick,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onPick,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          border: Border.all(color: Theme.of(context).colorScheme.outline),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, color: Theme.of(context).colorScheme.primary),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                fileName ?? title,
+                style: TextStyle(
+                  color: fileName != null
+                      ? Theme.of(context).colorScheme.onSurface
+                      : Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const Icon(Icons.upload_file),
+          ],
+        ),
+      ),
+    );
+  }
+}
