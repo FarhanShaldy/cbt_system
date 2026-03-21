@@ -856,9 +856,10 @@ class ExamCreationNotifier extends StateNotifier<ExamCreationState> {
       }
 
       debugPrint('[ExamCreation] Semua soal berhasil disimpan.');
-    } catch (e) {
-      debugPrint('[ExamCreation] Error saving questions: $e');
-      throw Exception('Gagal menyimpan soal: ${e.toString()}');
+    } catch (e, stackTrace) {
+      debugPrint('[ExamCreation] ERROR _saveQuestions: $e');
+      debugPrint('[ExamCreation] StackTrace: $stackTrace');
+      rethrow; // lempar ke createExam() agar tertangkap di catch atasnya
     }
   }
 }
