@@ -5,7 +5,7 @@
 // ══════════════════════════════════════════════════════════════
 
 import 'dart:io';
-import 'dart:typed_data';
+import 'dart:typed_data'; // ignore: unnecessary_import
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -567,8 +567,6 @@ class ExamCreationNotifier extends StateNotifier<ExamCreationState> {
         return '$count.';
     }
   }
-
-  String? _detectSectionHeader(String line) => detectSectionHeader(line);
 
   // Helper: ekstrak teks dari file DOCX menggunakan package archive
   // Mendukung manual numbering (1. teks) DAN automatic numbering (Word list feature)
