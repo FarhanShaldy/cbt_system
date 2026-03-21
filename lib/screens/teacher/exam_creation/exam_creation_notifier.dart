@@ -239,6 +239,86 @@ class ExamCreationNotifier extends StateNotifier<ExamCreationState> {
   // Update deskripsi ujian di state
   // Dipanggil oleh: basic_info_section.dart → TextFormField onChanged
   void updateDescription(String value) => state = state.copyWith(description: value);
+
+  // ========= GROUP: Konfigurasi =========
+
+  // Memilih mata pelajaran dan mereset daftar soal
+  // Dipanggil oleh: config_section.dart → Dropdown Mata Pelajaran
+  void selectSubject(String id) {
+    state = state.copyWith(
+      selectedSubjectId: id,
+      mcQuestions: [],
+      essayQuestions: [],
+    );
+  }
+
+  // Dipanggil oleh: config_section.dart → Dropdown Kelas
+  void selectClass(String id) =>
+      state = state.copyWith(selectedClassId: id);
+
+  // Set tipe ujian dan auto-update durasi sesuai tipe yang dipilih
+  // Dipanggil oleh: config_section.dart → Dropdown Tipe Ujian
+  void selectExamType(String id) {
+    final selected = state.examTypes.firstWhere(
+      (t) => t['id'] == id,
+      orElse: () => {},
+    );
+    state = state.copyWith(
+      selectedExamTypeId: id,
+      durationMinutes: selected['duration_minutes'] as int? ?? state.durationMinutes,
+    );
+  }
+
+  // Dipanggil oleh: config_section.dart → Dropdown Status
+  void selectStatus(String status) =>
+      state = state.copyWith(selectedStatus: status);
+
+  // Dipanggil oleh: config_section.dart → Dropdown Jenis Ujian
+  void selectExamFormat(String format) =>
+      state = state.copyWith(examType: format);
+
+  // Dipanggil oleh: config_section.dart → TextFormField Durasi
+  void updateDuration(int minutes) =>
+      state = state.copyWith(durationMinutes: minutes);
+
+  // Update bobot PG (0-100), input di luar range diabaikan
+  // Dipanggil oleh: question_section.dart → input bobot PG
+  void updateMcWeight(int weight) {
+    if (weight < 0 || weight > 100) return;
+    state = state.copyWith(mcWeight: weight);
+  }
+
+  // ========= GROUP: Jadwal =========
+
+  // Menerima waktu WIB dari picker → konversi ke UTC → simpan ke state
+  // Dipanggil oleh: schedule_section.dart → picker Waktu Mulai
+  void updateStartTime(DateTime wibTime) {
+    state = state.copyWith(
+      startTime: wibTime.subtract(const Duration(hours: 7)),
+    );
+  }
+
+  // Menerima waktu WIB dari picker → konversi ke UTC → simpan ke state
+  // Dipanggil oleh: schedule_section.dart → picker Waktu Selesai
+  void updateEndTime(DateTime wibTime) {
+    state = state.copyWith(
+      endTime: wibTime.subtract(const Duration(hours: 7)),
+    );
+  }
+
+  // Konversi UTC → WIB untuk tampilan ke user
+  // Dipanggil oleh: schedule_section.dart untuk display
+  DateTime toWib(DateTime utc) => utc.add(const Duration(hours: 7));
+
+  // ========= GROUP: Pengaturan =========
+
+  // Dipanggil oleh: settings_section.dart → SwitchListTile Acak Soal
+  void toggleRandomizeQuestions() =>
+      state = state.copyWith(randomizeQuestions: !state.randomizeQuestions);
+
+  // Dipanggil oleh: settings_section.dart → SwitchListTile Tampilkan Hasil
+  void toggleShowResultsImmediately() =>
+      state = state.copyWith(showResultsImmediately: !state.showResultsImmediately);
 }
 
 // Provider definition — autoDispose agar state bersih saat keluar halaman
