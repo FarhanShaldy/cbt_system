@@ -319,6 +319,52 @@ class ExamCreationNotifier extends StateNotifier<ExamCreationState> {
   // Dipanggil oleh: settings_section.dart → SwitchListTile Tampilkan Hasil
   void toggleShowResultsImmediately() =>
       state = state.copyWith(showResultsImmediately: !state.showResultsImmediately);
+
+  // ========= GROUP: Soal Pilihan Ganda =========
+
+  // Tambah soal MC baru ke daftar
+  // Dipanggil oleh: mc_question_dialog.dart → tombol Tambah
+  void addMcQuestion(Map<String, dynamic> question) {
+    state = state.copyWith(mcQuestions: [...state.mcQuestions, question]);
+  }
+
+  // Update soal MC pada index tertentu
+  // Dipanggil oleh: mc_question_dialog.dart → tombol Simpan (mode edit)
+  void updateMcQuestion(int index, Map<String, dynamic> question) {
+    final updated = [...state.mcQuestions];
+    updated[index] = question;
+    state = state.copyWith(mcQuestions: updated);
+  }
+
+  // Hapus soal MC pada index tertentu
+  // Dipanggil oleh: question_section.dart → tombol hapus per soal card
+  void deleteMcQuestion(int index) {
+    final updated = [...state.mcQuestions]..removeAt(index);
+    state = state.copyWith(mcQuestions: updated);
+  }
+
+  // ========= GROUP: Soal Essay =========
+
+  // Tambah soal essay baru ke daftar
+  // Dipanggil oleh: essay_question_dialog.dart → tombol Tambah
+  void addEssayQuestion(Map<String, dynamic> question) {
+    state = state.copyWith(essayQuestions: [...state.essayQuestions, question]);
+  }
+
+  // Update soal essay pada index tertentu
+  // Dipanggil oleh: essay_question_dialog.dart → tombol Simpan (mode edit)
+  void updateEssayQuestion(int index, Map<String, dynamic> question) {
+    final updated = [...state.essayQuestions];
+    updated[index] = question;
+    state = state.copyWith(essayQuestions: updated);
+  }
+
+  // Hapus soal essay pada index tertentu
+  // Dipanggil oleh: question_section.dart → tombol hapus per soal card
+  void deleteEssayQuestion(int index) {
+    final updated = [...state.essayQuestions]..removeAt(index);
+    state = state.copyWith(essayQuestions: updated);
+  }
 }
 
 // Provider definition — autoDispose agar state bersih saat keluar halaman
