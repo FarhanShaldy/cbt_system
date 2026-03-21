@@ -147,6 +147,56 @@ Map<String, List<Map<String, dynamic>>> parseQuestionsRaw(String content) {
   return result;
 }
 
+/// Exposed for testing. Parses answers content into mc/essay maps.
+Map<String, Map<int, String>> parseAnswersRaw(String content) {
+  final result = <String, Map<int, String>>{
+    'mc': {},
+    'essay': {},
+  };
+
+  try {
+    final lines = content.split('\n');
+    // Default 'mc': jika tidak ada header, semua jawaban dianggap MC
+    String currentSection = 'mc';
+    bool hasSeenHeader = false;
+
+    for (var line in lines) {
+      line = line.trim();
+
+      final detectedSection = detectSectionHeader(line);
+      if (detectedSection != null && detectedSection != 'auto') {
+        currentSection = detectedSection;
+        hasSeenHeader = true;
+        continue;
+      }
+
+      if (line.isEmpty) continue;
+
+      final answerMatch = RegExp(r'^(\d+)[\.\)]\s*(.+)').firstMatch(line);
+      if (answerMatch != null) {
+        final questionNum = int.parse(answerMatch.group(1)!);
+        final answer = answerMatch.group(2)!.trim();
+
+        if (currentSection == 'mc') {
+          result['mc']![questionNum] = answer.toLowerCase();
+        } else if (currentSection == 'essay') {
+          result['essay']![questionNum] = answer;
+        }
+      }
+    }
+
+    if (!hasSeenHeader && result['mc']!.isNotEmpty) {
+      debugPrint('[ExamCreation] Kunci jawaban tanpa header — semua jawaban '
+          'diperlakukan sebagai MC (fallback). Pastikan header seksi '
+          'ditambahkan jika soal menggunakan format SOAL (auto-detect).');
+    }
+  } catch (e) {
+    debugPrint('[ExamCreation] Error in _parseAnswersRaw: $e');
+  }
+
+  return result;
+}
+
 class ExamCreationState {
   // ── Basic Info ──────────────────────────────────────────────
   final String title;
@@ -788,48 +838,8 @@ class ExamCreationNotifier extends StateNotifier<ExamCreationState> {
       parseQuestionsRaw(content);
 
   // Helper: parse raw answers content → map per tipe
-  Map<String, Map<int, String>> _parseAnswersRaw(String content) {
-    final result = <String, Map<int, String>>{
-      'mc': {},
-      'essay': {},
-    };
-
-    try {
-      final lines = content.split('\n');
-      String currentSection = '';
-
-      for (var line in lines) {
-        line = line.trim();
-
-        if (line.toUpperCase().contains('---MULTIPLE CHOICE---') ||
-            line.toUpperCase().contains('---MC---')) {
-          currentSection = 'mc';
-          continue;
-        } else if (line.toUpperCase().contains('---ESSAY---')) {
-          currentSection = 'essay';
-          continue;
-        }
-
-        if (line.isEmpty) continue;
-
-        final answerMatch = RegExp(r'^(\d+)[\.\)]\s*(.+)').firstMatch(line);
-        if (answerMatch != null) {
-          final questionNum = int.parse(answerMatch.group(1)!);
-          final answer = answerMatch.group(2)!.trim();
-
-          if (currentSection == 'mc') {
-            result['mc']![questionNum] = answer.toLowerCase();
-          } else if (currentSection == 'essay') {
-            result['essay']![questionNum] = answer;
-          }
-        }
-      }
-    } catch (e) {
-      debugPrint('[ExamCreation] Error in _parseAnswersRaw: $e');
-    }
-
-    return result;
-  }
+  Map<String, Map<int, String>> _parseAnswersRaw(String content) =>
+      parseAnswersRaw(content);
 
   // ========= GROUP: Submit =========
 

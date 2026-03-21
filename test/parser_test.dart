@@ -162,4 +162,46 @@ SOAL
       expect(result['essay']![0]['question_text'], 'Soal essay terakhir tanpa trailing newline?');
     });
   });
+
+  group('parseAnswersRaw (via helper)', () {
+    test('format baru "A. Pilihan Ganda" + "B. Uraian"', () {
+      const input = '''
+A. Pilihan Ganda
+1. a
+2. c
+
+B. Uraian
+1. keyword1, keyword2
+2. keyword3, keyword4
+''';
+      final result = parseAnswersRaw(input);
+      expect(result['mc']![1], 'a');
+      expect(result['mc']![2], 'c');
+      expect(result['essay']![1], 'keyword1, keyword2');
+    });
+
+    test('format lama ---MULTIPLE CHOICE--- tetap bekerja', () {
+      const input = '''
+---MULTIPLE CHOICE---
+1. b
+
+---ESSAY---
+1. keyword
+''';
+      final result = parseAnswersRaw(input);
+      expect(result['mc']![1], 'b');
+      expect(result['essay']![1], 'keyword');
+    });
+
+    test('tanpa header → semua jawaban masuk mc (fallback)', () {
+      const input = '''
+1. a
+2. b
+''';
+      final result = parseAnswersRaw(input);
+      expect(result['mc']![1], 'a');
+      expect(result['mc']![2], 'b');
+      expect(result['essay']!.isEmpty, true);
+    });
+  });
 }
