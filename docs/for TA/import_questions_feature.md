@@ -1,4 +1,4 @@
-# Fitur Import soal dari File (CBT System)
+# Fitur Import Soal dari File (CBT System)
 
 ## Ringkasan
 
@@ -9,7 +9,8 @@ Fitur ini memungkinkan guru untuk mengimport soal ujian dari file eksternal (.tx
 | Fitur | Status | Keterangan |
 |-------|--------|------------|
 | Import .txt | ✅ Berfungsi | Format teks biasa |
-| Import .docx | ✅ Berfungsi | Dokumen Word |
+| Import .docx (penomoran manual) | ✅ Berfungsi | Ketik nomor sendiri: `1.`, `2.` |
+| Import .docx (penomoran otomatis) | ✅ Berfungsi | Numbered List Word didukung |
 | Import .pdf | ❌ Tidak tersedia | Perlu pengembangan tambahan |
 
 ## Mengapa Hanya .txt dan .docx?
@@ -50,54 +51,87 @@ Fitur ini memungkinkan guru untuk mengimport soal ujian dari file eksternal (.tx
 2. **Teks yang Bisa Diekstrak**
    - Teks tersimpan sebagai karakter biasa
    - Struktur paragraf bisa diketahui dari XML
-   - Hasil ekstraksi bisa mencapai 90-95%
+   - Penomoran otomatis (Numbered List) didukung melalui `word/numbering.xml`
 
 ## Cara Menggunakan
 
-### Format File .txt
+### Header Seksi yang Didukung
 
+Parser mengenali berbagai format header secara otomatis (case-insensitive):
+
+| Header | Tipe Seksi |
+|--------|-----------|
+| `A. Pilihan Ganda`, `Pilihan Ganda`, `SOAL PILIHAN GANDA`, `Multiple Choice`, `---MULTIPLE CHOICE---`, `---MC---` | Pilihan Ganda |
+| `B. Uraian`, `Soal Uraian`, `Uraian`, `Essay`, `---ESSAY---` | Essay |
+| `SOAL`, `SOAL:`, `SOAL 1`, `SOAL BAGIAN 2` | Auto-detect per soal |
+
+Ketika header adalah `SOAL` (tanpa tipe eksplisit) atau tidak ada header sama sekali, parser mendeteksi tipe soal otomatis:
+- Soal yang diikuti pilihan `a.` `b.` `c.` `d.` → Pilihan Ganda
+- Soal tanpa pilihan → Essay
+
+### Format File Soal (.txt atau .docx)
+
+**Format 1 — Dua seksi (disarankan):**
 ```
----MULTIPLE CHOICE---
+A. Pilihan Ganda
+
 1. Pertanyaan pertama?
-a. Opsi A
-b. Opsi B
-c. Opsi C
-d. Opsi D
+   a. Opsi A
+   b. Opsi B
+   c. Opsi C
+   d. Opsi D
 
-2. Pertanyaan kedua?
-a. Opsi A
-b. Opsi B
-c. Opsi C
-d. Opsi D
+B. Uraian
 
----ESSAY---
 1. Pertanyaan essay pertama?
 2. Pertanyaan essay kedua?
 ```
 
-### Format File .docx
+**Format 2 — Satu seksi campuran (auto-detect):**
+```
+SOAL
 
-Sama dengan .txt, tapi disimpan dalam format Microsoft Word (.docx).
+1. Pertanyaan pilihan ganda?
+   a. Opsi A
+   b. Opsi B
+   c. Opsi C
+   d. Opsi D
 
-**Catatan Penting untuk .docx:**
-- Jangan gunakan penomoran otomatis (numbered list) di Word
-- Ketik nomor soal secara manual (1., 2., 3., dll)
-- Jangan ada baris kosong berlebihan antar baris
+2. Pertanyaan essay? (tanpa pilihan = otomatis essay)
+```
+
+Format lama `---MULTIPLE CHOICE---` dan `---ESSAY---` masih didukung.
+
+### Penomoran di File .docx
+
+Ada dua cara penomoran yang didukung:
+
+| Cara | Contoh | Keterangan |
+|------|--------|------------|
+| **Manual** | Ketik `1.`, `2.`, `a.`, `b.` langsung | Selalu didukung |
+| **Otomatis** | Gunakan Numbered List Word | Didukung sejak v1.1 |
+
+Untuk penomoran otomatis, sistem membaca `word/numbering.xml` untuk menentukan format yang benar:
+- Soal: format `decimal` → `1.`, `2.`, `3.`
+- Pilihan: format `lowerLetter`/`upperLetter` → `a.`, `b.` atau `A.`, `B.`
 
 ### Format Kunci Jawaban
 
-**Untuk Multiple Choice:**
+Penomoran di kunci jawaban bersifat **lokal per seksi** (dimulai dari 1 di tiap seksi).
+
 ```
----MULTIPLE CHOICE---
+A. Pilihan Ganda
 1. a
 2. c
 3. b
-4. d
-5. a
 
----ESSAY---
+B. Uraian
 1. keyword1, keyword2, keyword3
 2. keyword4, keyword5
+```
+
+Format lama `---MULTIPLE CHOICE---` dan `---ESSAY---` masih didukung.
+
 ```
 
 ## Implementasi Teknis
@@ -109,42 +143,62 @@ dependencies:
   archive: ^3.4.10  # Untuk membaca format ZIP (DOCX)
 ```
 
-### File yang Dimodifikasi
+### File Utama
 
-1. `pubspec.yaml` - Menambahkan package `archive`
-2. `lib/screens/teacher/exam_creation_screen.dart` - Logic import dan parsing
-3. `lib/screens/teacher/exam_import_screen.dart` - Logic import dan parsing
+| File | Fungsi |
+|------|--------|
+| `lib/screens/teacher/exam_creation/exam_creation_notifier.dart` | Logic parsing dan state management |
+| `lib/screens/teacher/exam_creation/sections/file_upload_section.dart` | UI upload file |
 
-### Method Utama
+### Method di `ExamCreationNotifier`
 
-1. `_parseDocxToText(Uint8List bytes)` - Mengekstrak teks dari file .docx
-2. `_extractTextFromDocxXml(String xmlContent)` - Parse XML dan tambahkan line breaks
-3. `_parseFiles()` - Mendeteksi ekstensi dan memilih metode parsing
-4. `_parseQuestions(String content)` - Parse konten soal menjadi struktur data
+| Method | Deskripsi |
+|--------|-----------|
+| `parseFiles()` | Entry point — baca file, parse, simpan ke state |
+| `_readFileContent()` | Deteksi ekstensi, pilih metode baca |
+| `_extractTextFromDocx()` | Ekstrak teks dari DOCX, tangani auto-numbering |
+| `_parseNumberingFormats()` | Baca `word/numbering.xml` → map format per level |
+| `_formatListPrefix()` | Konversi angka ke prefix sesuai format (angka/huruf) |
+| `_parseQuestionsContent()` | Merge soal + kunci jawaban |
+| `_parseQuestionsRaw()` | Parse soal per seksi (MC/Essay) |
+| `_parseAnswersRaw()` | Parse kunci jawaban per seksi |
+
+### Alur Parsing DOCX dengan Penomoran Otomatis
+
+```
+word/document.xml          word/numbering.xml
+       │                          │
+       ▼                          ▼
+Iterasi per <w:p>     _parseNumberingFormats()
+       │                  map: "numId:ilvl" → format
+       │                          │
+       ▼                          ▼
+Deteksi <w:numPr>  ──→  Lookup format (decimal/lowerLetter/...)
+       │
+       ▼
+Reset counter sub-level saat level induk naik
+       │
+       ▼
+Prepend "1." / "a." / "A." sesuai format
+       │
+       ▼
+_parseQuestionsRaw() → deteksi soal & pilihan dengan regex
+```
 
 ## Error Handling
 
-### Pesan Error yang Mungkin Muncul
-
-| | Solusi |
-|---- Error | Penyebab---|----------|--------|
+| Error | Penyebab | Solusi |
+|-------|----------|--------|
 | "Ekstensi tidak didukung" | File bukan .txt atau .docx | Gunakan format yang didukung |
-| "Parsed 0 MC questions" | Format tidak sesuai template | Periksa format file |
-| "Gagal memilih file" | File corrupted atau permission | Coba file lain |
+| Parsed 0 soal MC | Format tidak sesuai template atau pilihan A-D tidak ditemukan | Periksa format file |
+| "Gagal memproses file" | File corrupted atau permission | Coba file lain |
 
 ## Rencana Pengembangan
 
-### Masa Depan (Jika Diperlukan)
-
-1. **Import PDF** - Memerlukan:
-   - Riset package PDF yang tepat
-   - Implementasi OCR fallback jika teks tidak bisa diekstrak
-   - Testing ekstensif untuk akurasi
-
-2. **Export soal** - Export soal ke .docx atau .pdf
-
-3. **Template Builder** - UI untuk membuat soal tanpa perlu file eksternal
+1. **Import PDF** — Memerlukan riset package PDF yang tepat dan testing ekstensif
+2. **Export soal** — Export soal ke .docx atau .pdf
+3. **Template Builder** — UI untuk membuat soal tanpa perlu file eksternal
 
 ---
 
-*Terakhir diupdate: 21 Februari 2026*
+*Terakhir diupdate: 22 Maret 2026*

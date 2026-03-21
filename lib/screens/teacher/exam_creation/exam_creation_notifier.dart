@@ -5,7 +5,7 @@
 // ══════════════════════════════════════════════════════════════
 
 import 'dart:io';
-import 'dart:typed_data';
+import 'dart:typed_data'; // ignore: unnecessary_import
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,6 +14,188 @@ import 'package:file_picker/file_picker.dart';
 import 'package:archive/archive.dart';
 import '../../../services/exam_service.dart';
 import '../../../providers/notification_provider.dart';
+
+/// Deteksi apakah [line] adalah header seksi soal.
+/// Return: 'mc', 'essay', 'auto', atau null (bukan header).
+/// Prioritas: MC > Essay > auto.
+String? detectSectionHeader(String line) {
+  final trimmed = line.trim();
+  if (trimmed.isEmpty) return null;
+  // Baris diawali angka → bukan header
+  if (RegExp(r'^\d').hasMatch(trimmed)) return null;
+
+  final lower = trimmed.toLowerCase();
+
+  // MC (prioritas tertinggi)
+  if (lower.contains('pilihan ganda') ||
+      lower.contains('multiple choice') ||
+      lower.contains('---mc---') ||
+      lower.contains('---multiple choice---')) {
+    return 'mc';
+  }
+
+  // Essay
+  if (lower.contains('uraian') ||
+      lower.contains('essay') ||
+      lower.contains('---essay---')) {
+    return 'essay';
+  }
+
+  // Auto-detect: baris pendek yang didominasi kata "soal"
+  if (RegExp(r'^[a-z\d\s\.\:\-]{0,5}soal[a-z\d\s\.\:\-]{0,20}$')
+      .hasMatch(lower)) {
+    return 'auto';
+  }
+
+  return null;
+}
+
+/// Exposed for testing. Parses questions content into mc/essay lists.
+Map<String, List<Map<String, dynamic>>> parseQuestionsRaw(String content) {
+  final result = <String, List<Map<String, dynamic>>>{
+    'mc': [],
+    'essay': [],
+  };
+
+  try {
+    final lines = content.split('\n');
+    // Default 'auto': file tanpa header langsung di-auto-detect
+    String currentSection = 'auto';
+    int currentQuestionNum = 0;
+    Map<String, dynamic>? currentQuestion;
+    List<String> currentOptions = [];
+
+    void flushCurrentQuestion() {
+      if (currentQuestion == null) return;
+      if (currentSection == 'mc') {
+        if (currentOptions.isNotEmpty) {
+          currentQuestion!['options'] = List<String>.from(currentOptions);
+          result['mc']!.add(currentQuestion!);
+        } else {
+          debugPrint('[ExamCreation] Soal MC nomor '
+              '${currentQuestion!['question_number']} tidak memiliki pilihan — dilewati.');
+        }
+      } else if (currentSection == 'essay') {
+        result['essay']!.add(currentQuestion!);
+      } else if (currentSection == 'auto') {
+        if (currentOptions.isNotEmpty) {
+          currentQuestion!['question_type'] = 'MultipleChoice';
+          currentQuestion!['options'] = List<String>.from(currentOptions);
+          result['mc']!.add(currentQuestion!);
+        } else {
+          currentQuestion!['question_type'] = 'Essay';
+          result['essay']!.add(currentQuestion!);
+        }
+      }
+      currentQuestion = null;
+      currentOptions = [];
+    }
+
+    for (var line in lines) {
+      line = line.trim();
+
+      final detectedSection = detectSectionHeader(line);
+      if (detectedSection != null) {
+        flushCurrentQuestion();
+        currentSection = detectedSection;
+        continue;
+      }
+
+      if (line.isEmpty) continue;
+
+      if (currentSection == 'mc' || currentSection == 'auto') {
+        final questionMatch =
+            RegExp(r'^(\d+)[\.\)]\s*(.+)').firstMatch(line);
+        if (questionMatch != null) {
+          flushCurrentQuestion();
+          currentQuestionNum = int.parse(questionMatch.group(1)!);
+          currentQuestion = {
+            'question_number': currentQuestionNum,
+            'question_type': 'MultipleChoice',
+            'question_text': questionMatch.group(2)!.trim(),
+            'points': 1,
+          };
+        } else if (currentQuestion != null) {
+          final optionMatch =
+              RegExp(r'^([a-dA-D])[\.\)]\s*(.+)').firstMatch(line);
+          if (optionMatch != null) {
+            currentOptions.add(optionMatch.group(2)!.trim());
+          }
+        }
+      } else if (currentSection == 'essay') {
+        final questionMatch =
+            RegExp(r'^(\d+)[\.\)]\s*(.+)').firstMatch(line);
+        if (questionMatch != null) {
+          flushCurrentQuestion();
+          currentQuestionNum = int.parse(questionMatch.group(1)!);
+          currentQuestion = {
+            'question_number': currentQuestionNum,
+            'question_type': 'Essay',
+            'question_text': questionMatch.group(2)!.trim(),
+            'points': 1,
+          };
+        }
+      }
+    }
+
+    // EOF flush: simpan soal terakhir
+    flushCurrentQuestion();
+  } catch (e) {
+    debugPrint('[ExamCreation] Error in _parseQuestionsRaw: $e');
+  }
+
+  return result;
+}
+
+/// Exposed for testing. Parses answers content into mc/essay maps.
+Map<String, Map<int, String>> parseAnswersRaw(String content) {
+  final result = <String, Map<int, String>>{
+    'mc': {},
+    'essay': {},
+  };
+
+  try {
+    final lines = content.split('\n');
+    // Default 'mc': jika tidak ada header, semua jawaban dianggap MC
+    String currentSection = 'mc';
+    bool hasSeenHeader = false;
+
+    for (var line in lines) {
+      line = line.trim();
+
+      final detectedSection = detectSectionHeader(line);
+      if (detectedSection != null && detectedSection != 'auto') {
+        currentSection = detectedSection;
+        hasSeenHeader = true;
+        continue;
+      }
+
+      if (line.isEmpty) continue;
+
+      final answerMatch = RegExp(r'^(\d+)[\.\)]\s*(.+)').firstMatch(line);
+      if (answerMatch != null) {
+        final questionNum = int.parse(answerMatch.group(1)!);
+        final answer = answerMatch.group(2)!.trim();
+
+        if (currentSection == 'mc') {
+          result['mc']![questionNum] = answer.toLowerCase();
+        } else if (currentSection == 'essay') {
+          result['essay']![questionNum] = answer;
+        }
+      }
+    }
+
+    if (!hasSeenHeader && result['mc']!.isNotEmpty) {
+      debugPrint('[ExamCreation] Kunci jawaban tanpa header — semua jawaban '
+          'diperlakukan sebagai MC (fallback). Pastikan header seksi '
+          'ditambahkan jika soal menggunakan format SOAL (auto-detect).');
+    }
+  } catch (e) {
+    debugPrint('[ExamCreation] Error in _parseAnswersRaw: $e');
+  }
+
+  return result;
+}
 
 class ExamCreationState {
   // ── Basic Info ──────────────────────────────────────────────
@@ -469,24 +651,129 @@ class ExamCreationNotifier extends StateNotifier<ExamCreationState> {
     return await file!.readAsString();
   }
 
+  // Helper: baca word/numbering.xml → map "numId:ilvl" → format (decimal/upperLetter/lowerLetter/...)
+  Map<String, String> _parseNumberingFormats(Archive archive) {
+    final result = <String, String>{};
+    final numberingFile = archive.findFile('word/numbering.xml');
+    if (numberingFile == null) return result;
+
+    final xml = String.fromCharCodes(numberingFile.content as List<int>);
+
+    // Kumpulkan abstractNumId → (ilvl → numFmt)
+    final abstractFormats = <String, Map<int, String>>{};
+    final absRegex = RegExp(
+        r'<w:abstractNum\s+w:abstractNumId="(\d+)".*?</w:abstractNum>',
+        dotAll: true);
+    for (var absMatch in absRegex.allMatches(xml)) {
+      final absId = absMatch.group(1)!;
+      final absContent = absMatch.group(0)!;
+      final lvlMap = <int, String>{};
+      final lvlRegex =
+          RegExp(r'<w:lvl\s+w:ilvl="(\d+)".*?</w:lvl>', dotAll: true);
+      for (var lvlMatch in lvlRegex.allMatches(absContent)) {
+        final ilvl = int.tryParse(lvlMatch.group(1)!) ?? 0;
+        final lvlContent = lvlMatch.group(0)!;
+        final fmtMatch =
+            RegExp(r'<w:numFmt\s+w:val="([^"]+)"').firstMatch(lvlContent);
+        if (fmtMatch != null) lvlMap[ilvl] = fmtMatch.group(1)!;
+      }
+      abstractFormats[absId] = lvlMap;
+    }
+
+    // Map numId → abstractNumId, lalu isi result
+    final numRegex = RegExp(
+        r'<w:num\s+w:numId="(\d+)".*?</w:num>',
+        dotAll: true);
+    for (var numMatch in numRegex.allMatches(xml)) {
+      final numId = numMatch.group(1)!;
+      final numContent = numMatch.group(0)!;
+      final absIdMatch =
+          RegExp(r'<w:abstractNumId\s+w:val="(\d+)"').firstMatch(numContent);
+      if (absIdMatch == null) continue;
+      final absId = absIdMatch.group(1)!;
+      final fmtMap = abstractFormats[absId] ?? {};
+      for (var entry in fmtMap.entries) {
+        result['$numId:${entry.key}'] = entry.value;
+      }
+    }
+    return result;
+  }
+
+  // Helper: ubah angka ke format sesuai numFmt Word
+  String _formatListPrefix(int count, String numFmt) {
+    switch (numFmt) {
+      case 'upperLetter':
+        return count >= 1 && count <= 26
+            ? '${String.fromCharCode(64 + count)}.'
+            : '$count.';
+      case 'lowerLetter':
+        return count >= 1 && count <= 26
+            ? '${String.fromCharCode(96 + count)}.'
+            : '$count.';
+      default: // decimal dan lainnya
+        return '$count.';
+    }
+  }
+
   // Helper: ekstrak teks dari file DOCX menggunakan package archive
+  // Mendukung manual numbering (1. teks) DAN automatic numbering (Word list feature)
+  // Membaca word/numbering.xml untuk mendapatkan format yang benar (angka vs huruf)
   String _extractTextFromDocx(Uint8List bytes) {
     final archive = ZipDecoder().decodeBytes(bytes);
     final wordXml = archive.findFile('word/document.xml');
     if (wordXml == null) return '';
     final content = String.fromCharCodes(wordXml.content as List<int>);
-    // Use paragraph-aware extraction for better line separation
+
+    // Baca format list dari numbering.xml
+    final numFormats = _parseNumberingFormats(archive);
+
     final StringBuffer textBuffer = StringBuffer();
-    final paragraphRegex = RegExp(r'<w:p[^>]*>(.*?)</w:p>', dotAll: true);
+    final paragraphRegex = RegExp(r'<w:p[ >](.*?)</w:p>', dotAll: true);
     final paragraphs = paragraphRegex.allMatches(content);
+
+    // Counter per "numId:ilvl"; reset sub-level saat level induk naik
+    final Map<String, int> numCounters = {};
+
     for (var paraMatch in paragraphs) {
       final paraContent = paraMatch.group(1) ?? '';
+
+      // Ekstrak teks dari semua <w:t> di paragraf ini
       final textRegex = RegExp(r'<w:t[^>]*>(.*?)</w:t>');
-      final textMatches = textRegex.allMatches(paraContent);
-      for (var textMatch in textMatches) {
-        textBuffer.write(textMatch.group(1) ?? '');
+      final paraText = textRegex
+          .allMatches(paraContent)
+          .map((m) => m.group(1) ?? '')
+          .join();
+
+      // Deteksi auto-numbering: paragraf punya <w:numPr>
+      final hasNumPr = paraContent.contains('<w:numPr>') ||
+          paraContent.contains('<w:numPr ');
+
+      if (hasNumPr && paraText.trim().isNotEmpty) {
+        final numIdMatch =
+            RegExp(r'<w:numId w:val="(\d+)"').firstMatch(paraContent);
+        final ilvlMatch =
+            RegExp(r'<w:ilvl w:val="(\d+)"').firstMatch(paraContent);
+
+        final numId = numIdMatch?.group(1) ?? '0';
+        final ilvlInt = int.tryParse(ilvlMatch?.group(1) ?? '0') ?? 0;
+        final counterKey = '$numId:$ilvlInt';
+
+        // Increment counter level ini
+        numCounters[counterKey] = (numCounters[counterKey] ?? 0) + 1;
+
+        // Reset semua sub-level yang lebih dalam untuk numId yang sama
+        for (int deeper = ilvlInt + 1; deeper < 9; deeper++) {
+          numCounters.remove('$numId:$deeper');
+        }
+
+        final count = numCounters[counterKey]!;
+        final numFmt = numFormats['$numId:$ilvlInt'] ?? 'decimal';
+        final prefix = _formatListPrefix(count, numFmt);
+
+        textBuffer.writeln('$prefix $paraText');
+      } else {
+        textBuffer.writeln(paraText);
       }
-      textBuffer.writeln();
     }
     return textBuffer.toString();
   }
@@ -547,153 +834,12 @@ class ExamCreationNotifier extends StateNotifier<ExamCreationState> {
   }
 
   // Helper: parse raw questions content → list per tipe
-  Map<String, List<Map<String, dynamic>>> _parseQuestionsRaw(String content) {
-    final result = <String, List<Map<String, dynamic>>>{
-      'mc': [],
-      'essay': [],
-    };
-
-    try {
-      final lines = content.split('\n');
-      String currentSection = '';
-      int currentQuestionNum = 0;
-      Map<String, dynamic>? currentQuestion;
-      List<String> currentOptions = [];
-
-      for (var line in lines) {
-        line = line.trim();
-
-        // Detect section headers
-        if (line.toUpperCase().contains('---MULTIPLE CHOICE---') ||
-            line.toUpperCase().contains('---MC---')) {
-          if (currentSection == 'mc' &&
-              currentQuestion != null &&
-              currentOptions.isNotEmpty) {
-            currentQuestion['options'] = currentOptions;
-            result['mc']!.add(currentQuestion);
-            currentQuestion = null;
-            currentOptions = [];
-          }
-          currentSection = 'mc';
-          continue;
-        } else if (line.toUpperCase().contains('---ESSAY---')) {
-          if (currentSection == 'mc' &&
-              currentQuestion != null &&
-              currentOptions.isNotEmpty) {
-            currentQuestion['options'] = currentOptions;
-            result['mc']!.add(currentQuestion);
-            currentQuestion = null;
-            currentOptions = [];
-          }
-          currentSection = 'essay';
-          currentQuestion = null;
-          continue;
-        }
-
-        if (line.isEmpty) continue;
-
-        if (currentSection == 'mc') {
-          final questionMatch =
-              RegExp(r'^(\d+)[\.\)]\s*(.+)').firstMatch(line);
-          if (questionMatch != null) {
-            if (currentQuestion != null && currentOptions.isNotEmpty) {
-              currentQuestion['options'] = currentOptions;
-              result['mc']!.add(currentQuestion);
-            }
-
-            currentQuestionNum = int.parse(questionMatch.group(1)!);
-            currentQuestion = {
-              'question_number': currentQuestionNum,
-              'question_type': 'MultipleChoice',
-              'question_text': questionMatch.group(2)!.trim(),
-              'points': 1,
-            };
-            currentOptions = [];
-          } else if (currentQuestion != null) {
-            final optionMatch =
-                RegExp(r'^([a-dA-D])[\.\)]\s*(.+)').firstMatch(line);
-            if (optionMatch != null) {
-              currentOptions.add(optionMatch.group(2)!.trim());
-            }
-          }
-        } else if (currentSection == 'essay') {
-          final questionMatch =
-              RegExp(r'^(\d+)[\.\)]\s*(.+)').firstMatch(line);
-          if (questionMatch != null) {
-            if (currentQuestion != null) {
-              result['essay']!.add(currentQuestion);
-            }
-
-            currentQuestionNum = int.parse(questionMatch.group(1)!);
-            currentQuestion = {
-              'question_number': currentQuestionNum,
-              'question_type': 'Essay',
-              'question_text': questionMatch.group(2)!.trim(),
-              'points': 1,
-            };
-          }
-        }
-      }
-
-      // Save last question
-      if (currentQuestion != null) {
-        if (currentSection == 'mc' && currentOptions.isNotEmpty) {
-          currentQuestion['options'] = currentOptions;
-          result['mc']!.add(currentQuestion);
-        } else if (currentSection == 'essay') {
-          result['essay']!.add(currentQuestion);
-        }
-      }
-    } catch (e) {
-      debugPrint('[ExamCreation] Error in _parseQuestionsRaw: $e');
-    }
-
-    return result;
-  }
+  Map<String, List<Map<String, dynamic>>> _parseQuestionsRaw(String content) =>
+      parseQuestionsRaw(content);
 
   // Helper: parse raw answers content → map per tipe
-  Map<String, Map<int, String>> _parseAnswersRaw(String content) {
-    final result = <String, Map<int, String>>{
-      'mc': {},
-      'essay': {},
-    };
-
-    try {
-      final lines = content.split('\n');
-      String currentSection = '';
-
-      for (var line in lines) {
-        line = line.trim();
-
-        if (line.toUpperCase().contains('---MULTIPLE CHOICE---') ||
-            line.toUpperCase().contains('---MC---')) {
-          currentSection = 'mc';
-          continue;
-        } else if (line.toUpperCase().contains('---ESSAY---')) {
-          currentSection = 'essay';
-          continue;
-        }
-
-        if (line.isEmpty) continue;
-
-        final answerMatch = RegExp(r'^(\d+)[\.\)]\s*(.+)').firstMatch(line);
-        if (answerMatch != null) {
-          final questionNum = int.parse(answerMatch.group(1)!);
-          final answer = answerMatch.group(2)!.trim();
-
-          if (currentSection == 'mc') {
-            result['mc']![questionNum] = answer.toLowerCase();
-          } else if (currentSection == 'essay') {
-            result['essay']![questionNum] = answer;
-          }
-        }
-      }
-    } catch (e) {
-      debugPrint('[ExamCreation] Error in _parseAnswersRaw: $e');
-    }
-
-    return result;
-  }
+  Map<String, Map<int, String>> _parseAnswersRaw(String content) =>
+      parseAnswersRaw(content);
 
   // ========= GROUP: Submit =========
 
