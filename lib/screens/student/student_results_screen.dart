@@ -299,7 +299,7 @@ class _StudentResultsScreenState extends ConsumerState<StudentResultsScreen> {
                 Container(
                   padding: const EdgeInsets.only(right: 12),
                   child: FilterChip(
-                    label: Text('Jenis Ujian: ${_selectedExamTypeName}'),
+                    label: Text('Jenis Ujian: $_selectedExamTypeName'),
                     selected: true,
                     onSelected: (_) => _showExamTypeFilterDialog(),
                     backgroundColor: AppTheme.grey100,

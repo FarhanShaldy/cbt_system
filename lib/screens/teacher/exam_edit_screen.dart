@@ -480,7 +480,7 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
           showWeight: true,
           weightValue: 100 - _mcWeight,
           isReadOnly: true,
-          sectionKey: ValueKey('essay_weight_${_mcWeight}'),
+          sectionKey: ValueKey('essay_weight_$_mcWeight'),
         ),
       ],
     );
@@ -968,7 +968,7 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
     final questionController = TextEditingController(text: question['question_text']);
     
     // Helper to parse JSON array option_text to list of keywords
-    List<String> _parseKeywordsFromOptions(dynamic optionText) {
+    List<String> parseKeywordsFromOptions(dynamic optionText) {
       if (optionText == null || optionText.toString().isEmpty) {
         return [];
       }
@@ -999,7 +999,7 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
       for (final o in options) {
         if (o['is_correct'] == true && o['option_text'] != null) {
           // Parse JSON array or plain text
-          keywordsList.addAll(_parseKeywordsFromOptions(o['option_text']));
+          keywordsList.addAll(parseKeywordsFromOptions(o['option_text']));
         }
       }
     }
@@ -1351,7 +1351,7 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
               
               // Jenis Ujian (MC / Essay / Campuran)
               DropdownButtonFormField<String>(
-                value: _examType,
+                initialValue: _examType,
                 decoration: const InputDecoration(
                   labelText: 'Jenis Ujian',
                   border: OutlineInputBorder(),
@@ -1436,7 +1436,7 @@ class _TeacherExamEditScreenState extends ConsumerState<TeacherExamEditScreen> {
               ),
               const SizedBox(height: AppTheme.spacingMd),
               DropdownButtonFormField<String>(
-                value: _selectedStatus,
+                initialValue: _selectedStatus,
                 decoration: const InputDecoration(
                   labelText: 'Status Ujian',
                   border: OutlineInputBorder(),

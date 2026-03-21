@@ -79,8 +79,8 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
     final passwordController = TextEditingController();
     final confirmPasswordController = TextEditingController();
     String selectedRole = 'Student';
-    bool _obscurePassword = true;
-    bool _obscureConfirmPassword = true;
+    bool obscurePassword = true;
+    bool obscureConfirmPassword = true;
 
     await showDialog(
       context: context,
@@ -110,15 +110,15 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                 const SizedBox(height: 16),
                 TextField(
                   controller: passwordController,
-                  obscureText: _obscurePassword,
+                  obscureText: obscurePassword,
                   decoration: InputDecoration(
                     labelText: 'Password',
                     border: const OutlineInputBorder(),
                     suffixIcon: IconButton(
-                      icon: Icon(_obscurePassword ? Icons.visibility : Icons.visibility_off),
+                      icon: Icon(obscurePassword ? Icons.visibility : Icons.visibility_off),
                       onPressed: () {
                         setState(() {
-                          _obscurePassword = !_obscurePassword;
+                          obscurePassword = !obscurePassword;
                         });
                       },
                     ),
@@ -127,15 +127,15 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                 const SizedBox(height: 16),
                 TextField(
                   controller: confirmPasswordController,
-                  obscureText: _obscureConfirmPassword,
+                  obscureText: obscureConfirmPassword,
                   decoration: InputDecoration(
                     labelText: 'Konfirmasi Password',
                     border: const OutlineInputBorder(),
                     suffixIcon: IconButton(
-                      icon: Icon(_obscureConfirmPassword ? Icons.visibility : Icons.visibility_off),
+                      icon: Icon(obscureConfirmPassword ? Icons.visibility : Icons.visibility_off),
                       onPressed: () {
                         setState(() {
-                          _obscureConfirmPassword = !_obscureConfirmPassword;
+                          obscureConfirmPassword = !obscureConfirmPassword;
                         });
                       },
                     ),

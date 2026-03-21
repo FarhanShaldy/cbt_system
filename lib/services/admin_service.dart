@@ -160,7 +160,7 @@ class AdminService {
   static String _formatTimeAgo(String dateTimeString) {
     try {
       // Handle potential null or empty values
-      if (dateTimeString == null || dateTimeString.isEmpty || dateTimeString.toLowerCase() == 'null') {
+      if (dateTimeString.isEmpty || dateTimeString.toLowerCase() == 'null') {
         return 'Waktu tidak tersedia';
       }
 

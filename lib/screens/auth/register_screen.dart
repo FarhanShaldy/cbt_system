@@ -141,7 +141,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
                       // Role selection
                       DropdownButtonFormField<UserRole>(
-                        value: _selectedRole,
+                        initialValue: _selectedRole,
                         decoration: const InputDecoration(
                           labelText: 'Peran',
                           prefixIcon: Icon(Icons.school_outlined),

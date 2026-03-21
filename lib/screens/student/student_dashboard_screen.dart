@@ -274,7 +274,7 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
             Expanded(
               child: _buildStatCard(
                 'Rata-rata Nilai',
-                '${_studentProgress?['average_score']?.toString() ?? '0'}',
+                _studentProgress?['average_score']?.toString() ?? '0',
                 Icons.assessment_outlined,
                 _getAverageScoreColor(),
               ),

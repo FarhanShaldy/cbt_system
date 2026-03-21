@@ -610,7 +610,7 @@ class _AdminExamDetailScreenState extends ConsumerState<AdminExamDetailScreen> {
                   ],
                 ),
               );
-            }).toList(),
+            }),
           ]),
 
           const SizedBox(height: AppTheme.spacingLg),

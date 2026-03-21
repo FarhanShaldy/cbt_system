@@ -82,7 +82,7 @@ class AuthService {
       );
 
       debugPrint('AuthService: Sign in response: ${response.user?.email}');
-      debugPrint('AuthService: Session: ${response.session?.accessToken?.substring(0, 10)}...');
+      debugPrint('AuthService: Session: ${response.session?.accessToken.substring(0, 10)}...');
 
       if (response.user != null) {
         debugPrint('AuthService: User found: ${response.user!.id}');

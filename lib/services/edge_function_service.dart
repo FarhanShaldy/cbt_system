@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'auth_service.dart';
 
 /// Service untuk memanggil Supabase Edge Functions
 class EdgeFunctionService {

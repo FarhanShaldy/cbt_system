@@ -40,8 +40,8 @@ class _StudentCourseScreenState extends ConsumerState<StudentCourseScreen> {
         ExamService.getSubjectProgressSummary(),
       ]);
 
-      final subjects = results[0] as List<Map<String, dynamic>>;
-      final progressList = results[1] as List<Map<String, dynamic>>;
+      final subjects = results[0];
+      final progressList = results[1];
 
       // Sort subjects alphabetically by name
       subjects.sort((a, b) {
@@ -341,8 +341,8 @@ class _ScoreBadge extends StatelessWidget {
   const _ScoreBadge({
     required this.status,
     this.score,
-    Key? key,
-  }) : super(key: key);
+    super.key,
+  });
 
   @override
   Widget build(BuildContext context) {

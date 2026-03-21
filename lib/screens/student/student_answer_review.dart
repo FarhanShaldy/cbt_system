@@ -470,7 +470,7 @@ class _StudentAnswerReviewScreenState extends ConsumerState<StudentAnswerReviewS
               isStudentAnswerCorrect: isAnswerCorrect,
               wasAnswered: studentAnswer != null,
             );
-          }).toList(),
+          }),
         ],
       ),
     );

@@ -458,7 +458,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> with WidgetsBindingObse
           .eq('exam_id', widget.examId)
           .single();
 
-      if (sessionData != null && sessionData['remaining_time'] != null) {
+      if (sessionData['remaining_time'] != null) {
         final remainingSeconds = sessionData['remaining_time'] as int;
 
         debugPrint('🕐 [PERSISTENCE] Loaded remaining time: $remainingSeconds seconds');

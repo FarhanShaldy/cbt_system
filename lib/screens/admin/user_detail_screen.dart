@@ -804,7 +804,7 @@ class _EditUserDialogState extends ConsumerState<_EditUserDialog> {
   late final TextEditingController _phoneController;
   late final TextEditingController _roleController;
   final List<String> _roles = ['Student', 'Teacher', 'Admin'];
-  bool _isLoading = false;
+  final bool _isLoading = false;
 
   @override
   void initState() {
@@ -879,7 +879,7 @@ class _EditUserDialogState extends ConsumerState<_EditUserDialog> {
             ),
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(
-              value: _roleController.text,
+              initialValue: _roleController.text,
               decoration: const InputDecoration(
                 labelText: 'Role',
                 border: OutlineInputBorder(),
@@ -939,7 +939,7 @@ class _EditStudentDialogState extends ConsumerState<_EditStudentDialog> {
   late final TextEditingController _studentNumberController;
   String? _selectedClassId;
   List<Map<String, dynamic>> _classes = [];
-  bool _isLoading = false;
+  final bool _isLoading = false;
 
   @override
   void initState() {
@@ -1011,7 +1011,7 @@ class _EditStudentDialogState extends ConsumerState<_EditStudentDialog> {
             ),
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(
-              value: _selectedClassId,
+              initialValue: _selectedClassId,
               decoration: const InputDecoration(
                 labelText: 'Kelas',
                 border: OutlineInputBorder(),

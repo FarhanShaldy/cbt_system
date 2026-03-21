@@ -29,7 +29,7 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
   String? _errorMessage;
 
   // Track expanded exam cards for curtain effect
-  Set<String> _expandedExams = {};
+  final Set<String> _expandedExams = {};
 
   @override
   void initState() {
@@ -511,7 +511,7 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
                     final questionIndex = entry.key;
                     final question = entry.value;
                     return _buildQuestionInCard(question, questionIndex + 1);
-                  }).toList(),
+                  }),
                 ],
               ),
             ),
@@ -729,7 +729,7 @@ class _AdminQuestionBankScreenState extends ConsumerState<AdminQuestionBankScree
                         ],
                       ),
                     );
-                  }).toList(),
+                  }),
                 ],
               ),
           ],

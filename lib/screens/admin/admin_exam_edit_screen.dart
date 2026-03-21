@@ -819,7 +819,7 @@ class _AdminExamEditScreenState extends ConsumerState<AdminExamEditScreen> {
               ),
               const SizedBox(height: AppTheme.spacingMd),
               DropdownButtonFormField<String>(
-                value: _selectedStatus,
+                initialValue: _selectedStatus,
                 decoration: const InputDecoration(
                   labelText: 'Status Ujian',
                   border: OutlineInputBorder(),

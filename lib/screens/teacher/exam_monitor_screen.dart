@@ -824,10 +824,10 @@ class _ExamMonitorScreenState extends ConsumerState<ExamMonitorScreen>
           alignment: Alignment.centerRight,
           child: percentage != null
               ? Text(
-                  '${percentage?.toStringAsFixed(0)}%',
+                  '${percentage.toStringAsFixed(0)}%',
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: (passed == true || (percentage != null && percentage! >= 70))
+                    color: (passed == true || (percentage >= 70))
                         ? AppTheme.materialGreen : AppTheme.materialOrange,
                   ),
                   maxLines: 1,

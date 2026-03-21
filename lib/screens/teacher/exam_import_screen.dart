@@ -650,7 +650,7 @@ class _ExamImportScreenState extends ConsumerState<ExamImportScreen> {
                 children: [
                   Expanded(
                     child: DropdownButtonFormField<String>(
-                      value: _selectedSubjectId,
+                      initialValue: _selectedSubjectId,
                       decoration: const InputDecoration(
                         labelText: 'Mata Pelajaran',
                         border: OutlineInputBorder(),
@@ -665,7 +665,7 @@ class _ExamImportScreenState extends ConsumerState<ExamImportScreen> {
                   const SizedBox(width: 16),
                   Expanded(
                     child: DropdownButtonFormField<String>(
-                      value: _selectedClassId,
+                      initialValue: _selectedClassId,
                       decoration: const InputDecoration(
                         labelText: 'Kelas',
                         border: OutlineInputBorder(),
@@ -684,7 +684,7 @@ class _ExamImportScreenState extends ConsumerState<ExamImportScreen> {
                 children: [
                   Expanded(
                     child: DropdownButtonFormField<String>(
-                      value: _selectedExamTypeId,
+                      initialValue: _selectedExamTypeId,
                       decoration: const InputDecoration(
                         labelText: 'Tipe Ujian',
                         border: OutlineInputBorder(),
