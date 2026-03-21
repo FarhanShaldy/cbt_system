@@ -1,3 +1,12 @@
+// ══════════════════════════════════════════════════════════════
+// FILE   : exam_creation_screen.dart (DEPRECATED)
+// Status : Digantikan oleh lib/screens/teacher/exam_creation/
+// Alasan : File ini terlalu besar (2473 baris) dan telah dipecah
+//          menjadi 11 file terstruktur. Lihat commit history untuk
+//          detail perubahan. File ini hanya disimpan untuk referensi
+//          historis sebelum dihapus.
+// ══════════════════════════════════════════════════════════════
+
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -20,6 +29,10 @@ class ExamCreationScreen extends ConsumerStatefulWidget {
   ConsumerState<ExamCreationScreen> createState() => _ExamCreationScreenState();
 }
 
+// ========= SECTION: State Variables =========
+// Fungsi : Semua state lokal screen sebelum refactoring
+// Dipindahkan ke: exam_creation_notifier.dart → ExamCreationState
+// =============================================
 class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
@@ -177,7 +190,7 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
           showWeight: true,
           weightValue: 100 - _mcWeight,
           isReadOnly: true,
-          sectionKey: ValueKey('essay_weight_${_mcWeight}'),
+          sectionKey: ValueKey('essay_weight_$_mcWeight'),
         ),
       ],
     );
@@ -388,6 +401,11 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
   }
   void _deleteEssayQuestion(int index) { setState(() { _essayQuestions.removeAt(index); }); }
 
+  // ========= SECTION: initState / loadInitialData =========
+  // Fungsi : Memuat subjects, classes, examTypes dari Supabase
+  //          dan menginisialisasi waktu default (+1 jam & +2 jam dari sekarang)
+  // Dipindahkan ke: exam_creation_notifier.dart → loadInitialData()
+  // =========================================================
   @override
   void initState() {
     super.initState();
@@ -463,6 +481,11 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
     }
   }
 
+  // ========= METHOD: _createExam =========
+  // Fungsi : Validasi bisnis + auto-kalkulasi mc_weight + kirim ke ExamService
+  //          + simpan soal via _saveQuestions
+  // Dipindahkan ke: exam_creation_notifier.dart → createExam()
+  // =======================================
   Future<void> _createExam() async {
     if (!_formKey.currentState!.validate()) {
       return;
@@ -532,6 +555,10 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
     showDialog(context: context, builder: (context) => _buildQuestionDialog());
   }
 
+  // ========= METHOD: _buildQuestionDialog / _buildEditQuestionDialog =========
+  // Fungsi : Dialog tambah dan edit soal pilihan ganda (4 opsi A-D)
+  // Dipindahkan ke: sections/questions/mc_question_dialog.dart
+  // ==========================================================================
   Widget _buildQuestionDialog() {
     final questionController = TextEditingController();
     final optionControllers = [
@@ -653,6 +680,10 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
     );
   }
 
+  // ========= METHOD: _buildEssayQuestionDialog / _buildEditEssayQuestionDialog ===
+  // Fungsi : Dialog tambah dan edit soal essay dengan kata kunci dan poin
+  // Dipindahkan ke: sections/questions/essay_question_dialog.dart
+  // ================================================================================
   // Dialog untuk menambah soal Essay
   Widget _buildEssayQuestionDialog() {
     final questionController = TextEditingController();
@@ -770,7 +801,7 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
     final questionController = TextEditingController(text: question['question_text']);
     
     // Helper to parse JSON array option_text to list of keywords
-    List<String> _parseKeywordsFromOptions(dynamic optionText) {
+    List<String> parseKeywordsFromOptions(dynamic optionText) {
       if (optionText == null || optionText.toString().isEmpty) {
         return [];
       }
@@ -801,7 +832,7 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
       for (final o in options) {
         if (o['is_correct'] == true && o['option_text'] != null) {
           // Parse JSON array or plain text
-          keywordsList.addAll(_parseKeywordsFromOptions(o['option_text']));
+          keywordsList.addAll(parseKeywordsFromOptions(o['option_text']));
         }
       }
     }
@@ -1186,7 +1217,7 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
                   
                   // Jenis Ujian (MC / Essay / Campuran)
                   DropdownButtonFormField<String>(
-                    value: _examType,
+                    initialValue: _examType,
                     decoration: const InputDecoration(
                       labelText: 'Jenis Ujian',
                       border: OutlineInputBorder(),
@@ -1275,7 +1306,7 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
                   ),
                   const SizedBox(height: AppTheme.spacingMd),
                   DropdownButtonFormField<String>(
-                    value: _selectedStatus,
+                    initialValue: _selectedStatus,
                     decoration: const InputDecoration(
                       labelText: 'Status Ujian',
                       border: OutlineInputBorder(),
@@ -1654,6 +1685,10 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
     );
   }
 
+  // ========= SECTION: Build - Upload File =========
+  // Fungsi : Upload file soal & kunci jawaban (.txt/.docx), parsing, preview
+  // Dipindahkan ke: sections/file_upload_section.dart
+  // ================================================
   // Show template dialog
   void _showTemplateDialog() {
     showDialog(
@@ -1822,7 +1857,7 @@ d. Opsi D
       
       // Add answers to questions and add to main lists
       final mcQuestionsWithAnswers = <Map<String, dynamic>>[];
-      final mcAnswersMap = parsedAnswers['mc'] as Map<int, String>? ?? {};
+      final mcAnswersMap = parsedAnswers['mc'] ?? {};
       
       for (var q in (parsedQuestions['mc'] ?? [])) {
         // Convert options from List<String> to List<Map> format
@@ -1843,7 +1878,7 @@ d. Opsi D
       }
       
       final essayQuestionsWithAnswers = <Map<String, dynamic>>[];
-      final essayAnswersMap = parsedAnswers['essay'] as Map<int, String>? ?? {};
+      final essayAnswersMap = parsedAnswers['essay'] ?? {};
       
       for (var q in (parsedQuestions['essay'] ?? [])) {
         final qNum = q['question_number'] as int;
@@ -2260,6 +2295,10 @@ d. Opsi D
     return wibDateTime.subtract(const Duration(hours: 7));
   }
 
+  // ========= METHOD: _saveQuestions =========
+  // Fungsi : Simpan semua soal MC dan Essay ke Supabase
+  // Dipindahkan ke: exam_creation_notifier.dart → _saveQuestions()
+  // ==========================================
   Future<void> _saveQuestions(String examId) async {
     try {
       // Save Multiple Choice questions
