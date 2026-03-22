@@ -43,6 +43,7 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Buat Ujian Baru'),
+          automaticallyImplyLeading: false,
           leading: MediaQuery.of(context).size.width < 768
               ? IconButton(
                   icon: const Icon(Icons.arrow_back),

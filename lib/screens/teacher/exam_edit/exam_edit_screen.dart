@@ -94,6 +94,7 @@ class _TeacherExamEditScreenState
     final layout = Scaffold(
       appBar: AppBar(
         title: const Text('Edit Ujian'),
+        automaticallyImplyLeading: false,
         leading: MediaQuery.of(context).size.width < 768
             ? IconButton(
                 onPressed: _handleBack,
