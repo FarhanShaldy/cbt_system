@@ -175,9 +175,9 @@ class ExamsNotifier extends StateNotifier<ExamsState> {
             .from('questions')
             .select('id')
             .eq('exam_id', examId);
+        if (!mounted) return;
         updatedExams[i]['question_count'] = response.length;
       }
-      if (!mounted) return;
       state = state.copyWith(
           exams: updatedExams, errorMessage: state.errorMessage);
       _applyFilters();
