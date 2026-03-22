@@ -160,6 +160,32 @@ debugPrint('[FeatureName] StackTrace: $stackTrace');
 debugPrint('=== [FeatureName] namaOperasi() SELESAI ===');
 ```
 
+### 9. BottomNavigationBar diekstrak ke section tersendiri
+```dart
+// ✅ LAKUKAN — bottom nav sebagai section mandiri
+// lib/screens/{role}/{feature}/sections/bottom_nav_section.dart
+class BottomNavSection extends ConsumerWidget { ... }
+
+// Dipanggil di screen hanya untuk mobile layout:
+bottomNavigationBar: const BottomNavSection(),
+```
+
+### 10. Error/Empty state tetap di screen sebagai private method
+```dart
+// ✅ Widget error dan empty state yang sederhana dan jarang tampil
+// tidak perlu dipisah ke file section tersendiri.
+// Tetap sebagai private method di screen — lebih pragmatis.
+Widget _buildErrorState(BuildContext context, WidgetRef ref, String message) { ... }
+Widget _buildEmptyState(BuildContext context) { ... }
+```
+
+### 11. Utamakan konsistensi
+```dart
+// Jika ragu antara "lebih sederhana" vs "konsisten dengan template blueprint",
+// pilih konsistensi. Contoh: tetap pakai PopScope + _handleBack() meski
+// screen read-only dan tidak ada unsaved data.
+```
+
 ---
 
 ## Konvensi Komentar di File Baru
@@ -577,5 +603,6 @@ class _FeatureScreenState extends ConsumerState<FeatureScreen> {
 |---|---|---|---|
 | 2026-03-21 | ExamCreationScreen | Teacher | `docs/Fitur/Teacher/exam_creation_refactor_design.md` |
 | TeacherExamEditScreen | 2026-03-22 | ±1.719 baris → 10 file | Riverpod StateNotifier.family |
+| 2026-03-22 | TeacherDashboardScreen | Teacher | `docs/superpowers/specs/2026-03-22-dashboard-refactor-design.md` |
 
 > Tambahkan baris baru setiap kali blueprint ini diimplementasikan ke screen lain.

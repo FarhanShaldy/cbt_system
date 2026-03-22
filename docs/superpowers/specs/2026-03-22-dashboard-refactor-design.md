@@ -68,7 +68,7 @@ class DashboardState {
     String? errorMessage,
   }) {
     return DashboardState(
-      dashboardStats: dashboardStats,          // null → clear (intentional)
+      dashboardStats: dashboardStats ?? this.dashboardStats, // pertahankan sampai data baru tiba
       recentActivities: recentActivities ?? this.recentActivities,
       isLoading: isLoading ?? this.isLoading,
       errorMessage: errorMessage,              // null → clear error (intentional)
@@ -78,8 +78,10 @@ class DashboardState {
 ```
 
 **Pola `copyWith`:**
-- `dashboardStats` dan `errorMessage`: tanpa `??` — bisa di-clear ke `null`
-- `recentActivities` dan `isLoading`: dengan `??` — tidak boleh null
+- `errorMessage`: tanpa `??` — di-clear ke `null` setiap kali load baru dimulai
+- `dashboardStats`, `recentActivities`, `isLoading`: dengan `??` — dipertahankan sampai data baru tiba
+
+> **Catatan:** `dashboardStats` menggunakan `??` agar pemanggilan `copyWith(isLoading: false)` tidak secara tidak sengaja men-clear data yang sudah berhasil dimuat.
 
 ---
 
@@ -108,7 +110,9 @@ final dashboardProvider =
 
 ## Screen (`dashboard_screen.dart`)
 
-**Widget type:** `ConsumerStatefulWidget`
+**Widget type:** `ConsumerWidget`
+
+> **Alasan `ConsumerWidget` bukan `ConsumerStatefulWidget`:** Dashboard tidak memiliki form, tidak memerlukan `GlobalKey<FormState>`, dan tidak memiliki local mutable state apapun. `ConsumerWidget` sudah cukup dan lebih sederhana.
 
 **Struktur:**
 - `PopScope` + `_handleBack()` — langsung `context.pop()` tanpa dialog (screen read-only, tidak ada unsaved data)
@@ -126,6 +130,12 @@ else                   → SingleChildScrollView + sections
 ```
 
 **Error & Empty state:** Tetap sebagai private method di screen (bukan file section tersendiri) — keduanya sederhana, jarang tampil, dan merupakan conditional body bukan section UI mandiri.
+
+Detail implementasi yang wajib dipertahankan:
+- `_buildErrorState()`: tombol "Coba Lagi" memanggil `ref.read(dashboardProvider.notifier).refresh()`
+- `_buildEmptyState()`: tombol "Buat Ujian Pertama" memanggil `context.push('/teacher/exams/create')`
+
+**Estimasi panjang screen:** ~150–180 baris (bukan 100–150), memperhitungkan `PopScope`, `ResponsiveLayoutWrapper` dengan dua Scaffold, `RefreshIndicator`, conditional body, serta `_buildErrorState()` dan `_buildEmptyState()`.
 
 **Susunan sections dalam body:**
 ```dart
@@ -161,10 +171,13 @@ RecentActivitiesSection()
 - Membaca `isSmallScreen` dari `MediaQuery` sendiri
 
 ### `recent_activities_section.dart`
-- Judul "Aktivitas Terkini" + list aktivitas (max 5) + tombol "Lihat Semua" (jika > 5)
+- Judul "Aktivitas Terkini" + dua branch rendering:
+  - **Empty:** icon + teks "Belum Ada Aktivitas" + subtitle (ketika `recentActivities.isEmpty`)
+  - **Populated:** list aktivitas (max 5 item) + tombol "Lihat Semua" (jika `recentActivities.length > 5`)
 - Membaca data dari `ref.watch(dashboardProvider).recentActivities`
 - Private methods: `_buildActivityItem()`, `_getActivityIcon()`, `_getActivityColor()`
 - Membaca `isSmallScreen` dari `MediaQuery` sendiri
+- **Catatan route:** Tombol "Lihat Semua Aktivitas" memanggil `context.go('/teacher/activities')` — route ini **belum ada** di `app_router.dart`. Untuk saat ini tetap dipertahankan agar tidak kehilangan fungsionalitas yang sudah ada, tapi perlu dibuat route-nya di sprint mendatang atau tombol dihilangkan jika route memang tidak direncanakan.
 
 ### `bottom_nav_section.dart`
 - `BottomNavigationBar` dengan 3 tab: Dashboard, Ujian, Profile
