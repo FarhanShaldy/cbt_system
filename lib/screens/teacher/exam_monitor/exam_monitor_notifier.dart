@@ -161,6 +161,7 @@ class ExamMonitorNotifier extends StateNotifier<ExamMonitorState> {
         }
       }
 
+      if (!mounted) return;
       state = state.copyWith(
         exam: examResponse,
         allSessions: sessions,
@@ -172,6 +173,7 @@ class ExamMonitorNotifier extends StateNotifier<ExamMonitorState> {
     } catch (e, stackTrace) {
       debugPrint('[ExamMonitor] ERROR loadExamData: $e');
       debugPrint('[ExamMonitor] StackTrace: $stackTrace');
+      if (!mounted) return;
       state = state.copyWith(isLoading: false, errorMessage: e.toString());
     }
   }
@@ -181,6 +183,10 @@ class ExamMonitorNotifier extends StateNotifier<ExamMonitorState> {
   // Mengakhiri sesi ujian siswa — set status ke 'completed' dan end_time ke sekarang
   // Dipanggil oleh: end_session_dialog.dart
   Future<void> endStudentSession(String sessionId) async {
+    if (_ref == null) {
+      debugPrint('[ExamMonitor] endStudentSession() skipped — test mode');
+      return;
+    }
     debugPrint('=== [ExamMonitor] endStudentSession() dipanggil: $sessionId ===');
     try {
       await _supabase
@@ -190,13 +196,13 @@ class ExamMonitorNotifier extends StateNotifier<ExamMonitorState> {
             'end_time': DateTime.now().toIso8601String(),
           })
           .eq('id', sessionId);
-      _ref!.read(notificationProvider.notifier).showSuccess('Sesi berhasil diakhiri');
+      _ref.read(notificationProvider.notifier).showSuccess('Sesi berhasil diakhiri');
       await loadExamData();
       debugPrint('=== [ExamMonitor] endStudentSession() SELESAI ===');
     } catch (e, stackTrace) {
       debugPrint('[ExamMonitor] ERROR endStudentSession: $e');
       debugPrint('[ExamMonitor] StackTrace: $stackTrace');
-      _ref!.read(notificationProvider.notifier).showError('Gagal mengakhiri sesi: $e');
+      _ref.read(notificationProvider.notifier).showError('Gagal mengakhiri sesi: $e');
     }
   }
 
