@@ -20,6 +20,7 @@ class RecentActivitiesSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final activities = ref.watch(dashboardProvider).recentActivities;
     final isSmallScreen = MediaQuery.of(context).size.width < 400;
+    final displayedActivities = activities.take(5).toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -68,10 +69,10 @@ class RecentActivitiesSection extends ConsumerWidget {
               : Padding(
                   padding: EdgeInsets.all(isSmallScreen ? 12.0 : AppTheme.spacingLg),
                   child: Column(
-                    children: activities.take(5).toList().asMap().entries.map((entry) {
+                    children: displayedActivities.asMap().entries.map((entry) {
                       final index = entry.key;
                       final activity = entry.value;
-                      final total = activities.take(5).length;
+                      final total = displayedActivities.length;
                       return Column(
                         children: [
                           _buildActivityItem(
