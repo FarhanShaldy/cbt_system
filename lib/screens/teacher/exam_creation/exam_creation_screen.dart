@@ -108,7 +108,7 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
   void _handleBack() {
     final hasData = ref.read(examCreationProvider).hasUnsavedData;
     if (!hasData) {
-      context.pop();
+      _goBack();
       return;
     }
     showDialog(
@@ -124,13 +124,21 @@ class _ExamCreationScreenState extends ConsumerState<ExamCreationScreen> {
           FilledButton(
             onPressed: () {
               Navigator.pop(context);
-              context.pop();
+              _goBack();
             },
             child: const Text('Keluar'),
           ),
         ],
       ),
     );
+  }
+
+  void _goBack() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/teacher/exams');
+    }
   }
 
   // Validasi form dulu, lalu serahkan ke Notifier
