@@ -942,6 +942,34 @@ This is a **skripsi (thesis) project** with specific characteristics:
 
 ---
 
+## Superpowers Workflow — Folder Conventions
+
+Setiap kali membuat fitur baru atau melakukan perubahan signifikan, ikuti konvensi folder berikut:
+
+### Struktur Dokumen
+```
+docs/superpowers/
+├── Blueprints/   ← Template/panduan reusable untuk halaman atau pola yang sudah terbukti
+├── plans/        ← Implementation plan step-by-step (dibuat setelah spec diapprove)
+└── specs/        ← Design spec formal (dibuat saat brainstorming, sebelum implementasi)
+```
+
+### Kapan Membuat Masing-masing
+
+| Dokumen | Kapan dibuat | Tujuan |
+|---|---|---|
+| **Spec** (`specs/YYYY-MM-DD-<topic>-design.md`) | Saat brainstorming, sebelum implementasi | Mendokumentasikan desain, keputusan arsitektur, dan edge cases |
+| **Plan** (`plans/YYYY-MM-DD-<feature>.md`) | Setelah spec diapprove | Langkah implementasi step-by-step dengan kode konkret |
+| **Blueprint** (`Blueprints/<nama-pola>.md`) | Setelah fitur selesai diimplementasi | Template reusable untuk halaman/pola serupa di masa depan |
+
+### Blueprint
+Blueprint dibuat untuk mendokumentasikan **pola yang sudah terbukti bekerja** agar bisa dijadikan panduan saat membuat halaman baru yang serupa. Contoh: jika sudah membuat exam_edit_screen dengan pola Riverpod StateNotifier.family + section-based layout, blueprint-nya bisa dipakai sebagai template untuk screen baru di masa depan.
+
+Format nama file blueprint: `<nama-pola-atau-screen-type>.md`
+Contoh: `teacher-form-screen-pattern.md`, `student-list-screen-pattern.md`
+
+---
+
 ## Last Updated
 
 **Date**: 2026-02-01
