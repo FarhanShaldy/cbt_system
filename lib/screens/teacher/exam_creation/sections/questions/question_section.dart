@@ -18,9 +18,36 @@ import 'essay_question_dialog.dart';
 class QuestionSection extends ConsumerWidget {
   const QuestionSection({super.key});
 
+  void _confirmClear(BuildContext context, WidgetRef ref) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Hapus semua soal?'),
+        content: const Text(
+            'Semua soal akan dihapus. Tindakan ini tidak bisa dibatalkan.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () {
+              Navigator.pop(ctx);
+              ref.read(examCreationProvider.notifier).clearAllQuestions();
+            },
+            child: const Text('Hapus Semua'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(examCreationProvider);
+    final bool hasQuestions =
+        state.mcQuestions.isNotEmpty || state.essayQuestions.isNotEmpty;
 
     return Column(
       children: [
@@ -47,6 +74,20 @@ class QuestionSection extends ConsumerWidget {
             isWeightReadOnly: true,
             // JANGAN tambahkan ref: ref di sini
           ),
+        if (hasQuestions) ...[
+          const SizedBox(height: 16),
+          OutlinedButton.icon(
+            onPressed: () => _confirmClear(context, ref),
+            icon: const Icon(Icons.delete_sweep, color: Colors.red),
+            label: const Text(
+              'Bersihkan Semua Soal',
+              style: TextStyle(color: Colors.red),
+            ),
+            style: OutlinedButton.styleFrom(
+              side: const BorderSide(color: Colors.red),
+            ),
+          ),
+        ],
       ],
     );
   }
