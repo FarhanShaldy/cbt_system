@@ -19,7 +19,13 @@ lib/screens/teacher/exam_detail/
 ## Perubahan Penting
 
 - Provider menggunakan `autoDispose.family<..., String>` — examId dioper sebagai parameter
-- Field `score` ditambahkan ke SELECT `student_exam_sessions` (tidak ada di versi lama)
 - `deleteExam()` mengembalikan `bool` — navigasi ditangani di screen setelah dapat result
 - Back navigation: dari `context.go('/teacher/exams')` → `context.pop()` (lebih konvensional)
 - Expand/collapse state soal dipindahkan ke Notifier (dari local StatefulWidget state)
+
+## Catatan Schema DB
+
+- `student_exam_sessions` **tidak memiliki kolom `score`** — skor disimpan di tabel `student_results`
+- Query sessions menggunakan join: `student_results(score)` untuk mengambil skor via relasi `session_id`
+- Nilai status di DB: `'In Progress'`, `'Completed'`, `'Terminated'` (title case, bukan lowercase)
+- Status mapping di `sessions_section.dart` menggunakan nilai DB yang benar
