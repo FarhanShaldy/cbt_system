@@ -1,7 +1,7 @@
 // ══════════════════════════════════════════════════════════════
 // FILE   : active_session_card.dart
 // Fungsi : Card untuk sesi yang sedang berjalan
-// State  : ExamMonitorState via examMonitorProvider(examId)
+// State  : session data diterima via constructor parameter dari parent section
 // Methods: getSessionDurationSeconds(), formatDuration()
 // ══════════════════════════════════════════════════════════════
 
@@ -23,7 +23,6 @@ class ActiveSessionCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    ref.watch(examMonitorProvider(examId)); // rebuild saat state berubah
     final notifier = ref.read(examMonitorProvider(examId).notifier);
     final studentName = session['users']?['full_name'] ?? 'Siswa Tidak Diketahui';
     final duration = notifier.getSessionDurationSeconds(session);

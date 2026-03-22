@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../theme/app_theme.dart';
 import '../exam_monitor_notifier.dart';
+import 'empty_state_widget.dart';
 import 'session_cards/completed_session_card.dart';
 
 class CompletedSessionsSection extends ConsumerWidget {
@@ -21,7 +22,7 @@ class CompletedSessionsSection extends ConsumerWidget {
     final state = ref.watch(examMonitorProvider(examId));
 
     if (state.completedSessions.isEmpty) {
-      return _buildEmptyState(context, 'Belum ada siswa yang selesai mengerjakan');
+      return const EmptyStateWidget(message: 'Belum ada siswa yang selesai mengerjakan');
     }
 
     return ListView.builder(
@@ -30,24 +31,6 @@ class CompletedSessionsSection extends ConsumerWidget {
       itemBuilder: (_, index) => CompletedSessionCard(
         examId: examId,
         session: state.completedSessions[index],
-      ),
-    );
-  }
-
-  Widget _buildEmptyState(BuildContext context, String message) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.hourglass_empty, size: 64,
-              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3)),
-          const SizedBox(height: 16),
-          Text(message,
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-              textAlign: TextAlign.center),
-        ],
       ),
     );
   }

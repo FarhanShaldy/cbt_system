@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../theme/app_theme.dart';
 import '../exam_monitor_notifier.dart';
+import 'empty_state_widget.dart';
 import 'session_cards/active_session_card.dart';
 import 'session_cards/completed_session_card.dart';
 
@@ -21,8 +22,11 @@ class AllSessionsSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(examMonitorProvider(examId));
 
+    // Gunakan activeSessions IDs untuk determine card type — hindari duplikasi magic string
+    final activeIds = state.activeSessions.map((s) => s['id']).toSet();
+
     if (state.allSessions.isEmpty) {
-      return _buildEmptyState(context, 'Belum ada sesi ujian');
+      return const EmptyStateWidget(message: 'Belum ada sesi ujian');
     }
 
     return ListView.builder(
@@ -30,29 +34,11 @@ class AllSessionsSection extends ConsumerWidget {
       itemCount: state.allSessions.length,
       itemBuilder: (_, index) {
         final session = state.allSessions[index];
-        if (session['status'] == 'In Progress') {
+        if (activeIds.contains(session['id'])) {
           return ActiveSessionCard(examId: examId, session: session);
         }
         return CompletedSessionCard(examId: examId, session: session);
       },
-    );
-  }
-
-  Widget _buildEmptyState(BuildContext context, String message) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.hourglass_empty, size: 64,
-              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3)),
-          const SizedBox(height: 16),
-          Text(message,
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-              textAlign: TextAlign.center),
-        ],
-      ),
     );
   }
 }

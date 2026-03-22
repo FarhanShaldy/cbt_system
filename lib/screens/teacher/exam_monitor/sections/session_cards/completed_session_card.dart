@@ -1,7 +1,7 @@
 // ══════════════════════════════════════════════════════════════
 // FILE   : completed_session_card.dart
 // Fungsi : Card untuk sesi yang sudah selesai
-// State  : ExamMonitorState via examMonitorProvider(examId)
+// State  : session data diterima via constructor parameter dari parent section
 // Methods: formatDateTime()
 // Note   : student_results sudah dinormalisasi di Notifier (Rule 2)
 // ══════════════════════════════════════════════════════════════
@@ -23,7 +23,6 @@ class CompletedSessionCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    ref.watch(examMonitorProvider(examId)); // rebuild saat state berubah
     final notifier = ref.read(examMonitorProvider(examId).notifier);
     final studentName = session['users']?['full_name'] ?? 'Siswa Tidak Diketahui';
     final results = session['student_results'] as Map<String, dynamic>?;
@@ -58,7 +57,7 @@ class CompletedSessionCard extends ConsumerWidget {
                     '${percentage.toStringAsFixed(0)}%',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w600,
-                          color: (passed == true || percentage >= 70)
+                          color: passed == true
                               ? AppTheme.materialGreen
                               : AppTheme.materialOrange,
                         ),
