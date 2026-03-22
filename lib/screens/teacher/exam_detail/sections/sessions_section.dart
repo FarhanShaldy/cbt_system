@@ -45,7 +45,7 @@ class SessionsSection extends ConsumerWidget {
             if (state.examSessions.isEmpty)
               const Center(
                 child: Padding(
-                  padding: EdgeInsets.all(32),
+                  padding: EdgeInsets.all(AppTheme.spacingXl),
                   child: Text('Belum ada siswa yang mengerjakan ujian ini'),
                 ),
               )
@@ -105,7 +105,7 @@ class SessionsSection extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
                 color: statusColor.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(AppTheme.radiusMd),
               ),
               child: Text(
                 status,
