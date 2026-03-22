@@ -4,7 +4,7 @@
 // Fungsi : Menampilkan 4 stat cards (Total Ujian, Siswa Aktif,
 //          Rata-rata Nilai, Tingkat Kelulusan) dalam 2 row
 // State  : DashboardState via dashboardProvider
-// Methods: (tidak ada — hanya display)
+// Methods: _buildStatCard()
 // ══════════════════════════════════════════════════════════════
 
 import 'package:flutter/material.dart';
@@ -81,8 +81,7 @@ class StatisticsSection extends ConsumerWidget {
                 'Tingkat Kelulusan',
                 '${stats['completion_rate']}%',
                 Icons.trending_up,
-                stats['completion_rate'] != null &&
-                        double.tryParse(stats['completion_rate'].toString())! >= 70
+                (double.tryParse(stats['completion_rate']?.toString() ?? '') ?? 0) >= 70
                     ? AppTheme.materialGreen
                     : AppTheme.materialRed,
                 isSmallScreen,
