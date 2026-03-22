@@ -288,7 +288,18 @@ class ExamEditNotifier extends StateNotifier<ExamEditState> {
   }
 
   void updateStatus(String status) {
-    state = state.copyWith(selectedStatus: status, hasUnsavedData: true);
+    if (status == 'Inactive') {
+      state = state.copyWith(
+        selectedStatus: status,
+        endTime: DateTime.now().toUtc(),
+        hasUnsavedData: true,
+      );
+    } else {
+      state = state.copyWith(
+        selectedStatus: status,
+        hasUnsavedData: true,
+      );
+    }
   }
 
   void updateDuration(int duration) {
