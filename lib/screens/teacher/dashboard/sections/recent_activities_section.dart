@@ -34,61 +34,64 @@ class RecentActivitiesSection extends ConsumerWidget {
           ),
         ),
         SizedBox(height: isSmallScreen ? 8.0 : AppTheme.spacingMd),
-        Card(
-          elevation: AppTheme.elevationSm,
-          color: Theme.of(context).colorScheme.surfaceContainer,
-          child: activities.isEmpty
-              ? Padding(
-                  padding: EdgeInsets.all(isSmallScreen ? 16.0 : AppTheme.spacingLg),
-                  child: Column(
-                    children: [
-                      Icon(
-                        Icons.history,
-                        size: isSmallScreen ? 36 : 48,
-                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
-                      ),
-                      SizedBox(height: isSmallScreen ? 12.0 : AppTheme.spacingMd),
-                      Text(
-                        'Belum Ada Aktivitas',
-                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                          fontSize: isSmallScreen ? 14 : 16,
+        SizedBox(
+          width: double.infinity,
+          child: Card(
+            elevation: AppTheme.elevationSm,
+            color: Theme.of(context).colorScheme.surfaceContainer,
+            child: activities.isEmpty
+                ? Padding(
+                    padding: EdgeInsets.all(isSmallScreen ? 16.0 : AppTheme.spacingLg),
+                    child: Column(
+                      children: [
+                        Icon(
+                          Icons.history,
+                          size: isSmallScreen ? 36 : 48,
+                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
                         ),
-                      ),
-                      SizedBox(height: isSmallScreen ? 6.0 : AppTheme.spacingSm),
-                      Text(
-                        'Aktivitas siswa akan muncul di sini',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                          fontSize: isSmallScreen ? 12 : 14,
-                        ),
-                      ),
-                    ],
-                  ),
-                )
-              : Padding(
-                  padding: EdgeInsets.all(isSmallScreen ? 12.0 : AppTheme.spacingLg),
-                  child: Column(
-                    children: displayedActivities.asMap().entries.map((entry) {
-                      final index = entry.key;
-                      final activity = entry.value;
-                      final total = displayedActivities.length;
-                      return Column(
-                        children: [
-                          _buildActivityItem(
-                            context,
-                            activity['title'],
-                            '${activity['subtitle']} - ${activity['timeAgo']}',
-                            _getActivityIcon(activity['type']),
-                            _getActivityColor(activity['color']),
-                            isSmallScreen,
+                        SizedBox(height: isSmallScreen ? 12.0 : AppTheme.spacingMd),
+                        Text(
+                          'Belum Ada Aktivitas',
+                          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            fontSize: isSmallScreen ? 14 : 16,
                           ),
-                          if (index < total - 1) const Divider(height: 1),
-                        ],
-                      );
-                    }).toList(),
+                        ),
+                        SizedBox(height: isSmallScreen ? 6.0 : AppTheme.spacingSm),
+                        Text(
+                          'Aktivitas siswa akan muncul di sini',
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            fontSize: isSmallScreen ? 12 : 14,
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                : Padding(
+                    padding: EdgeInsets.all(isSmallScreen ? 12.0 : AppTheme.spacingLg),
+                    child: Column(
+                      children: displayedActivities.asMap().entries.map((entry) {
+                        final index = entry.key;
+                        final activity = entry.value;
+                        final total = displayedActivities.length;
+                        return Column(
+                          children: [
+                            _buildActivityItem(
+                              context,
+                              activity['title'],
+                              '${activity['subtitle']} - ${activity['timeAgo']}',
+                              _getActivityIcon(activity['type']),
+                              _getActivityColor(activity['color']),
+                              isSmallScreen,
+                            ),
+                            if (index < total - 1) const Divider(height: 1),
+                          ],
+                        );
+                      }).toList(),
+                    ),
                   ),
-                ),
+          ),
         ),
         // Tombol "Lihat Semua" — NOTE: route '/teacher/activities' belum ada di app_router.dart
         // Perlu dibuat di sprint mendatang atau tombol dihilangkan jika route tidak direncanakan
