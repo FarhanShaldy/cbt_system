@@ -6,17 +6,17 @@ void main() {
     const examId = 'test-exam-id';
 
     test('status Inactive: endTime di-set ke UTC datetime dekat sekarang', () {
-      final before = DateTime.now().toUtc().subtract(const Duration(seconds: 1));
+      final now = DateTime.now().toUtc();
+      final before = now.subtract(const Duration(seconds: 1));
+      final after = now.add(const Duration(seconds: 1));
 
       final initial = ExamEditState(examId: examId, selectedStatus: 'Active');
 
       // Simulasi perilaku updateStatus('Inactive') yang akan kita implementasi
       final updated = initial.copyWith(
         selectedStatus: 'Inactive',
-        endTime: DateTime.now().toUtc(),
+        endTime: now,
       );
-
-      final after = DateTime.now().toUtc().add(const Duration(seconds: 1));
 
       expect(updated.selectedStatus, 'Inactive');
       expect(updated.endTime, isNotNull);
