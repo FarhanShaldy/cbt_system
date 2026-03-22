@@ -253,7 +253,8 @@ onPressed: () => context.push('/teacher/exams/${widget.examId}/edit'),
 
 ## Yang Tidak Berubah
 
-- `_handleSubmit()` di kedua screen tetap menggunakan `context.go()` — setelah save, navigasi ke halaman detail adalah clean navigation (tidak perlu stack lama)
+- `_handleSubmit()` di `exam_edit_screen.dart` tetap menggunakan `context.go('/teacher/exams/${widget.examId}')` — setelah save, navigasi ke exam_detail adalah clean navigation. Entry exam_detail yang ada di push stack dibuang secara otomatis karena `go()` menggantikan seluruh stack — tidak ada stack accumulation.
+- `_handleSubmit()` di `exam_creation_screen.dart` tetap menggunakan `context.go('/teacher/dashboard')` — setelah ujian dibuat, guru diarahkan ke dashboard (bukan ke exam_detail).
 - `PopScope` di kedua screen tetap menggunakan `canPop: false` — tetap mencegah pop default dan meneruskan ke `_handleBack()`
 - Admin exam edit screen (`admin_exam_edit_screen.dart`) — tidak diubah, bukan bagian dari scope ini
 - Breakpoint desktop/mobile: `768px` — konsisten dengan `exam_creation_screen.dart` yang sudah ada
@@ -266,3 +267,6 @@ onPressed: () => context.push('/teacher/exams/${widget.examId}/edit'),
 - Student screens — tidak diubah
 - Stale data refresh saat kembali ke parent — tidak diperlukan (cancel tidak mengubah data)
 - Browser back button behavior — tidak dikontrol (native browser, di luar scope GoRouter)
+- `exam_detail_screen.dart` baris 263 (back button di AppBar detail screen) — tombol ini menggunakan `context.go('/teacher/exams')` secara **sengaja**: exam_detail selalu diakses via `context.go()` dari exams list, bukan via `push`, sehingga tidak punya entry di GoRouter stack. Menggunakan `context.go('/teacher/exams')` adalah correct behavior dan tidak perlu defensive treatment.
+- Fallback route `_goBack()` di `exam_creation_screen.dart` di-hardcode ke `/teacher/exams` — ini tepat karena direct URL access tidak memiliki origin semantik yang dapat dilacak. Baik dari dashboard maupun exams list, fallback ke exams list adalah halaman yang relevan.
+- `PopScope(canPop: false)` tidak perlu diubah — dengan `context.push()` yang kini mengisi GoRouter stack, `context.canPop()` akan mengembalikan `true` pada Android. `PopScope` tetap mengintersep hardware back button dan meneruskannya ke `_handleBack()`, yang sekarang akan memanggil `context.pop()` dengan benar.
