@@ -68,7 +68,10 @@ class RecentActivitiesSection extends ConsumerWidget {
               : Padding(
                   padding: EdgeInsets.all(isSmallScreen ? 12.0 : AppTheme.spacingLg),
                   child: Column(
-                    children: activities.take(5).map((activity) {
+                    children: activities.take(5).toList().asMap().entries.map((entry) {
+                      final index = entry.key;
+                      final activity = entry.value;
+                      final total = activities.take(5).length;
                       return Column(
                         children: [
                           _buildActivityItem(
@@ -79,7 +82,7 @@ class RecentActivitiesSection extends ConsumerWidget {
                             _getActivityColor(activity['color']),
                             isSmallScreen,
                           ),
-                          if (activity != activities.last) const Divider(height: 1),
+                          if (index < total - 1) const Divider(height: 1),
                         ],
                       );
                     }).toList(),
