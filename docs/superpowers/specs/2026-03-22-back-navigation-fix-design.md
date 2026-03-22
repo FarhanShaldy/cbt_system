@@ -1,0 +1,268 @@
+# Design Spec: Back Navigation Fix — Defensive Pop + Desktop Back Button
+
+**Tanggal**: 2026-03-22
+**Status**: Approved
+**Scope**: exam_edit_screen, exam_creation_screen, exams_screen, dashboard_screen, exam_detail_screen
+
+---
+
+## Latar Belakang
+
+Dua masalah ditemukan pada halaman edit dan creation ujian guru:
+
+1. **"Nothing to pop" error** — `context.pop()` melempar `GoError` di web (Chrome) karena GoRouter tidak punya history stack saat halaman diakses langsung via URL atau via `context.go()`. Error ini juga berpotensi terjadi di Android jika navigasi awal menggunakan `context.go()`.
+
+2. **Tombol kembali selalu muncul di desktop** — `exam_edit_screen.dart` selalu menampilkan tombol back di AppBar tanpa memperhatikan ukuran layar. Di web/desktop, tombol ini tidak diperlukan karena guru menggunakan tombol "Batal" atau browser navigation. `exam_creation_screen.dart` sudah menangani ini dengan benar (`width < 768`).
+
+---
+
+## Solusi
+
+### Strategi: Defensive Pop + `context.push()`
+
+Kombinasi dua pendekatan:
+
+1. **Parent screens menggunakan `context.push()`** — saat membuka edit/creation screen, parent screen menggunakan `context.push()` agar GoRouter memiliki history stack. Ini memungkinkan `context.pop()` bekerja dengan benar di Android maupun web (untuk flow normal).
+
+2. **Child screens menggunakan defensive pop** — `_handleBack()` memeriksa `context.canPop()` sebelum memanggil `context.pop()`. Jika tidak ada yang bisa di-pop (direct URL access, deep link), fallback ke `context.go(parentRoute)`. Ini memastikan tidak ada error di kondisi apapun.
+
+### Mengapa kombinasi keduanya?
+
+- `context.push()` saja: tidak cukup untuk kasus akses langsung via URL (tidak ada stack)
+- Defensive pop saja: bekerja, tapi back animation kurang natural di Android
+- Kombinasi: bekerja optimal di semua kondisi
+
+### Tidak ada stale data concern
+
+- Jika user **save** → `_handleSubmit()` menggunakan `context.go()` ke exam_detail (fresh rebuild) ✅
+- Jika user **cancel** → pop kembali ke parent, tapi data tidak berubah karena tidak ada yang disimpan ✅
+
+---
+
+## File yang Diubah
+
+| File | Perubahan |
+|---|---|
+| `lib/screens/teacher/exam_edit/exam_edit_screen.dart` | Defensive pop di `_handleBack()` + hide back button di desktop |
+| `lib/screens/teacher/exam_creation/exam_creation_screen.dart` | Defensive pop di `_handleBack()` |
+| `lib/screens/teacher/exams_screen.dart` | 4 panggilan `go` → `push` (3x create, 1x edit) |
+| `lib/screens/teacher/dashboard_screen.dart` | 2 panggilan `go` → `push` (2x create) |
+| `lib/screens/teacher/exam_detail_screen.dart` | 1 panggilan `go` → `push` (1x edit) |
+
+---
+
+## Perubahan Detail
+
+### 1. `exam_edit_screen.dart`
+
+**A. `_handleBack()` — defensive pop:**
+
+```dart
+// SEBELUM
+Future<void> _handleBack() async {
+  final hasUnsaved = ref.read(examEditProvider(widget.examId)).hasUnsavedData;
+  if (!hasUnsaved) {
+    context.pop();
+    return;
+  }
+  await showDialog<void>(
+    ...
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(ctx), ...),
+      ElevatedButton(
+        onPressed: () {
+          Navigator.pop(ctx);
+          context.pop();  // ← perlu defensive
+        },
+        ...
+      ),
+    ],
+  );
+}
+
+// SESUDAH
+Future<void> _handleBack() async {
+  final hasUnsaved = ref.read(examEditProvider(widget.examId)).hasUnsavedData;
+  if (!hasUnsaved) {
+    _goBack();
+    return;
+  }
+  await showDialog<void>(
+    ...
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(ctx), ...),
+      ElevatedButton(
+        onPressed: () {
+          Navigator.pop(ctx);
+          _goBack();  // ← gunakan helper
+        },
+        ...
+      ),
+    ],
+  );
+}
+
+// Helper baru — extracted untuk menghindari duplikasi
+void _goBack() {
+  if (context.canPop()) {
+    context.pop();
+  } else {
+    context.go('/teacher/exams/${widget.examId}');
+  }
+}
+```
+
+**B. AppBar leading — hide back button di desktop:**
+
+```dart
+// SEBELUM
+leading: IconButton(
+  onPressed: _handleBack,
+  icon: const Icon(Icons.arrow_back),
+  tooltip: 'Kembali',
+),
+
+// SESUDAH
+leading: MediaQuery.of(context).size.width < 768
+    ? IconButton(
+        onPressed: _handleBack,
+        icon: const Icon(Icons.arrow_back),
+        tooltip: 'Kembali',
+      )
+    : null,
+```
+
+Breakpoint `768` konsisten dengan `exam_creation_screen.dart`.
+
+---
+
+### 2. `exam_creation_screen.dart`
+
+**`_handleBack()` — defensive pop:**
+
+```dart
+// SEBELUM
+void _handleBack() {
+  final hasData = ref.read(examCreationProvider).hasUnsavedData;
+  if (!hasData) {
+    context.pop();
+    return;
+  }
+  showDialog(
+    ...
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context), ...),
+      FilledButton(
+        onPressed: () {
+          Navigator.pop(context);
+          context.pop();  // ← perlu defensive
+        },
+        ...
+      ),
+    ],
+  );
+}
+
+// SESUDAH
+void _handleBack() {
+  final hasData = ref.read(examCreationProvider).hasUnsavedData;
+  if (!hasData) {
+    _goBack();
+    return;
+  }
+  showDialog(
+    ...
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context), ...),
+      FilledButton(
+        onPressed: () {
+          Navigator.pop(context);
+          _goBack();
+        },
+        ...
+      ),
+    ],
+  );
+}
+
+void _goBack() {
+  if (context.canPop()) {
+    context.pop();
+  } else {
+    context.go('/teacher/exams');
+  }
+}
+```
+
+---
+
+### 3. `exams_screen.dart`
+
+Tiga lokasi navigasi ke create screen dan satu ke edit screen:
+
+```dart
+// Baris 503 — SEBELUM
+onPressed: () => context.go('/teacher/exams/create'),
+// SESUDAH
+onPressed: () => context.push('/teacher/exams/create'),
+
+// Baris 519 — SEBELUM
+onPressed: () => context.go('/teacher/exams/create'),
+// SESUDAH
+onPressed: () => context.push('/teacher/exams/create'),
+
+// Baris 610 — SEBELUM
+onPressed: () => context.go('/teacher/exams/create'),
+// SESUDAH
+onPressed: () => context.push('/teacher/exams/create'),
+
+// Baris 940 — SEBELUM
+context.go('/teacher/exams/$examId/edit');
+// SESUDAH
+context.push('/teacher/exams/$examId/edit');
+```
+
+---
+
+### 4. `dashboard_screen.dart`
+
+```dart
+// Baris 306 — SEBELUM
+() => context.go('/teacher/exams/create'),
+// SESUDAH
+() => context.push('/teacher/exams/create'),
+
+// Baris 472 — SEBELUM
+onPressed: () => context.go('/teacher/exams/create'),
+// SESUDAH
+onPressed: () => context.push('/teacher/exams/create'),
+```
+
+---
+
+### 5. `exam_detail_screen.dart`
+
+```dart
+// Baris 270 — SEBELUM
+onPressed: () => context.go('/teacher/exams/${widget.examId}/edit'),
+// SESUDAH
+onPressed: () => context.push('/teacher/exams/${widget.examId}/edit'),
+```
+
+---
+
+## Yang Tidak Berubah
+
+- `_handleSubmit()` di kedua screen tetap menggunakan `context.go()` — setelah save, navigasi ke halaman detail adalah clean navigation (tidak perlu stack lama)
+- `PopScope` di kedua screen tetap menggunakan `canPop: false` — tetap mencegah pop default dan meneruskan ke `_handleBack()`
+- Admin exam edit screen (`admin_exam_edit_screen.dart`) — tidak diubah, bukan bagian dari scope ini
+- Breakpoint desktop/mobile: `768px` — konsisten dengan `exam_creation_screen.dart` yang sudah ada
+
+---
+
+## Out of Scope
+
+- Admin screens — tidak diubah
+- Student screens — tidak diubah
+- Stale data refresh saat kembali ke parent — tidak diperlukan (cancel tidak mengubah data)
+- Browser back button behavior — tidak dikontrol (native browser, di luar scope GoRouter)
