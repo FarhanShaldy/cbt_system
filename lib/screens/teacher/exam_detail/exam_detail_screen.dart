@@ -27,7 +27,7 @@ class TeacherExamDetailScreen extends ConsumerWidget {
     final layout = Scaffold(
       appBar: AppBar(
         title: const Text('Detail Ujian'),
-        leading: MediaQuery.of(context).size.width < 768
+        leading: MediaQuery.sizeOf(context).width < 768
             ? IconButton(
                 onPressed: () => _handleBack(context),
                 icon: const Icon(Icons.arrow_back),
