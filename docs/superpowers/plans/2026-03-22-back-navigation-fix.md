@@ -88,27 +88,38 @@ onPressed: () {
 
 ---
 
-- [ ] **Step 3: Buat AppBar leading responsive (width < 768)**
+- [ ] **Step 3: Buat AppBar leading responsive (width < 768) + nonaktifkan automaticallyImplyLeading**
 
-Ganti blok `leading:` di AppBar (baris 89-93):
+Ganti blok AppBar (area `leading:`) — tambahkan `automaticallyImplyLeading: false` DAN ganti `leading:`:
 
 ```dart
 // SEBELUM
-leading: IconButton(
-  onPressed: _handleBack,
-  icon: const Icon(Icons.arrow_back),
-  tooltip: 'Kembali',
-),
+AppBar(
+  title: const Text('Edit Ujian'),
+  leading: IconButton(
+    onPressed: _handleBack,
+    icon: const Icon(Icons.arrow_back),
+    tooltip: 'Kembali',
+  ),
+  ...
+)
 
 // SESUDAH
-leading: MediaQuery.of(context).size.width < 768
-    ? IconButton(
-        onPressed: _handleBack,
-        icon: const Icon(Icons.arrow_back),
-        tooltip: 'Kembali',
-      )
-    : null,
+AppBar(
+  title: const Text('Edit Ujian'),
+  automaticallyImplyLeading: false,
+  leading: MediaQuery.of(context).size.width < 768
+      ? IconButton(
+          onPressed: _handleBack,
+          icon: const Icon(Icons.arrow_back),
+          tooltip: 'Kembali',
+        )
+      : null,
+  ...
+)
 ```
+
+**Mengapa `automaticallyImplyLeading: false` diperlukan:** Setelah parent screen menggunakan `context.push()`, GoRouter stack terisi dan Flutter otomatis menampilkan back button via `automaticallyImplyLeading: true` (default AppBar) meski `leading: null`. Tanpa flag ini, tombol back tetap muncul di desktop.
 
 ---
 
@@ -194,7 +205,18 @@ onPressed: () {
 
 ---
 
-- [ ] **Step 3: Verifikasi tidak ada `context.pop()` sisa di file ini**
+- [ ] **Step 3: Tambahkan `automaticallyImplyLeading: false` di AppBar**
+
+`exam_creation_screen.dart` sudah memiliki responsive leading yang benar, tapi perlu `automaticallyImplyLeading: false` agar Flutter tidak auto-inject back button saat stack terisi:
+
+```dart
+// Tambahkan di AppBar (setelah title:)
+automaticallyImplyLeading: false,
+```
+
+---
+
+- [ ] **Step 5: Verifikasi tidak ada `context.pop()` sisa di file ini**
 
 ```bash
 grep -n "context\.pop()" lib/screens/teacher/exam_creation/exam_creation_screen.dart
@@ -203,7 +225,7 @@ Expected: tidak ada output.
 
 ---
 
-- [ ] **Step 4: Commit**
+- [ ] **Step 6: Commit**
 
 ```bash
 git add lib/screens/teacher/exam_creation/exam_creation_screen.dart

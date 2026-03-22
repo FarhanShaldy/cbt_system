@@ -136,6 +136,7 @@ Tombol back di AppBar **hanya ditampilkan di mobile** (width < 768px). Di deskto
 
 ```dart
 AppBar(
+  automaticallyImplyLeading: false,  // wajib — tanpa ini Flutter auto-inject back button saat stack terisi
   leading: MediaQuery.of(context).size.width < 768
       ? IconButton(
           onPressed: _handleBack,
@@ -275,6 +276,7 @@ Saat membuat teacher form screen baru, pastikan:
 - [ ] Form screen memiliki `_goBack()` helper dengan fallback route yang tepat
 - [ ] Form screen memiliki `_handleBack()` yang memeriksa `hasUnsavedData`
 - [ ] `PopScope(canPop: false)` membungkus Scaffold
+- [ ] `automaticallyImplyLeading: false` di AppBar
 - [ ] AppBar back button hanya muncul saat `width < 768`
 - [ ] Tombol "Batal" di AppBar actions selalu ditampilkan
 - [ ] `_handleSubmit()` menggunakan `context.go()` untuk navigasi setelah save

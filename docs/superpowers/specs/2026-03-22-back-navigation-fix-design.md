@@ -123,6 +123,7 @@ leading: IconButton(
 ),
 
 // SESUDAH
+automaticallyImplyLeading: false,
 leading: MediaQuery.of(context).size.width < 768
     ? IconButton(
         onPressed: _handleBack,
@@ -131,6 +132,8 @@ leading: MediaQuery.of(context).size.width < 768
       )
     : null,
 ```
+
+`automaticallyImplyLeading: false` wajib ditambahkan karena setelah parent screen menggunakan `context.push()`, GoRouter stack terisi dan Flutter akan otomatis menampilkan back button via `automaticallyImplyLeading: true` (default) meski `leading: null`. Tanpa flag ini, tombol back tetap muncul di desktop.
 
 Breakpoint `768` konsisten dengan `exam_creation_screen.dart`.
 
@@ -193,6 +196,21 @@ void _goBack() {
   }
 }
 ```
+
+**AppBar — `automaticallyImplyLeading: false`:**
+
+Tambahkan pada AppBar di `exam_creation_screen.dart` (AppBar leading sudah responsive sejak sebelumnya):
+
+```dart
+AppBar(
+  title: const Text('Buat Ujian Baru'),
+  automaticallyImplyLeading: false,  // ← tambahkan ini
+  leading: MediaQuery.of(context).size.width < 768 ? IconButton(...) : null,
+  ...
+)
+```
+
+Alasan sama dengan `exam_edit_screen.dart`: setelah parent pakai `context.push()`, stack terisi dan Flutter auto-inject back button jika `automaticallyImplyLeading` tidak di-set `false`.
 
 ---
 
