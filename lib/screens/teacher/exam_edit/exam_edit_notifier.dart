@@ -375,6 +375,14 @@ class ExamEditNotifier extends StateNotifier<ExamEditState> {
     state = state.copyWith(essayQuestions: updated, hasUnsavedData: true);
   }
 
+  void clearAllQuestions() {
+    state = state.copyWith(
+      mcQuestions: [],
+      essayQuestions: [],
+      hasUnsavedData: true,
+    );
+  }
+
   // ── Submit ────────────────────────────────────────────────────
 
   Future<bool> submit() async {

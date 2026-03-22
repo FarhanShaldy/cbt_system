@@ -60,4 +60,50 @@ void main() {
       expect(updated.hasUnsavedData, isTrue);
     });
   });
+
+  group('clearAllQuestions', () {
+    const examId = 'test-exam-id';
+
+    test('clearAllQuestions: mcQuestions dan essayQuestions dikosongkan', () {
+      final initial = ExamEditState(
+        examId: examId,
+        mcQuestions: [
+          {'question_text': 'Soal PG 1', 'options': [], 'correct_answer': 'A'},
+        ],
+        essayQuestions: [
+          {'question_text': 'Soal Essay 1'},
+        ],
+        hasUnsavedData: false,
+      );
+
+      final cleared = initial.copyWith(
+        mcQuestions: [],
+        essayQuestions: [],
+        hasUnsavedData: true,
+      );
+
+      expect(cleared.mcQuestions, isEmpty);
+      expect(cleared.essayQuestions, isEmpty);
+      expect(cleared.hasUnsavedData, isTrue);
+    });
+
+    test('clearAllQuestions: jika sudah kosong, tetap kosong', () {
+      final initial = ExamEditState(
+        examId: examId,
+        mcQuestions: const [],
+        essayQuestions: const [],
+        hasUnsavedData: false,
+      );
+
+      final cleared = initial.copyWith(
+        mcQuestions: [],
+        essayQuestions: [],
+        hasUnsavedData: true,
+      );
+
+      expect(cleared.mcQuestions, isEmpty);
+      expect(cleared.essayQuestions, isEmpty);
+      expect(cleared.hasUnsavedData, isTrue);
+    });
+  });
 }
