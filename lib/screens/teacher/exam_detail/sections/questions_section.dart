@@ -108,35 +108,31 @@ class QuestionsSection extends ConsumerWidget {
     required bool isExpanded,
     required VoidCallback onTap,
   }) {
-    return Row(
-      children: [
-        InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppTheme.spacingSm, horizontal: 4),
-            child: Row(
-              children: [
-                Icon(
-                  isExpanded ? Icons.expand_less : Icons.expand_more,
-                  color: color,
-                ),
-                const SizedBox(width: AppTheme.spacingSm),
-                Icon(icon, color: color),
-                const SizedBox(width: AppTheme.spacingSm),
-                Flexible(
-                  child: Text(
-                    label,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppTheme.spacingSm, horizontal: 4),
+        child: Row(
+          children: [
+            Icon(
+              isExpanded ? Icons.expand_less : Icons.expand_more,
+              color: color,
             ),
-          ),
+            const SizedBox(width: AppTheme.spacingSm),
+            Icon(icon, color: color),
+            const SizedBox(width: AppTheme.spacingSm),
+            Flexible(
+              child: Text(
+                label,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 
