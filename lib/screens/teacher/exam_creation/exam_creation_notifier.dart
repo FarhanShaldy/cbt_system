@@ -548,6 +548,13 @@ class ExamCreationNotifier extends StateNotifier<ExamCreationState> {
     state = state.copyWith(essayQuestions: updated);
   }
 
+  void clearAllQuestions() {
+    state = state.copyWith(
+      mcQuestions: [],
+      essayQuestions: [],
+    );
+  }
+
   // ========= GROUP: File Upload =========
 
   // Buka file picker untuk file soal (.txt / .docx)
