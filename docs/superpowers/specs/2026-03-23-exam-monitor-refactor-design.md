@@ -16,7 +16,7 @@
 - 4 section UI berbeda (exam header, tab aktif, tab selesai, tab semua)
 - Dialog inline di `_endStudentSession()`
 - Supabase calls langsung di dalam `ConsumerStatefulWidget`
-- Timer.periodic leak — tidak ada `cancel()` di `dispose()`
+- Timer.periodic leak — objek `Timer` tidak pernah disimpan ke field, sehingga tidak bisa di-cancel saat widget di-dispose
 
 ---
 
@@ -49,7 +49,7 @@ lib/screens/teacher/exam_monitor/
         └── end_session_dialog.dart     # ~50 baris
 ```
 
-`session_cards/` mendapat subfolder karena memiliki 3 file pendukung — sesuai aturan blueprint.
+`session_cards/` adalah ekstensi yang disengaja dari aturan subfolder blueprint. Aturan blueprint menyatakan subfolder dibuat untuk *section kompleks dengan file pendukungnya sendiri*. Di sini, tiga card/dialog (`active_session_card`, `completed_session_card`, `end_session_dialog`) adalah komponen bersama yang dipakai oleh lebih dari satu section (`all_sessions_section` memakai keduanya). Menempatkan file-file ini di `session_cards/` adalah keputusan pragmatis untuk menghindari duplikasi, dan lebih tepat daripada memaksakan tiap section punya subfolder sendiri untuk komponen yang di-share.
 
 ---
 
@@ -62,7 +62,7 @@ class ExamMonitorState {
   final List<Map<String, dynamic>> completedSessions;
   final List<Map<String, dynamic>> allSessions;
   final bool isLoading;
-  final String? errorMessage;  // null-passthrough: null = hapus error
+  final String? errorMessage;
 
   const ExamMonitorState({
     this.exam,
@@ -72,8 +72,32 @@ class ExamMonitorState {
     this.isLoading = false,
     this.errorMessage,
   });
+
+  ExamMonitorState copyWith({
+    Map<String, dynamic>? exam,
+    List<Map<String, dynamic>>? activeSessions,
+    List<Map<String, dynamic>>? completedSessions,
+    List<Map<String, dynamic>>? allSessions,
+    bool? isLoading,
+    String? errorMessage,
+    bool clearExam = false,
+    bool clearError = false,
+  }) {
+    return ExamMonitorState(
+      exam: clearExam ? null : (exam ?? this.exam),
+      activeSessions: activeSessions ?? this.activeSessions,
+      completedSessions: completedSessions ?? this.completedSessions,
+      allSessions: allSessions ?? this.allSessions,
+      isLoading: isLoading ?? this.isLoading,
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+    );
+  }
 }
 ```
+
+**Catatan null-passthrough:**
+- `exam` dan `errorMessage` adalah field nullable yang bisa di-clear. Karena `copyWith` tidak bisa membedakan "tidak dikirim" vs "dikirim null" untuk tipe `T?`, digunakan flag boolean `clearExam` dan `clearError`. Passing `clearError: true` akan set `errorMessage` ke `null`; tanpa flag, nilai lama dipertahankan.
+- `activeSessions`, `completedSessions`, `allSessions`, `isLoading` selalu menggunakan `?? this.field` — tidak boleh null.
 
 ---
 
@@ -91,7 +115,7 @@ final examMonitorProvider = StateNotifierProvider.autoDispose
 
 | Group | Methods | Keterangan |
 |---|---|---|
-| Inisialisasi | `loadExamData()` | Fetch exam + sessions dari Supabase, set polling |
+| Inisialisasi | `loadExamData()` | Fetch exam + sessions dari Supabase; enrich tiap sesi dengan user data dan normalisasi `student_results` (list → `Map?`) |
 | Aksi | `endStudentSession(sessionId)` | Update status sesi ke Completed |
 | Utilities | `formatDateTime(String?)` | Format datetime WIB untuk display |
 | Utilities | `formatDuration(dynamic)` | Format detik → string `Xj Ym Zd` |
@@ -141,6 +165,8 @@ void dispose() {
 ### `exam_header_section.dart`
 Menampilkan info ujian (judul, mata pelajaran, kelas, status aktif/tidak) dan 3 stat cards (Total Peserta, Sedang Mengerjakan, Selesai). Butuh `examId` via constructor untuk akses `.family` provider.
 
+> **Catatan Rule 3:** Passing `examId` via constructor ke section **bukan** prop drilling state. `examId` adalah routing key (identifier statis dari URL), bukan bagian dari `ExamMonitorState`. Ini adalah pola standar untuk `.family` provider di project ini — konsisten dengan cara `TeacherExamDetailScreen` dan screen lain meneruskan `examId` ke section-nya.
+
 ### `active_sessions_section.dart`
 `ListView.builder` yang render `ActiveSessionCard` dari `state.activeSessions`. Tampilkan pesan empty state sederhana jika list kosong.
 
@@ -154,7 +180,9 @@ Menampilkan info ujian (judul, mata pelajaran, kelas, status aktif/tidak) dan 3 
 Card untuk sesi aktif. Menampilkan nama siswa, durasi (via `notifier.getSessionDurationSeconds`), nomor soal, sisa waktu. Tombol "Akhiri Sesi" membuka `EndSessionDialog`.
 
 ### `session_cards/completed_session_card.dart`
-Card untuk sesi selesai. Menampilkan nama siswa, waktu mulai/selesai, persentase nilai. Handle parsing `student_results` (list vs object) dilakukan di sini karena merupakan transformasi data untuk display.
+Card untuk sesi selesai. Menampilkan nama siswa, waktu mulai/selesai, persentase nilai. Card hanya membaca field yang sudah dinormalisasi dari state — tidak ada type-checking atau parsing di sini.
+
+> **Catatan Rule 2:** Normalisasi `student_results` (handle list vs object dari API Supabase) dilakukan di Notifier dalam `loadExamData()`, saat sesi di-loop untuk enrich user data. Setelah normalisasi, `student_results` di state selalu berupa `Map<String, dynamic>?` (bukan list), sehingga card tidak perlu melakukan parsing apapun.
 
 ### `session_cards/end_session_dialog.dart`
 Dialog konfirmasi akhiri sesi. Memanggil `ref.read(examMonitorProvider(examId).notifier).endStudentSession(sessionId)` langsung dari dalam dialog.
@@ -188,9 +216,19 @@ Urutan:
 - Hot restart, test manual semua fitur
 
 ### Fase 5 — Dokumentasi & Cleanup
-- Hapus file lama `lib/screens/teacher/exam_monitor_screen.dart`
+- Verifikasi route baru berjalan normal
+- Tambah komentar section di file lama (sebagai checkpoint sebelum hapus):
+  ```
+  // ========= SECTION: Nama Section =========
+  // Fungsi : ...
+  // Fields : ...
+  // Methods: ...
+  // =========================================
+  ```
 - Buat `docs/Fitur/Teacher/exam_monitor_refactor_design.md`
 - Update tabel riwayat di blueprint
+- Hapus file lama `lib/screens/teacher/exam_monitor_screen.dart`
+- `dart analyze` — pastikan tidak ada import rusak
 - Commit
 
 ---
