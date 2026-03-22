@@ -23,6 +23,7 @@ class ActiveSessionCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(examMonitorProvider(examId)); // rebuild saat state berubah
     final notifier = ref.read(examMonitorProvider(examId).notifier);
     final studentName = session['users']?['full_name'] ?? 'Siswa Tidak Diketahui';
     final duration = notifier.getSessionDurationSeconds(session);
