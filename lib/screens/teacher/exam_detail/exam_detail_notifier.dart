@@ -127,8 +127,8 @@ class ExamDetailNotifier extends StateNotifier<ExamDetailState> {
             end_time,
             status,
             remaining_time,
-            score,
-            users!inner(full_name)
+            users!inner(full_name),
+            student_results(score)
           ''')
           .eq('exam_id', _examId)
           .order('start_time', ascending: false);

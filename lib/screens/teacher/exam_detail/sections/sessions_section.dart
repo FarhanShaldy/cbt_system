@@ -69,9 +69,10 @@ class SessionsSection extends ConsumerWidget {
     ExamDetailNotifier notifier,
   ) {
     final studentName = session['users']?['full_name'] ?? 'Siswa Tidak Diketahui';
-    final status = _getSessionStatus(session['status'] ?? 'not_started');
-    final statusColor = _getSessionStatusColor(session['status'] ?? 'not_started');
-    final score = session['score'];
+    final status = _getSessionStatus(session['status'] ?? '');
+    final statusColor = _getSessionStatusColor(session['status'] ?? '');
+    final resultsList = session['student_results'] as List? ?? [];
+    final score = resultsList.isNotEmpty ? resultsList.first['score'] : null;
 
     return Card(
       margin: const EdgeInsets.only(bottom: AppTheme.spacingSm),
@@ -137,20 +138,18 @@ class SessionsSection extends ConsumerWidget {
 
   String _getSessionStatus(String status) {
     switch (status) {
-      case 'in_progress': return 'Sedang Berlangsung';
-      case 'completed': return 'Selesai';
-      case 'not_started': return 'Belum Dimulai';
-      case 'expired': return 'Kadaluarsa';
+      case 'In Progress': return 'Sedang Berlangsung';
+      case 'Completed': return 'Selesai';
+      case 'Terminated': return 'Dihentikan';
       default: return status;
     }
   }
 
   Color _getSessionStatusColor(String status) {
     switch (status) {
-      case 'in_progress': return AppTheme.materialOrange;
-      case 'completed': return AppTheme.materialGreen;
-      case 'not_started': return AppTheme.materialBlue;
-      case 'expired': return AppTheme.materialRed;
+      case 'In Progress': return AppTheme.materialOrange;
+      case 'Completed': return AppTheme.materialGreen;
+      case 'Terminated': return AppTheme.materialRed;
       default: return AppTheme.grey500;
     }
   }
