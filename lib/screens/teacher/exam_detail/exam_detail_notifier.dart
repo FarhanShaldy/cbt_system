@@ -144,6 +144,7 @@ class ExamDetailNotifier extends StateNotifier<ExamDetailState> {
         }
       }
 
+      if (!mounted) return;
       state = state.copyWith(
         exam: examResponse,
         questions: List<Map<String, dynamic>>.from(questionsResponse),
@@ -156,6 +157,7 @@ class ExamDetailNotifier extends StateNotifier<ExamDetailState> {
     } catch (e, stackTrace) {
       debugPrint('[ExamDetail] ERROR loadExamDetails: $e');
       debugPrint('[ExamDetail] StackTrace: $stackTrace');
+      if (!mounted) return;
       state = state.copyWith(isLoading: false, errorMessage: e.toString());
     }
   }
@@ -186,11 +188,13 @@ class ExamDetailNotifier extends StateNotifier<ExamDetailState> {
     try {
       await _supabase.from('exams').delete().eq('id', _examId);
       debugPrint('=== [ExamDetail] deleteExam() SELESAI ===');
+      if (!mounted) return false;
       _ref.read(notificationProvider.notifier).showSuccess('Ujian berhasil dihapus');
       return true;
     } catch (e, stackTrace) {
       debugPrint('[ExamDetail] ERROR deleteExam: $e');
       debugPrint('[ExamDetail] StackTrace: $stackTrace');
+      if (!mounted) return false;
       _ref.read(notificationProvider.notifier).showError('Gagal menghapus ujian: $e');
       return false;
     }
