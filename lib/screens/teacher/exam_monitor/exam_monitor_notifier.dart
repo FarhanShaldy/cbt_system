@@ -192,7 +192,7 @@ class ExamMonitorNotifier extends StateNotifier<ExamMonitorState> {
       await _supabase
           .from('student_exam_sessions')
           .update({
-            'status': 'completed',
+            'status': 'Completed',
             'end_time': DateTime.now().toIso8601String(),
           })
           .eq('id', sessionId);
