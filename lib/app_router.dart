@@ -17,7 +17,7 @@ import 'screens/student/student_answer_review.dart';
 import 'screens/teacher/dashboard/dashboard_screen.dart';
 import 'screens/teacher/exam_creation/exam_creation_screen.dart';
 import 'screens/teacher/exam_import_screen.dart';
-import 'screens/teacher/exams_screen.dart';
+import 'screens/teacher/exams/exams_screen.dart';
 import 'screens/teacher/exam_detail/exam_detail_screen.dart';
 import 'screens/teacher/exam_edit/exam_edit_screen.dart';
 import 'screens/teacher/exam_monitor/exam_monitor_screen.dart';
