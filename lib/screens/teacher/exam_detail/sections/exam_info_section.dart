@@ -47,14 +47,15 @@ class ExamInfoSection extends ConsumerWidget {
             ),
             const SizedBox(height: AppTheme.spacingMd),
             if (exam['description'] != null &&
-                exam['description'].toString().isNotEmpty)
+                exam['description'].toString().isNotEmpty) ...[
               Text(
                 exam['description'],
                 style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
-            const SizedBox(height: AppTheme.spacingMd),
+              const SizedBox(height: AppTheme.spacingMd),
+            ],
             _buildInfoGrid(context, exam, state, notifier),
           ],
         ),
