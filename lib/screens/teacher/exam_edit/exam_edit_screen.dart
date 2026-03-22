@@ -38,7 +38,7 @@ class _TeacherExamEditScreenState
     final hasUnsaved =
         ref.read(examEditProvider(widget.examId)).hasUnsavedData;
     if (!hasUnsaved) {
-      context.pop();
+      _goBack();
       return;
     }
 
@@ -56,13 +56,21 @@ class _TeacherExamEditScreenState
           ElevatedButton(
             onPressed: () {
               Navigator.pop(ctx); // tutup dialog
-              context.pop();      // pop screen
+              _goBack();
             },
             child: const Text('Keluar'),
           ),
         ],
       ),
     );
+  }
+
+  void _goBack() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/teacher/exams/${widget.examId}');
+    }
   }
 
   Future<void> _handleSubmit() async {
@@ -86,11 +94,13 @@ class _TeacherExamEditScreenState
     final layout = Scaffold(
       appBar: AppBar(
         title: const Text('Edit Ujian'),
-        leading: IconButton(
-          onPressed: _handleBack,
-          icon: const Icon(Icons.arrow_back),
-          tooltip: 'Kembali',
-        ),
+        leading: MediaQuery.of(context).size.width < 768
+            ? IconButton(
+                onPressed: _handleBack,
+                icon: const Icon(Icons.arrow_back),
+                tooltip: 'Kembali',
+              )
+            : null,
         actions: [
           IconButton(
             onPressed: state.isSaving ? null : _handleSubmit,
