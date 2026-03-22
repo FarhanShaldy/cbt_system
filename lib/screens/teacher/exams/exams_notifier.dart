@@ -81,6 +81,7 @@ class ExamsState {
 // ─── Notifier ─────────────────────────────────────────────────
 
 class ExamsNotifier extends StateNotifier<ExamsState> {
+  // TODO: akan dipakai untuk CRUD / notifikasi di fase berikutnya
   // ignore: unused_field
   final Ref _ref;
   static final _supabase = Supabase.instance.client;
@@ -119,6 +120,7 @@ class ExamsNotifier extends StateNotifier<ExamsState> {
           .order('created_at', ascending: false);
 
       final exams = List<Map<String, dynamic>>.from(examsResponse);
+      if (!mounted) return;
 
       // Fetch filter options secara paralel
       final results = await Future.wait([
@@ -126,13 +128,11 @@ class ExamsNotifier extends StateNotifier<ExamsState> {
         _supabase.from('classes').select('id, name').order('name'),
         _supabase.from('exam_types').select('id, name').order('name'),
       ]);
+      if (!mounted) return;
 
-      final subjects = List<Map<String, dynamic>>.from(results[0])
-        ..sort((a, b) => (a['name'] as String).compareTo(b['name'] as String));
-      final classes = List<Map<String, dynamic>>.from(results[1])
-        ..sort((a, b) => (a['name'] as String).compareTo(b['name'] as String));
-      final examTypes = List<Map<String, dynamic>>.from(results[2])
-        ..sort((a, b) => (a['name'] as String).compareTo(b['name'] as String));
+      final subjects = List<Map<String, dynamic>>.from(results[0]);
+      final classes = List<Map<String, dynamic>>.from(results[1]);
+      final examTypes = List<Map<String, dynamic>>.from(results[2]);
 
       final statuses = <Map<String, dynamic>>[
         {'id': 'Semua', 'name': 'Semua'},
@@ -177,6 +177,7 @@ class ExamsNotifier extends StateNotifier<ExamsState> {
             .eq('exam_id', examId);
         updatedExams[i]['question_count'] = response.length;
       }
+      if (!mounted) return;
       state = state.copyWith(
           exams: updatedExams, errorMessage: state.errorMessage);
       _applyFilters();
