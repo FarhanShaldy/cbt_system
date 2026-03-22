@@ -39,6 +39,8 @@ Logika ditempatkan di Flutter notifier (bukan database trigger), sehingga:
 
 ## Perubahan File
 
+Hanya **1 file** yang berubah:
+
 ### `lib/screens/teacher/exam_edit/exam_edit_notifier.dart`
 
 Method `updateStatus()` dimodifikasi dari:
@@ -56,7 +58,7 @@ void updateStatus(String status) {
   if (status == 'Inactive') {
     state = state.copyWith(
       selectedStatus: status,
-      endTime: _convertWibToUtc(DateTime.now()),
+      endTime: DateTime.now().toUtc(),
       hasUnsavedData: true,
     );
   } else {
@@ -68,10 +70,10 @@ void updateStatus(String status) {
 }
 ```
 
-**Catatan implementasi:**
-- `_convertWibToUtc(DateTime.now())` menggunakan method yang sudah ada di notifier: `wib.subtract(const Duration(hours: 7))`
-- `state.endTime` disimpan dalam UTC, konsisten dengan field lainnya
-- `ScheduleSection` sudah menggunakan `ref.watch()` sehingga akan otomatis re-render ketika `endTime` berubah — **tidak ada perubahan di UI layer**
+**Catatan implementasi — timezone:**
+- Gunakan `DateTime.now().toUtc()` secara langsung, **bukan** `_convertWibToUtc(DateTime.now())`
+- `_convertWibToUtc()` mengasumsikan input adalah WIB, sedangkan `DateTime.now()` mengembalikan local time perangkat yang bisa berbeda timezone di emulator/laptop developer
+- `DateTime.now().toUtc()` selalu menghasilkan UTC yang benar, konsisten dengan field `endTime` lainnya di state
 
 ---
 
@@ -83,11 +85,14 @@ Guru pilih "Inactive" di dropdown (config_section.dart)
 notifier.updateStatus('Inactive') dipanggil
         ↓
 state.selectedStatus = 'Inactive'
-state.endTime = DateTime.now() dikonversi ke UTC
+state.endTime = DateTime.now().toUtc()
 state.hasUnsavedData = true
         ↓
 ScheduleSection re-render otomatis via ref.watch()
-→ Field "Waktu Selesai" menampilkan waktu sekarang (WIB)
+→ ScheduleSection memanggil notifier.toWib(state.endTime!) untuk konversi tampilan
+→ Field "Waktu Selesai" menampilkan waktu sekarang dalam WIB
+  Jika sebelumnya endTime = null, tampilan berubah dari "Pilih waktu"
+  menjadi timestamp — ini perilaku yang disengaja (intentional)
         ↓
 Guru tekan tombol Simpan (✓)
         ↓
@@ -100,11 +105,27 @@ WHERE id = examId
 
 ---
 
+## Edge Cases
+
+### 1. `endTime` sebelumnya `null`
+Jika guru belum pernah mengisi "Waktu Selesai", field menampilkan "Pilih waktu". Setelah status diset `Inactive`, `endTime` menjadi non-null dan tampilan berubah ke timestamp sekarang (WIB). Ini perilaku yang **disengaja dan diinginkan**.
+
+### 2. `startTime` di masa depan (status `Scheduled` → `Inactive`)
+Jika `startTime` masih di masa depan dan guru set status ke `Inactive`, maka `endTime` (= sekarang) akan lebih awal dari `startTime`. Validasi di `submit()` akan **menolak** simpan dengan error:
+> *"Waktu mulai harus sebelum waktu selesai"*
+
+Ini adalah **perilaku yang disengaja**. Business rule: jika ujian berstatus `Scheduled` dan guru ingin membatalkan, ujian cukup **dihapus** — bukan di-Inactive-kan. `Inactive` diperuntukkan untuk ujian yang sudah berjalan (`Active`) dan ingin dihentikan lebih awal.
+
+### 3. Operasi bersamaan (picker + dropdown)
+Jika guru membuka picker "Waktu Selesai" (operasi async) dan saat picker terbuka juga memilih `Inactive` di dropdown, keduanya menulis ke `state.endTime`. Yang menang adalah **operasi yang selesai terakhir** (last-write-wins). Ini perilaku yang dapat diterima karena skenario ini sangat jarang dan tidak mengakibatkan data corrupt.
+
+---
+
 ## Yang Tidak Berubah
 
-- `config_section.dart` — tidak ada perubahan, `onChanged` tetap memanggil `notifier.updateStatus(v)`
-- `schedule_section.dart` — tidak ada perubahan, sudah reactive via `ref.watch()`
-- `submit()` di notifier — tidak ada perubahan, `state.endTime` sudah berisi nilai yang benar
+- `config_section.dart` — tidak ada perubahan; `onChanged` tetap memanggil `notifier.updateStatus(v)`. Dropdown menggunakan `initialValue`, bukan `value` — ini pre-existing dan tidak mempengaruhi fitur ini karena perubahan `selectedStatus` selalu berasal dari interaksi user dengan dropdown itu sendiri (bukan dari external state change)
+- `schedule_section.dart` — tidak ada perubahan; sudah reactive via `ref.watch()`
+- `submit()` di notifier — tidak ada perubahan; validasi bahwa `startTime` harus sebelum `endTime` tetap berlaku
 - Database schema — tidak ada perubahan
 - Supabase triggers — tidak ada perubahan
 
@@ -115,3 +136,4 @@ WHERE id = examId
 - Auto-update status dari sisi server (cron job / DB trigger) — sudah ada cron terpisah
 - Perubahan dua arah (misal: ubah `end_time` ke masa lalu → auto `Inactive`) — tidak diimplementasi
 - Revert `end_time` ke nilai semula jika status diubah kembali dari `Inactive` — tidak diimplementasi
+- Relaksasi validasi `startTime < endTime` untuk status `Inactive` — tidak diimplementasi; guru cukup hapus ujian jika ingin membatalkan ujian `Scheduled`
