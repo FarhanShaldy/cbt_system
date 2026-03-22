@@ -105,11 +105,14 @@ class ExamDetailState {
 ## ExamDetailNotifier
 
 ```dart
-final examDetailProvider =
-    StateNotifierProvider.autoDispose<ExamDetailNotifier, ExamDetailState>(
-  (ref) => ExamDetailNotifier(ref, examId),
+// Provider menggunakan .family karena membutuhkan examId sebagai parameter
+final examDetailProvider = StateNotifierProvider.autoDispose
+    .family<ExamDetailNotifier, ExamDetailState, String>(
+  (ref, examId) => ExamDetailNotifier(ref, examId),
 );
 ```
+
+> **Catatan call site:** Karena menggunakan `.family`, semua pemanggilan di screen dan sections menggunakan `examDetailProvider(examId)`, bukan `examDetailProvider`. Contoh: `ref.watch(examDetailProvider(examId))`, `ref.read(examDetailProvider(examId).notifier)`.
 
 **Method list:**
 
@@ -119,11 +122,20 @@ final examDetailProvider =
 | `refresh()` | `exam_detail_screen.dart` → `RefreshIndicator.onRefresh` | Delegate ke `loadExamDetails()` |
 | `toggleMcSection()` | `questions_section.dart` → `InkWell.onTap` | Toggle `mcSectionExpanded` |
 | `toggleEssaySection()` | `questions_section.dart` → `InkWell.onTap` | Toggle `essaySectionExpanded` |
-| `deleteExam()` | `exam_detail_screen.dart` → `_handleDelete()` (setelah user confirm) | Delete dari Supabase → navigate ke `/teacher/exams` |
-| `formatDateTime()` | `exam_info_section.dart`, `sessions_section.dart` | Public helper — konversi + format string tanggal WIB |
+| `deleteExam()` | `exam_detail_screen.dart` → `_handleDelete()` (setelah user confirm) | Delete dari Supabase → `context.go('/teacher/exams')` (bukan `pop`) |
+| `formatDateTime(String? dateTimeStr, {bool convertToWib = true})` | `exam_info_section.dart`, `sessions_section.dart` | Public helper — konversi + format string tanggal WIB |
+
+> **Catatan `formatDateTime`:** Parameter `convertToWib` dipertahankan dari implementasi asli. Di `exam_info_section.dart` dipanggil tanpa parameter (default `true` = konversi UTC→WIB). Di `sessions_section.dart` dipanggil dengan `convertToWib: false` untuk waktu sesi — karena waktu sesi sudah tersimpan dalam format yang tidak memerlukan konversi ulang.
 
 **Helper private (di Notifier):**
-- `_convertUtcToWib()` — dipanggil oleh `formatDateTime()`
+- `_convertUtcToWib()` — dipanggil oleh `formatDateTime()` hanya jika `convertToWib == true`
+
+**Field yang di-fetch tapi tidak di-render:**
+- `max_attempts` (dari tabel `exams`) — di-fetch agar query konsisten dengan kebutuhan masa depan, tapi tidak ditampilkan di UI saat ini
+- `remaining_time` (dari tabel `student_exam_sessions`) — sama, di-fetch tapi tidak ditampilkan
+
+**Field yang perlu ditambahkan ke query (tidak ada di screen asli):**
+- `score` harus ditambahkan ke SELECT `student_exam_sessions` di `loadExamDetails()`. Query asli tidak menyertakan field ini, sehingga `session['score']` selalu `null`. Notifier harus menambahkan `score` agar rendering skor di `sessions_section.dart` berfungsi.
 
 **Helper private (di masing-masing section):**
 - `_getExamStatus()`, `_getStatusColor()` → di `exam_info_section.dart`
@@ -140,9 +152,13 @@ final examDetailProvider =
 > **Alasan `ConsumerWidget` bukan `ConsumerStatefulWidget`:** Screen tidak memiliki form, tidak memerlukan `GlobalKey<FormState>`, dan tidak memiliki local mutable state. Semua state (termasuk expand/collapse) dikelola oleh `ExamDetailNotifier`.
 
 **Struktur:**
-- `PopScope` + `_handleBack()` — langsung `context.pop()` tanpa dialog (screen read-only, tidak ada unsaved data)
+- `PopScope(canPop: false)` + `_handleBack()` — langsung `context.pop()` tanpa dialog (screen read-only, tidak ada unsaved data)
+
+> **Catatan perubahan navigasi:** Screen asli menggunakan `context.go('/teacher/exams')` pada leading back button. Refactor mengganti ini dengan `context.pop()` di `_handleBack()` — lebih konvensional dan aman selama screen selalu di-push ke stack oleh router (bukan di-go). Ini adalah perubahan yang disengaja.
+>
+> **Catatan asimetri navigasi:** `_handleBack()` menggunakan `context.pop()` (kembali ke halaman sebelumnya di stack), sedangkan `notifier.deleteExam()` menggunakan `context.go('/teacher/exams')` (hard navigation ke list ujian). Ini disengaja: setelah delete, stack lama tidak valid sehingga `pop()` tidak tepat.
 - `ResponsiveLayoutWrapper` di level screen (mobile layout = web layout, tanpa bottom nav)
-- `RefreshIndicator` membungkus body, memanggil `ref.read(examDetailProvider.notifier).refresh()`
+- `RefreshIndicator` membungkus body, memanggil `ref.read(examDetailProvider(examId).notifier).refresh()`
 
 **AppBar actions:**
 - `IconButton` Edit → `context.push('/teacher/exams/${examId}/edit')`
@@ -153,7 +169,7 @@ final examDetailProvider =
 
 **`_handleDelete()`** (private method di screen):
 - Tampilkan `AlertDialog` konfirmasi
-- On confirm → `ref.read(examDetailProvider.notifier).deleteExam()`
+- On confirm → `ref.read(examDetailProvider(examId).notifier).deleteExam()`
 
 **Conditional body (private methods di screen):**
 ```
@@ -183,23 +199,24 @@ SessionsSection()
 ### `exam_info_section.dart`
 - Card dengan judul ujian + status badge
 - Info grid: mata pelajaran, kelas, tipe ujian, durasi, waktu mulai/selesai, jumlah soal, peserta, acak soal, tampilkan hasil
-- Membaca data dari `ref.watch(examDetailProvider)`
-- Memanggil `ref.read(examDetailProvider.notifier).formatDateTime()` untuk format waktu
+- Membaca data dari `ref.watch(examDetailProvider(examId))`
+- Memanggil `ref.read(examDetailProvider(examId).notifier).formatDateTime()` untuk format waktu (default `convertToWib: true`)
 - Private methods: `_getExamStatus()`, `_getStatusColor()`, `_buildInfoGrid()`, `_buildInfoRow()`
 
 ### `questions_section.dart`
 - MC section: collapsible dengan `AnimatedCrossFade`, header `InkWell` memanggil `notifier.toggleMcSection()`
 - Essay section: collapsible dengan `AnimatedCrossFade`, header `InkWell` memanggil `notifier.toggleEssaySection()`
 - Empty state inline jika `state.questions.isEmpty`
-- Membaca data dari `ref.watch(examDetailProvider)`
+- Membaca data dari `ref.watch(examDetailProvider(examId))`
 - Private method: `_buildQuestionItem()`
 
 ### `sessions_section.dart`
 - Header "Sesi Ujian (n)"
 - Empty state jika `state.examSessions.isEmpty`
 - List sesi siswa: avatar inisial, nama, waktu mulai/selesai, status badge, skor (jika ada)
-- Membaca data dari `ref.watch(examDetailProvider)`
-- Memanggil `ref.read(examDetailProvider.notifier).formatDateTime()` untuk format waktu
+- **Rendering skor:** tampilkan hanya jika `session['score'] != null`. Warna: hijau (`AppTheme.materialGreen`) jika `score >= 70`, orange (`AppTheme.materialOrange`) jika `score < 70`. Nilai `score` dari Supabase bertipe `num` — gunakan casting yang aman (`(session['score'] as num)`)
+- Membaca data dari `ref.watch(examDetailProvider(examId))`
+- Memanggil `ref.read(examDetailProvider(examId).notifier).formatDateTime(..., convertToWib: false)` untuk waktu sesi
 - Private methods: `_getSessionStatus()`, `_getSessionStatusColor()`, `_buildSessionItem()`
 
 ---
@@ -222,6 +239,6 @@ SessionsSection()
 □ File lama sudah dihapus
 □ Route sudah mengarah ke file baru (dalam folder baru)
 □ Dokumentasi fitur sudah ditulis di docs/Fitur/Teacher/exam_detail_refactor_design.md
-□ Tabel riwayat di blueprint sudah diupdate
+□ Tabel riwayat di blueprint sudah diupdate ✓ (sudah ditambahkan saat spec ditulis)
 □ Commit sudah dibuat dengan pesan yang jelas
 ```
