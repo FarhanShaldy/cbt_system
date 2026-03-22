@@ -19,9 +19,36 @@ class QuestionSection extends ConsumerWidget {
   final String examId;
   const QuestionSection({super.key, required this.examId});
 
+  void _confirmClear(BuildContext context, WidgetRef ref) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Hapus semua soal?'),
+        content: const Text(
+            'Semua soal akan dihapus. Tindakan ini tidak bisa dibatalkan.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () {
+              Navigator.pop(ctx);
+              ref.read(examEditProvider(examId).notifier).clearAllQuestions();
+            },
+            child: const Text('Hapus Semua'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(examEditProvider(examId));
+    final bool hasQuestions =
+        state.mcQuestions.isNotEmpty || state.essayQuestions.isNotEmpty;
 
     return Column(
       children: [
@@ -48,6 +75,20 @@ class QuestionSection extends ConsumerWidget {
             weight: 100 - state.mcWeight,
             isWeightReadOnly: true,
           ),
+        if (hasQuestions) ...[
+          const SizedBox(height: 16),
+          OutlinedButton.icon(
+            onPressed: () => _confirmClear(context, ref),
+            icon: const Icon(Icons.delete_sweep, color: Colors.red),
+            label: const Text(
+              'Bersihkan Semua Soal',
+              style: TextStyle(color: Colors.red),
+            ),
+            style: OutlinedButton.styleFrom(
+              side: const BorderSide(color: Colors.red),
+            ),
+          ),
+        ],
       ],
     );
   }
