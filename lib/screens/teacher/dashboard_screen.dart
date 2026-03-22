@@ -303,7 +303,7 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
                 'Buat Ujian',
                 Icons.add_circle,
                 AppTheme.primaryBlue,
-                () => context.go('/teacher/exams/create'),
+                () => context.push('/teacher/exams/create'),
                 isSmallScreen,
               ),
             ),
@@ -469,7 +469,7 @@ class _TeacherDashboardScreenState extends ConsumerState<TeacherDashboardScreen>
             ),
             const SizedBox(height: AppTheme.spacingLg),
             ElevatedButton.icon(
-              onPressed: () => context.go('/teacher/exams/create'),
+              onPressed: () => context.push('/teacher/exams/create'),
               icon: const Icon(Icons.add_circle),
               label: const Text('Buat Ujian Pertama'),
             ),

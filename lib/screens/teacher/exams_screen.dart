@@ -500,7 +500,7 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
       ),
       body: _buildBody(),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.go('/teacher/exams/create'),
+        onPressed: () => context.push('/teacher/exams/create'),
         icon: const Icon(Icons.add),
         label: const Text('Buat Ujian'),
         backgroundColor: AppTheme.primaryBlue,
@@ -516,7 +516,7 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
       ),
       body: _buildBody(),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.go('/teacher/exams/create'),
+        onPressed: () => context.push('/teacher/exams/create'),
         icon: const Icon(Icons.add),
         label: const Text('Buat Ujian'),
         backgroundColor: AppTheme.primaryBlue,
@@ -607,7 +607,7 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
                   if (_exams.isEmpty) ...[
                     const SizedBox(height: 24),
                     ElevatedButton.icon(
-                      onPressed: () => context.go('/teacher/exams/create'),
+                      onPressed: () => context.push('/teacher/exams/create'),
                       icon: const Icon(Icons.add),
                       label: const Text('Buat Ujian Baru'),
                       style: ElevatedButton.styleFrom(
@@ -937,7 +937,7 @@ class _TeacherExamsScreenState extends ConsumerState<TeacherExamsScreen> {
 
   void _navigateToEdit(Map<String, dynamic> exam) {
     final examId = exam['id'];
-    context.go('/teacher/exams/$examId/edit');
+    context.push('/teacher/exams/$examId/edit');
   }
 
   Widget _buildBottomNavigationBar(BuildContext context) {

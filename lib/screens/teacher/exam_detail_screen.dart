@@ -267,7 +267,7 @@ class _TeacherExamDetailScreenState extends ConsumerState<TeacherExamDetailScree
             : null,
         actions: [
           IconButton(
-            onPressed: () => context.go('/teacher/exams/${widget.examId}/edit'),
+            onPressed: () => context.push('/teacher/exams/${widget.examId}/edit'),
             icon: const Icon(Icons.edit),
             tooltip: 'Edit Ujian',
           ),
