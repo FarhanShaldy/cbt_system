@@ -45,13 +45,20 @@ class TeacherDashboardScreen extends ConsumerWidget {
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) context.pop();
+        if (!didPop) _handleBack(context);
       },
       child: ResponsiveLayoutWrapper(
         mobileChild: mobileLayout,
         webChild: webLayout,
       ),
     );
+  }
+
+  // Kembali ke halaman sebelumnya — tidak perlu dialog konfirmasi
+  // karena dashboard adalah screen read-only (tidak ada unsaved data)
+  // Dipanggil oleh: PopScope → onPopInvokedWithResult
+  void _handleBack(BuildContext context) {
+    context.pop();
   }
 
   Widget _buildBody(BuildContext context, WidgetRef ref, DashboardState state) {

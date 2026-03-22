@@ -33,12 +33,12 @@ lib/screens/teacher/dashboard/
 
 | Field | Tipe | Keterangan |
 |---|---|---|
-| `dashboardStats` | `Map<String, dynamic>?` | Data statistik dari Supabase (nullable, null-passthrough di copyWith) |
+| `dashboardStats` | `Map<String, dynamic>?` | Data statistik dari Supabase (nullable, preserve-on-null (`??`) di copyWith) |
 | `recentActivities` | `List<Map<String, dynamic>>` | Daftar aktivitas terbaru, default `[]` |
 | `isLoading` | `bool` | Status loading saat fetch data, default `false` |
 | `errorMessage` | `String?` | Pesan error untuk ditampilkan di UI (nullable, null-passthrough di copyWith) |
 
-> `dashboardStats` dan `errorMessage` menggunakan pola **null-passthrough** di `copyWith` (tanpa `??`) agar bisa di-reset ke `null` jika diperlukan.
+> `dashboardStats` menggunakan pola **preserve-on-null (`??`)** di `copyWith` — passing `null` mempertahankan nilai lama. Hanya `errorMessage` yang menggunakan true **null-passthrough** (tanpa `??`) agar bisa di-reset ke `null` jika diperlukan.
 
 ## Provider Definition
 

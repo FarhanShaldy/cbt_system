@@ -602,7 +602,7 @@ class _FeatureScreenState extends ConsumerState<FeatureScreen> {
 | Tanggal | Screen | Role | Lokasi Dokumentasi |
 |---|---|---|---|
 | 2026-03-21 | ExamCreationScreen | Teacher | `docs/Fitur/Teacher/exam_creation_refactor_design.md` |
-| TeacherExamEditScreen | 2026-03-22 | ±1.719 baris → 10 file | Riverpod StateNotifier.family |
-| 2026-03-22 | TeacherDashboardScreen | Teacher | `docs/superpowers/specs/2026-03-22-dashboard-refactor-design.md` |
+| 2026-03-22 | TeacherExamEditScreen | Teacher | `docs/Fitur/Teacher/exam_edit_refactor_design.md` |
+| 2026-03-22 | TeacherDashboardScreen | Teacher | `docs/Fitur/Teacher/teacher_dashboard_refactor.md` |
 
 > Tambahkan baris baru setiap kali blueprint ini diimplementasikan ke screen lain.
