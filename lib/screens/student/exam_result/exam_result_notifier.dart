@@ -28,7 +28,7 @@ class ExamResultState {
     bool? isLoading,
   }) {
     return ExamResultState(
-      examResult: examResult ?? this.examResult,
+      examResult: examResult,          // null berarti clear — INTENTIONAL, sesuai blueprint
       isLoading: isLoading ?? this.isLoading,
     );
   }
@@ -52,7 +52,7 @@ class ExamResultNotifier extends StateNotifier<ExamResultState> {
   // Dipanggil otomatis saat notifier dibuat
   Future<void> loadExamResult() async {
     debugPrint('=== [ExamResult] loadExamResult() dipanggil ===');
-    state = state.copyWith(isLoading: true);
+    state = state.copyWith(isLoading: true, examResult: state.examResult);
     try {
       final result = await ExamService.getExamResult(_examId);
       debugPrint('[ExamResult] Data berhasil dimuat');

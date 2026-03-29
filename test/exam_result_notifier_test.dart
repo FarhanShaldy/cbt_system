@@ -79,5 +79,12 @@ void main() {
       expect(updated.examResult, data);
       expect(updated.isLoading, false);
     });
+
+    test('copyWith dengan null examResult membersihkan examResult', () {
+      final data = {'percentage': 85.0, 'correct_answers': 17, 'total_questions': 20};
+      final state = ExamResultState(examResult: data);
+      final cleared = state.copyWith(examResult: null);
+      expect(cleared.examResult, null);
+    });
   });
 }
