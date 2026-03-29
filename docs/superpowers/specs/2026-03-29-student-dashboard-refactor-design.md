@@ -85,7 +85,9 @@ class DashboardState {
   3. `AuthService.getStudentClass()`
   4. `ExamService.getStudentProgress()`
 
-  Setelah dapat `availableExams`, batch-fetch semua completed exams via `ExamService.getCompletedExamResultIds(examIds)` → simpan ke `completedExamResultIds` (Map examId → resultId). `Future.wait()` melempar exception pertama jika ada future yang gagal — satu catch block di luar sudah cukup, tidak perlu try/catch individual per future.
+  `Future.wait()` melempar exception pertama jika ada future yang gagal — satu catch block di luar sudah cukup, tidak perlu try/catch individual per future.
+
+  Setelah `await Future.wait()` selesai dan `filteredExams` tersedia, lakukan batch-fetch **secara sequential** (bukan bagian dari `Future.wait()` yang sama, karena bergantung pada output `availableExams`): panggil `ExamService.getCompletedExamResultIds(examIds)` → simpan ke `completedExamResultIds` (Map examId → resultId). Jika batch-fetch ini gagal, `completedExamResultIds` fallback ke `{}` — semua exam card tampil seolah belum dikerjakan, ini acceptable degraded UX (bukan crash).
 
   > **Catatan:** `ExamService.getCompletedExamResultIds(List<String> examIds)` perlu ditambahkan ke `exam_service.dart`. Method ini mengembalikan `Map<String, String>` (examId → resultId) dengan 1 query `WHERE exam_id IN (...)`.
 
