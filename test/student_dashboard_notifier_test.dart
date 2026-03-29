@@ -59,6 +59,12 @@ void main() {
       expect(result.studentClass, isNull);
       expect(result.studentProgress, isNull);
     });
+
+    test('studentProgress: null → di-reset (pola intentional)', () {
+      final initial = DashboardState(studentProgress: {'average_score': '80'});
+      final result = initial.copyWith(studentProgress: null);
+      expect(result.studentProgress, isNull);
+    });
   });
 
   group('DashboardNotifier helpers', () {
@@ -80,6 +86,9 @@ void main() {
       test('jam 20 → Selamat Malam', () {
         expect(notifier.getGreeting(DateTime(2026, 1, 1, 20)), 'Selamat Malam,');
       });
+      test('jam 0 → Selamat Malam', () {
+        expect(notifier.getGreeting(DateTime(2026, 1, 1, 0)), 'Selamat Malam,');
+      });
     });
 
     group('formatDate', () {
@@ -88,6 +97,10 @@ void main() {
       });
       test('string tidak valid → "Tanggal tidak valid"', () {
         expect(notifier.formatDate('bukan-tanggal'), 'Tanggal tidak valid');
+      });
+      test('UTC 20:00 crossing → WIB next day', () {
+        // 2026-03-28 20:00 UTC = 2026-03-29 03:00 WIB → tanggal 29
+        expect(notifier.formatDate('2026-03-28T20:00:00Z'), '29/03/2026');
       });
     });
 

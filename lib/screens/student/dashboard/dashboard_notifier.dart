@@ -4,7 +4,8 @@
 // Provider: dashboardProvider (autoDispose)
 // ══════════════════════════════════════════════════════════════
 
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart'; // Color (dipakai di getAverageScoreColor)
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../services/auth_service.dart';
 import '../../../services/exam_service.dart';
@@ -109,19 +110,24 @@ class DashboardNotifier extends StateNotifier<DashboardState> {
       final completedMap = await ExamService.getCompletedExamResultIds(examIds);
 
       debugPrint('[StudentDashboard] Data berhasil dimuat');
-      state = state.copyWith(
-        availableExams: filteredExams,
-        recentResults: recentResults,
-        studentClass: classInfo,
-        studentProgress: progress,
-        completedExamResultIds: completedMap,
-        isLoading: false,
-      );
+      if (mounted) {
+        state = state.copyWith(
+          availableExams: filteredExams,
+          recentResults: recentResults,
+          studentClass: classInfo,
+          studentProgress: progress,
+          completedExamResultIds: completedMap,
+          isLoading: false,
+        );
+      }
+      debugPrint('=== [StudentDashboard] loadDashboardData() SELESAI ===');
     } catch (e, stackTrace) {
       debugPrint('[StudentDashboard] ERROR loadDashboardData: $e');
       debugPrint('[StudentDashboard] StackTrace: $stackTrace');
       _ref?.read(notificationProvider.notifier).showError('Gagal memuat data dashboard');
-      state = state.copyWith(isLoading: false, errorMessage: e.toString());
+      if (mounted) {
+        state = state.copyWith(isLoading: false, errorMessage: e.toString());
+      }
     }
   }
 
@@ -163,6 +169,7 @@ class DashboardNotifier extends StateNotifier<DashboardState> {
   // Dipanggil oleh: welcome_section.dart
   String getGreeting(DateTime dt) {
     final hour = dt.hour;
+    if (hour < 5) return 'Selamat Malam,';  // tengah malam hingga subuh
     if (hour < 12) return 'Selamat Pagi,';
     if (hour < 15) return 'Selamat Siang,';
     if (hour < 18) return 'Selamat Sore,';
