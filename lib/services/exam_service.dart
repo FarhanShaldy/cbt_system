@@ -312,6 +312,40 @@ class ExamService {
     }
   }
 
+  // Batch-check exam mana saja yang sudah dikerjakan oleh siswa saat ini
+  // Return: Map examId → resultId (student_results.id)
+  // Dipanggil oleh: dashboard_notifier.dart → loadDashboardData()
+  static Future<Map<String, String>> getCompletedExamResultIds(
+      List<String> examIds) async {
+    try {
+      if (examIds.isEmpty) return {};
+
+      final userId = AuthService.currentUser?.id;
+      if (userId == null) throw Exception('User not authenticated');
+
+      debugPrint('ExamService: getCompletedExamResultIds - checking ${examIds.length} exam IDs');
+
+      final response = await _supabase
+          .from('student_results')
+          .select('id, exam_id')
+          .eq('student_id', userId)
+          .inFilter('exam_id', examIds);
+
+      final rows = List<Map<String, dynamic>>.from(response as List);
+      final resultMap = <String, String>{
+        for (final row in rows)
+          row['exam_id'] as String: row['id'] as String,
+      };
+
+      debugPrint('ExamService: getCompletedExamResultIds - completed: ${resultMap.length}');
+      return resultMap;
+    } catch (e, stackTrace) {
+      debugPrint('ExamService: Error getCompletedExamResultIds: $e');
+      debugPrint('ExamService: StackTrace: $stackTrace');
+      return {};
+    }
+  }
+
   // Get exam result by result ID (from student_results table)
   static Future<Map<String, dynamic>?> getExamResultById(String resultId) async {
     try {
