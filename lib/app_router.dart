@@ -5,7 +5,7 @@ import 'theme/app_theme.dart';
 import 'providers/auth_provider.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/auth/register_screen.dart';
-import 'screens/student/exam_list_screen.dart';
+import 'screens/student/exam_list/exam_list_screen.dart';
 import 'screens/student/exam_screen.dart';
 import 'screens/student/exam_result_screen.dart';
 import 'screens/student/dashboard/dashboard_screen.dart';
