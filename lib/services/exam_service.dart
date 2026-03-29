@@ -323,7 +323,8 @@ class ExamService {
       final userId = AuthService.currentUser?.id;
       if (userId == null) throw Exception('User not authenticated');
 
-      debugPrint('ExamService: getCompletedExamResultIds - checking ${examIds.length} exam IDs');
+      debugPrint('=== [ExamService] getCompletedExamResultIds() ===');
+      debugPrint('[ExamService] Checking ${examIds.length} exam IDs');
 
       final response = await _supabase
           .from('student_results')
@@ -331,17 +332,16 @@ class ExamService {
           .eq('student_id', userId)
           .inFilter('exam_id', examIds);
 
-      final rows = List<Map<String, dynamic>>.from(response as List);
       final resultMap = <String, String>{
-        for (final row in rows)
+        for (final row in response as List<dynamic>)
           row['exam_id'] as String: row['id'] as String,
       };
 
-      debugPrint('ExamService: getCompletedExamResultIds - completed: ${resultMap.length}');
+      debugPrint('[ExamService] Completed exams: ${resultMap.length}');
       return resultMap;
     } catch (e, stackTrace) {
-      debugPrint('ExamService: Error getCompletedExamResultIds: $e');
-      debugPrint('ExamService: StackTrace: $stackTrace');
+      debugPrint('[ExamService] ERROR getCompletedExamResultIds: $e');
+      debugPrint('[ExamService] StackTrace: $stackTrace');
       return {};
     }
   }

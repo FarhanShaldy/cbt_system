@@ -5,10 +5,10 @@ import 'theme/app_theme.dart';
 import 'providers/auth_provider.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/auth/register_screen.dart';
-import 'screens/student/exam_list_screen.dart';
+import 'screens/student/exam_list/exam_list_screen.dart';
 import 'screens/student/exam_screen.dart';
 import 'screens/student/exam_result_screen.dart';
-import 'screens/student/student_dashboard_screen.dart';
+import 'screens/student/dashboard/dashboard_screen.dart';
 import 'screens/student/student_results_screen.dart';
 import 'screens/student/student_result_detail_screen.dart';
 import 'screens/student/student_course_screen.dart';
@@ -148,7 +148,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'dashboard',
             name: 'student_dashboard',
-            builder: (context, state) => const StudentDashboardScreen(),
+            builder: (context, state) => const DashboardScreen(),
           ),
           GoRoute(
             path: 'exams',
