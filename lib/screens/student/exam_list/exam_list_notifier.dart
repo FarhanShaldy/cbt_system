@@ -93,6 +93,7 @@ class ExamListNotifier extends StateNotifier<ExamListState> {
   // Memuat semua data exam list secara paralel, lalu batch-fetch completedExamResultIds
   // Dipanggil otomatis saat notifier dibuat
   Future<void> loadData() async {
+    assert(_ref != null, 'loadData requires Ref — jangan panggil dari forTest()');
     debugPrint('=== [ExamList] loadData() ===');
     // Preserve studentClass — cegah flash "Belum Ada Kelas" saat load/refresh
     state = state.copyWith(
