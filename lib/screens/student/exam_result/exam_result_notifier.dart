@@ -57,6 +57,7 @@ class ExamResultNotifier extends StateNotifier<ExamResultState> {
       final result = await ExamService.getExamResult(_examId);
       debugPrint('[ExamResult] Data berhasil dimuat');
       state = state.copyWith(examResult: result, isLoading: false);
+      debugPrint('=== [ExamResult] loadExamResult() SELESAI ===');
     } catch (e, stackTrace) {
       debugPrint('[ExamResult] ERROR loadExamResult: $e');
       debugPrint('[ExamResult] StackTrace: $stackTrace');
@@ -65,7 +66,6 @@ class ExamResultNotifier extends StateNotifier<ExamResultState> {
         _ref.read(notificationProvider.notifier).showError('Gagal memuat hasil: ${e.toString()}');
       }
     }
-    debugPrint('=== [ExamResult] loadExamResult() SELESAI ===');
   }
 
   // ========= GROUP: Helper =========
