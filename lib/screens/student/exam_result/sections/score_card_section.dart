@@ -60,7 +60,7 @@ class ScoreCardSection extends ConsumerWidget {
               ),
               child: Center(
                 child: Text(
-                  '$score',
+                  score % 1 == 0 ? score.toInt().toString() : score.toStringAsFixed(1),
                   style: const TextStyle(
                     fontSize: 36,
                     fontWeight: FontWeight.bold,
