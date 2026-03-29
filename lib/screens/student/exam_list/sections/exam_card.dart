@@ -117,7 +117,7 @@ class ExamCard extends ConsumerWidget {
                 ),
                 const SizedBox(width: AppTheme.spacingXs),
                 Text(
-                  exam['subjects']['name'] ?? 'Tidak Ada Mata Pelajaran',
+                  exam['subjects']?['name'] ?? 'Tidak Ada Mata Pelajaran',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: Theme.of(context)
                             .colorScheme
@@ -133,7 +133,7 @@ class ExamCard extends ConsumerWidget {
                 ),
                 const SizedBox(width: AppTheme.spacingXs),
                 Text(
-                  '${exam['exam_types']['duration_minutes'] ?? 0} menit',
+                  '${exam['exam_types']?['duration_minutes'] ?? 0} menit',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: Theme.of(context)
                             .colorScheme
