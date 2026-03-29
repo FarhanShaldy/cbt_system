@@ -20,6 +20,7 @@ class ScoreCardSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(examResultProvider(examId));
+    // Safe: ExamResultScreen selalu guard state.examResult == null sebelum render section ini
     final examResult = state.examResult!;
 
     final double score = (examResult['percentage'] ?? 0).toDouble();
