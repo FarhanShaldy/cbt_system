@@ -610,5 +610,6 @@ class _FeatureScreenState extends ConsumerState<FeatureScreen> {
 | 2026-03-29 | StudentDashboardScreen | Student | `docs/Fitur/Student/student_dashboard_refactor_design.md` |
 | 2026-03-29 | ExamListScreen | Student | `docs/Fitur/Student/exam_list_refactor_design.md` |
 | 2026-03-30 | ExamResultScreen | Student | `docs/Fitur/Student/exam_result_refactor_design.md` |
+| 2026-03-30 | ExamScreen | Student | `docs/Fitur/Student/exam_screen_refactor_design.md` |
 
 > Tambahkan baris baru setiap kali blueprint ini diimplementasikan ke screen lain.

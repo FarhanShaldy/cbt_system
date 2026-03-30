@@ -6,7 +6,7 @@ import 'providers/auth_provider.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/auth/register_screen.dart';
 import 'screens/student/exam_list/exam_list_screen.dart';
-import 'screens/student/exam_screen.dart';
+import 'screens/student/exam/exam_screen.dart';
 import 'screens/student/exam_result/exam_result_screen.dart';
 import 'screens/student/dashboard/dashboard_screen.dart';
 import 'screens/student/student_results_screen.dart';
