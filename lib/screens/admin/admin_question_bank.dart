@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../theme/app_theme.dart';
-import 'package:postgrest/postgrest.dart';
 
 class AdminQuestionBankScreen extends ConsumerStatefulWidget {
   const AdminQuestionBankScreen({super.key});

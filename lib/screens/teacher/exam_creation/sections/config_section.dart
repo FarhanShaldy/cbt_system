@@ -32,7 +32,7 @@ class ConfigSection extends ConsumerWidget {
 
             // Mata Pelajaran
             DropdownButtonFormField<String>(
-              value: state.selectedSubjectId,
+              initialValue: state.selectedSubjectId,
               decoration: const InputDecoration(
                 labelText: 'Mata Pelajaran',
                 border: OutlineInputBorder(),
@@ -49,7 +49,7 @@ class ConfigSection extends ConsumerWidget {
 
             // Kelas
             DropdownButtonFormField<String>(
-              value: state.selectedClassId,
+              initialValue: state.selectedClassId,
               decoration: const InputDecoration(
                 labelText: 'Kelas',
                 border: OutlineInputBorder(),
@@ -66,7 +66,7 @@ class ConfigSection extends ConsumerWidget {
 
             // Jenis Ujian (format soal)
             DropdownButtonFormField<String>(
-              value: state.examType,
+              initialValue: state.examType,
               decoration: const InputDecoration(
                 labelText: 'Jenis Ujian',
                 border: OutlineInputBorder(),
@@ -82,7 +82,7 @@ class ConfigSection extends ConsumerWidget {
 
             // Tipe Ujian (UTS, UAS, dll dari DB)
             DropdownButtonFormField<String>(
-              value: state.selectedExamTypeId,
+              initialValue: state.selectedExamTypeId,
               decoration: const InputDecoration(
                 labelText: 'Tipe Ujian',
                 border: OutlineInputBorder(),
@@ -120,7 +120,7 @@ class ConfigSection extends ConsumerWidget {
 
             // Status
             DropdownButtonFormField<String>(
-              value: state.selectedStatus,
+              initialValue: state.selectedStatus,
               decoration: const InputDecoration(
                 labelText: 'Status Ujian',
                 border: OutlineInputBorder(),

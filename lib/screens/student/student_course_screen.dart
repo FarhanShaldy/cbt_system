@@ -341,7 +341,6 @@ class _ScoreBadge extends StatelessWidget {
   const _ScoreBadge({
     required this.status,
     this.score,
-    super.key,
   });
 
   @override
