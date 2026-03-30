@@ -5,7 +5,7 @@
 // ══════════════════════════════════════════════════════════════
 
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../providers/notification_provider.dart';
@@ -157,6 +157,7 @@ class ExamNotifier extends StateNotifier<ExamState> {
   // Memulai timer countdown setiap 1 detik
   // Dipanggil oleh: loadExam() setelah data berhasil dimuat
   void _startTimer() {
+    _timer?.cancel();
     if (state.remainingTime.inSeconds <= 0) {
       finishExam();
       return;
@@ -269,8 +270,9 @@ class ExamNotifier extends StateNotifier<ExamState> {
         ..add({'question_id': questionId, 'answer_text': answerText.trim()});
 
       state = state.copyWith(answers: newAnswers);
-    } catch (e) {
+    } catch (e, stackTrace) {
       debugPrint('[Exam] ERROR saveEssayAnswer: $e');
+      debugPrint('[Exam] StackTrace: $stackTrace');
     }
   }
 
@@ -394,7 +396,9 @@ class ExamNotifier extends StateNotifier<ExamState> {
     debugPrint('🕐 [PERSISTENCE] App resumed — loading remaining time from DB');
     _ref.read(notificationProvider.notifier).showWarning(
         'Aplikasi dilanjutkan. Waktu dihitung ulang dari database.');
-    loadRemainingTimeFromDatabase();
+    loadRemainingTimeFromDatabase().then((_) {
+      if (mounted) _startTimer();
+    });
   }
 
   // ========= GROUP: Finish =========
@@ -406,19 +410,22 @@ class ExamNotifier extends StateNotifier<ExamState> {
     if (state.isSubmitting) return;
     debugPrint('=== [Exam] finishExam() dipanggil ===');
 
-    state = state.copyWith(isSubmitting: true, examCompleted: true);
+    state = state.copyWith(isSubmitting: true);
 
     try {
       await saveRemainingTimeToDatabase();
       await _updateSessionOnExamCompleted();
       _timer?.cancel();
       await ExamService.finishExam(_examId);
+      if (mounted) {
+        state = state.copyWith(examCompleted: true);
+      }
       debugPrint('=== [Exam] finishExam() SELESAI ===');
     } catch (e, stackTrace) {
       debugPrint('[Exam] ERROR finishExam: $e');
       debugPrint('[Exam] StackTrace: $stackTrace');
       if (mounted) {
-        state = state.copyWith(isSubmitting: false, examCompleted: false);
+        state = state.copyWith(isSubmitting: false);
         _ref.read(notificationProvider.notifier).showError(
             'Gagal menyelesaikan ujian: ${e.toString()}');
       }
