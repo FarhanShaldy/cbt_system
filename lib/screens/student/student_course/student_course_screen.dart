@@ -16,20 +16,14 @@ import 'student_course_notifier.dart';
 import 'sections/bottom_nav_section.dart';
 import 'sections/course_list_section.dart';
 
-class StudentCourseScreen extends ConsumerStatefulWidget {
+class StudentCourseScreen extends ConsumerWidget {
   const StudentCourseScreen({super.key});
 
   @override
-  ConsumerState<StudentCourseScreen> createState() =>
-      _StudentCourseScreenState();
-}
-
-class _StudentCourseScreenState extends ConsumerState<StudentCourseScreen> {
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final body = RefreshIndicator(
       onRefresh: () => ref.read(studentCourseProvider.notifier).refresh(),
-      child: _buildBody(),
+      child: _buildBody(context, ref),
     );
 
     // Mobile: Scaffold + bottom nav
@@ -52,7 +46,7 @@ class _StudentCourseScreenState extends ConsumerState<StudentCourseScreen> {
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _handleBack();
+        if (!didPop) _handleBack(context);
       },
       child: ResponsiveLayoutWrapper(
         mobileChild: mobileLayout,
@@ -62,7 +56,7 @@ class _StudentCourseScreenState extends ConsumerState<StudentCourseScreen> {
   }
 
   // Dispatch ke state yang sesuai: loading → error → empty → list
-  Widget _buildBody() {
+  Widget _buildBody(BuildContext context, WidgetRef ref) {
     final state = ref.watch(studentCourseProvider);
 
     if (state.isLoading) {
@@ -74,18 +68,18 @@ class _StudentCourseScreenState extends ConsumerState<StudentCourseScreen> {
     }
 
     if (state.errorMessage != null) {
-      return _buildErrorState(state.errorMessage!);
+      return _buildErrorState(context, ref, state.errorMessage!);
     }
 
     if (state.subjects.isEmpty) {
-      return _buildEmptyState();
+      return _buildEmptyState(context);
     }
 
     return const CourseListSection();
   }
 
   // Blueprint Rule #10: error state tetap sebagai private method di screen
-  Widget _buildErrorState(String message) {
+  Widget _buildErrorState(BuildContext context, WidgetRef ref, String message) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(AppTheme.spacingLg),
@@ -124,7 +118,7 @@ class _StudentCourseScreenState extends ConsumerState<StudentCourseScreen> {
   }
 
   // Blueprint Rule #10: empty state tetap sebagai private method di screen
-  Widget _buildEmptyState() {
+  Widget _buildEmptyState(BuildContext context) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(AppTheme.spacingLg),
@@ -161,7 +155,7 @@ class _StudentCourseScreenState extends ConsumerState<StudentCourseScreen> {
   }
 
   // Blueprint Rule #11: tetap pakai PopScope + _handleBack() meski screen read-only
-  void _handleBack() {
+  void _handleBack(BuildContext context) {
     context.pop();
   }
 }
