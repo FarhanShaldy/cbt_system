@@ -74,8 +74,9 @@ Before deploying to production, the following MUST be implemented:
 - **State Management**: Riverpod 2.4.9 - Reactive state management
 - **Navigation**: Go Router 12.1.3 - Declarative routing with role-based protection
 - **Local Storage**: flutter_secure_storage 9.0.0 - Secure token storage
-- **Theme**: Custom minimalist blue theme (#0077B6 primary, #FFB703 accent)
+- **Theme**: Custom minimalist blue theme (#0077B6 primary, #FFB703 accent) — ✨ mendukung Light & Dark mode (ThemeMode.system)
 - **Text Scaling**: Locked to 1.0 to maintain UI consistency
+- **Localization**: `intl` package untuk format tanggal Bahasa Indonesia (`id`)
 
 ### Backend Stack
 - **Backend-as-a-Service**: Supabase (PostgreSQL database)
@@ -90,7 +91,10 @@ Before deploying to production, the following MUST be implemented:
 - **Platform**: Android (primary), iOS possible but not implemented due to Apple Developer fee
 - **Trigger**: Automatic notification when teachers create new exams
 - **Token Management**: Auto-upload on sign-in, refresh handling, invalid token cleanup
-- **Edge Function**: `supabase/functions/on-exam-created/index.ts` handles notification logic
+- **Edge Functions**:
+  - `on-exam-created/index.ts` — notifikasi saat ujian dibuat
+  - `send-exam-reminders/index.ts` — ✨ reminder terjadwal sebelum ujian dimulai
+  - `_shared/fcm.ts` — ✨ shared FCM utility antar Edge Functions
 
 ### Key Dependencies
 ```yaml
@@ -101,10 +105,13 @@ dependencies:
   flutter_secure_storage: ^9.0.0 # Secure storage
   table_calendar: ^3.0.9         # Calendar components
   data_table_2: ^2.5.8           # Enhanced data tables
+  intl: ^0.19.0                  # ✨ Indonesian date formatting
   firebase_core: ^3.0.0          # Firebase core
   firebase_messaging: ^15.0.0    # FCM push notifications
   flutter_local_notifications: ^17.0.0  # Local notifications
   http: ^1.2.0                   # HTTP client
+  file_picker: ^8.0.0+1          # ✨ File picker for exam import
+  archive: ^3.4.10               # ✨ Archive/zip handling for import
 ```
 
 ---
@@ -202,10 +209,12 @@ dependencies:
 ### Directory Layout
 ```
 lib/
-├── main.dart                    # App entry point, Firebase/Supabase init
+├── main.dart                    # App entry point, Firebase/Supabase init + intl init
 ├── app_router.dart              # Go Router configuration with role-based routing
 ├── providers/
-│   └── auth_provider.dart       # Riverpod authentication state provider
+│   ├── auth_provider.dart       # Riverpod authentication state provider
+│   ├── admin_provider.dart      # ✨ Admin state management
+│   └── notification_provider.dart # ✨ Notification state management
 ├── services/
 │   ├── auth_service.dart        # Supabase authentication, user management
 │   ├── exam_service.dart        # Exam CRUD, teacher operations
@@ -213,27 +222,92 @@ lib/
 │   ├── fcm_service.dart         # FCM initialization, token management
 │   └── edge_function_service.dart # Edge Function HTTP client
 ├── screens/
+│   ├── splash_screen.dart       # ✨ Splash screen (initial route)
 │   ├── auth/
 │   │   ├── login_screen.dart
 │   │   └── register_screen.dart
 │   ├── student/
-│   │   ├── dashboard_screen.dart
-│   │   ├── course_screen.dart
-│   │   ├── subject_detail_screen.dart
-│   │   ├── exam_list_screen.dart
-│   │   ├── exam_screen.dart           # Exam taking with CBT security
-│   │   ├── results_screen.dart
-│   │   └── profile_screen.dart
+│   │   ├── student_course_screen.dart
+│   │   ├── student_subject_detail_screen.dart
+│   │   ├── student_results_screen.dart
+│   │   ├── student_result_detail_screen.dart
+│   │   ├── student_answer_review.dart
+│   │   ├── dashboard/                        # ✨ Feature folder
+│   │   │   ├── dashboard_screen.dart
+│   │   │   ├── dashboard_notifier.dart
+│   │   │   └── sections/
+│   │   │       ├── welcome_section.dart
+│   │   │       ├── quick_stats_section.dart
+│   │   │       ├── bottom_nav_section.dart
+│   │   │       ├── available_exams/
+│   │   │       │   ├── available_exams_section.dart
+│   │   │       │   └── exam_card.dart
+│   │   │       └── recent_results/
+│   │   │           ├── recent_results_section.dart
+│   │   │           └── result_card.dart
+│   │   ├── exam/                             # ✨ Feature folder (pindah dari root)
+│   │   │   ├── exam_screen.dart              # Exam taking with CBT security
+│   │   │   └── exam_notifier.dart
+│   │   ├── exam_list/                        # ✨ Feature folder
+│   │   │   ├── exam_list_screen.dart
+│   │   │   ├── exam_list_notifier.dart
+│   │   │   └── sections/
+│   │   │       ├── exam_list_section.dart
+│   │   │       ├── exam_card.dart
+│   │   │       ├── bottom_nav_section.dart
+│   │   │       └── search_filter/
+│   │   │           ├── search_filter_section.dart
+│   │   │           ├── subject_filter_dialog.dart
+│   │   │           └── exam_type_filter_dialog.dart
+│   │   └── exam_result/                      # ✨ Feature folder
+│   │       ├── exam_result_screen.dart
+│   │       ├── exam_result_notifier.dart
+│   │       └── sections/
+│   │           ├── score_card_section.dart
+│   │           └── stats_section.dart
 │   ├── teacher/
-│   │   ├── dashboard_screen.dart
-│   │   ├── exam_list_screen.dart
-│   │   ├── exam_detail_screen.dart
-│   │   ├── exam_monitor_screen.dart
 │   │   ├── results_screen.dart
-│   │   ├── profile_screen.dart
-│   │   ├── exam_creation/              # Refactored (Feature Folder + Riverpod)
+│   │   ├── question_bank_screen.dart
+│   │   ├── exam_import_screen.dart           # ✨ Import exam dari file
+│   │   ├── dashboard/                        # ✨ Feature folder
+│   │   │   ├── dashboard_screen.dart
+│   │   │   ├── dashboard_notifier.dart
+│   │   │   └── sections/
+│   │   │       ├── welcome_section.dart
+│   │   │       ├── statistics_section.dart
+│   │   │       ├── quick_actions_section.dart
+│   │   │       ├── recent_activities_section.dart
+│   │   │       └── bottom_nav_section.dart
+│   │   ├── exams/                            # ✨ Feature folder (ganti exam_list_screen)
+│   │   │   ├── exams_screen.dart
+│   │   │   ├── exams_notifier.dart
+│   │   │   └── sections/
+│   │   │       ├── exam_list_section.dart
+│   │   │       ├── exam_card.dart
+│   │   │       ├── bottom_nav_section.dart
+│   │   │       └── search_filter/
+│   │   │           ├── search_filter_section.dart
+│   │   │           ├── class_filter_dialog.dart
+│   │   │           ├── subject_filter_dialog.dart
+│   │   │           ├── exam_type_filter_dialog.dart
+│   │   │           └── status_filter_dialog.dart
+│   │   ├── exam_creation/                    # Feature folder + Riverpod
 │   │   │   ├── exam_creation_screen.dart
 │   │   │   ├── exam_creation_notifier.dart
+│   │   │   └── sections/
+│   │   │       ├── basic_info_section.dart
+│   │   │       ├── config_section.dart
+│   │   │       ├── schedule_section.dart
+│   │   │       ├── settings_section.dart
+│   │   │       ├── status_indicator_section.dart
+│   │   │       ├── file_upload_section.dart  # ✨ Upload soal dari file
+│   │   │       └── questions/
+│   │   │           ├── question_section.dart
+│   │   │           ├── mc_question_dialog.dart
+│   │   │           └── essay_question_dialog.dart
+│   │   ├── exam_edit/                        # Feature folder + Riverpod
+│   │   │   ├── exam_edit_screen.dart
+│   │   │   ├── exam_edit_notifier.dart
 │   │   │   └── sections/
 │   │   │       ├── basic_info_section.dart
 │   │   │       ├── config_section.dart
@@ -244,48 +318,77 @@ lib/
 │   │   │           ├── question_section.dart
 │   │   │           ├── mc_question_dialog.dart
 │   │   │           └── essay_question_dialog.dart
-│   │   └── exam_edit/                  # Refactored (Feature Folder + Riverpod)
-│   │       ├── exam_edit_screen.dart
-│   │       ├── exam_edit_notifier.dart
+│   │   ├── exam_detail/                      # ✨ Feature folder
+│   │   │   ├── exam_detail_screen.dart
+│   │   │   ├── exam_detail_notifier.dart
+│   │   │   └── sections/
+│   │   │       ├── exam_info_section.dart
+│   │   │       ├── questions_section.dart
+│   │   │       └── sessions_section.dart
+│   │   └── exam_monitor/                     # ✨ Feature folder
+│   │       ├── exam_monitor_screen.dart
+│   │       ├── exam_monitor_notifier.dart
 │   │       └── sections/
-│   │           ├── basic_info_section.dart
-│   │           ├── config_section.dart
-│   │           ├── schedule_section.dart
-│   │           ├── settings_section.dart
-│   │           ├── status_indicator_section.dart
-│   │           └── questions/
-│   │               ├── question_section.dart
-│   │               ├── mc_question_dialog.dart
-│   │               └── essay_question_dialog.dart
+│   │           ├── exam_header_section.dart
+│   │           ├── active_sessions_section.dart
+│   │           ├── all_sessions_section.dart
+│   │           ├── completed_sessions_section.dart
+│   │           ├── empty_state_widget.dart
+│   │           └── session_cards/
+│   │               ├── active_session_card.dart
+│   │               ├── completed_session_card.dart
+│   │               └── end_session_dialog.dart
 │   ├── admin/
-│   │   ├── dashboard_screen.dart
+│   │   ├── admin_dashboard_screen.dart
+│   │   ├── admin_exams_screen.dart           # ✨ Manajemen ujian oleh admin
+│   │   ├── admin_exam_edit_screen.dart       # ✨ Edit ujian oleh admin
+│   │   ├── admin_question_bank.dart          # ✨ Bank soal oleh admin
+│   │   ├── exam_detail_screen.dart
 │   │   ├── user_management_screen.dart
 │   │   ├── user_detail_screen.dart
 │   │   ├── class_management_screen.dart
 │   │   ├── class_detail_screen.dart
-│   │   ├── classes_screen.dart
-│   │   ├── subjects_screen.dart
-│   │   └── settings_screen.dart
+│   │   └── admin_screens.dart               # ✨ Barrel export admin screens
 │   └── profile/
-│       └── edit_profile_dialog.dart
+│       └── profile_screen.dart
 ├── theme/
-│   └── app_theme.dart           # Minimalist blue theme configuration
+│   └── app_theme.dart           # Minimalist blue theme (Light + Dark mode)
 └── widgets/
-    └── [reusable UI components]
+    ├── app_notification.dart           # ✨ Notifikasi widget
+    ├── app_notification_overlay.dart   # ✨ Overlay notifikasi
+    ├── app_sidebar.dart                # ✨ Sidebar/navigation
+    ├── loading_widget.dart             # ✨ Loading spinner
+    ├── responsive_layout_wrapper.dart  # ✨ Responsive layout
+    ├── admin_bottom_navigation.dart    # ✨ Admin bottom nav
+    └── error_widget.dart               # ✨ Error display
 
 supabase/
-├── migrations/                  # Database migration scripts
+├── migrations/
 │   ├── 20250201_add_fcm_tokens_table.sql
 │   └── [future migrations]
 └── functions/
-    └── on-exam-created/
-        └── index.ts             # FCM notification Edge Function
+    ├── deno.json                          # Konfigurasi Deno
+    ├── _shared/
+    │   └── fcm.ts                         # ✨ Shared FCM utility
+    ├── on-exam-created/
+    │   ├── index.ts                       # Trigger notifikasi saat ujian dibuat
+    │   └── deploy-ready.ts
+    └── send-exam-reminders/               # ✨ Edge Function baru
+        └── index.ts                       # Kirim reminder ujian ke siswa
 
 docs/
 ├── AI Related/
 │   ├── AI_CONTEXT.md            # This file
-│   └── CLAUDE.md                # Additional AI context
-├── firebase-push-notification-guide.md  # FCM implementation guide
+│   ├── CLAUDE.md                # Development guidance
+│   ├── TECH_STACK.md            # Technology stack details
+│   └── tech_spec_cbts.md        # Technical specifications
+├── superpowers/
+│   ├── specs/                   # Design specs (pre-implementation)
+│   ├── plans/                   # Implementation plans (step-by-step)
+│   └── Blueprints/              # Reusable patterns (post-implementation)
+├── Fitur/                       # Dokumentasi fitur per role
+├── Guide/                       # Panduan implementasi
+├── sql/                         # SQL scripts & migrations
 └── [other documentation]
 ```
 

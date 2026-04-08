@@ -112,6 +112,9 @@ flutter_secure_storage: ^9.0.0
 table_calendar: ^3.0.9
 data_table_2: ^2.5.8
 
+# Localization ✨ NEW
+intl: ^0.19.0
+
 # Firebase & Push Notifications ✨ NEW
 firebase_core: ^3.0.0
 firebase_messaging: ^15.0.0
@@ -119,6 +122,10 @@ flutter_local_notifications: ^17.0.0
 
 # HTTP Client ✨ NEW
 http: ^1.2.0
+
+# File Import ✨ NEW
+file_picker: ^8.0.0+1
+archive: ^3.4.10
 ```
 
 ### Current Project State
@@ -127,60 +134,104 @@ http: ^1.2.0
 - **Complete Authentication System**: Supabase Auth with role-based access control
 - **Navigation System**: Go Router with role-based route protection
 - **All UI Screens**: Student, Teacher, and Admin interfaces
-- **Theme System**: Minimalist blue theme
+- **Theme System**: Minimalist blue theme + Dark mode support (ThemeMode.system)
 - **CBT Security**: App lifecycle monitoring for exams
 - **Database Schema**: Complete Supabase schema with 14 tables and RLS
 - **Real-time Monitoring**: Teachers can monitor active exam sessions
 - **Push Notifications** ✨: Firebase FCM integration for Android
 - **Edge Functions** ✨: Supabase Edge Functions for notification triggers
+- **Exam Import** ✨: Import soal ujian dari file (file_picker + archive)
 
-#### 🔄 **Recently Implemented (Feb 2026)**
+#### 🔄 **Recently Implemented (Feb–Mar 2026)**
 - **Firebase FCM Integration**: Complete push notification system
 - **Supabase Edge Functions**: Deno-based serverless functions
+  - `on-exam-created`: Notifikasi saat ujian dibuat
+  - `send-exam-reminders` ✨: Reminder terjadwal sebelum ujian dimulai
+  - `_shared/fcm.ts` ✨: Shared FCM utility
 - **OAuth2 JWT Generation**: Firebase service account authentication
 - **FCM Token Management**: Auto-upload and refresh handling
 - **User FCM Tokens Table**: Database storage for notification tokens
 - **Notification Trigger**: Automatic notifications when teachers create exams
 - **Timezone Handling**: Proper UTC to WIB (+7 hours) conversion
+- **Dark Mode**: Theme support mengikuti sistem (Light/Dark otomatis)
+- **Screen Refactors (Mar 2026)**: Semua screen utama di-refactor ke Feature Folder + Riverpod Notifier pattern:
+  - Student: dashboard, exam, exam_list, exam_result
+  - Teacher: dashboard, exams, exam_detail, exam_monitor
+  - ExamScreen: ConsumerStatefulWidget dengan dialog navigator, submit, keyboard shortcuts
+- **Admin Screens Extended**: admin_exams_screen, admin_exam_edit_screen, admin_question_bank
 - **Security Documentation**: Comprehensive security notice in README.md
 
 ### Key Directories
 ```
 lib/
-├── main.dart                    # App entry point (Firebase + Supabase init)
+├── main.dart                    # App entry point (Firebase + Supabase + intl init)
 ├── app_router.dart              # Navigation with role-based routing
 ├── providers/
-│   └── auth_provider.dart       # Riverpod authentication state
+│   ├── auth_provider.dart       # Riverpod authentication state
+│   ├── admin_provider.dart      # ✨ Admin state management
+│   └── notification_provider.dart # ✨ Notification state management
 ├── services/                    # Business logic layer
 │   ├── auth_service.dart        # Supabase authentication
 │   ├── exam_service.dart        # Exam CRUD operations
 │   ├── admin_service.dart       # Admin operations
 │   ├── fcm_service.dart         # ✨ FCM push notifications
 │   └── edge_function_service.dart # ✨ Edge Function HTTP client
-├── screens/                     # UI screens organized by role
-│   ├── auth/                   # Login and registration
-│   ├── student/                # Student screens (mobile-focused)
-│   ├── teacher/                # Teacher screens (web-focused)
-│   ├── admin/                  # Admin screens (web-focused)
-│   └── profile/                # Shared profile screens
+├── screens/                     # UI screens organized by role (Feature Folder pattern)
+│   ├── splash_screen.dart       # ✨ Splash screen
+│   ├── auth/                    # Login and registration
+│   ├── student/                 # Student screens — semua sudah feature folder
+│   │   ├── dashboard/           # Feature folder: screen + notifier + sections
+│   │   ├── exam/                # Feature folder: exam_screen + exam_notifier
+│   │   ├── exam_list/           # Feature folder: screen + notifier + sections
+│   │   └── exam_result/         # Feature folder: screen + notifier + sections
+│   ├── teacher/                 # Teacher screens — semua sudah feature folder
+│   │   ├── dashboard/
+│   │   ├── exams/               # Ganti dari exam_list_screen.dart
+│   │   ├── exam_creation/       # Feature folder (lama, sudah ada)
+│   │   ├── exam_edit/           # Feature folder (lama, sudah ada)
+│   │   ├── exam_detail/         # ✨ Feature folder
+│   │   ├── exam_monitor/        # ✨ Feature folder
+│   │   └── exam_import_screen.dart # ✨ Import soal dari file
+│   ├── admin/                   # Admin screens
+│   │   ├── admin_exams_screen.dart     # ✨ Manajemen ujian
+│   │   ├── admin_exam_edit_screen.dart # ✨ Edit ujian
+│   │   └── admin_question_bank.dart    # ✨ Bank soal
+│   └── profile/                 # Shared profile screen
 ├── theme/
-│   └── app_theme.dart          # Minimalist blue theme
-└── widgets/                    # Reusable UI components
+│   └── app_theme.dart           # ✨ Minimalist blue theme (Light + Dark)
+└── widgets/                     # Reusable UI components
+    ├── app_notification.dart           # ✨
+    ├── app_notification_overlay.dart   # ✨
+    ├── app_sidebar.dart                # ✨
+    ├── loading_widget.dart             # ✨
+    ├── responsive_layout_wrapper.dart  # ✨
+    ├── admin_bottom_navigation.dart    # ✨
+    └── error_widget.dart               # ✨
 
 supabase/
-├── migrations/                  # Database migration scripts
+├── migrations/
 │   └── 20250201_add_fcm_tokens_table.sql
 └── functions/
-    └── on-exam-created/
-        └── index.ts             # ✨ FCM notification trigger (Deno)
+    ├── deno.json
+    ├── _shared/
+    │   └── fcm.ts                # ✨ Shared FCM utility
+    ├── on-exam-created/
+    │   └── index.ts              # ✨ FCM notification trigger (Deno)
+    └── send-exam-reminders/      # ✨ Edge Function baru
+        └── index.ts              # Reminder ujian terjadwal
 
 docs/
 ├── AI Related/
 │   ├── AI_CONTEXT.md            # Complete project context
 │   ├── CLAUDE.md                # This file
-│   ├── TECH_STACK.md           # Technology stack details
+│   ├── TECH_STACK.md            # Technology stack details
 │   └── tech_spec_cbts.md        # Technical specifications
-└── firebase-push-notification-guide.md  # ✨ FCM implementation guide
+├── superpowers/                 # AI workflow docs
+│   ├── specs/                   # Design specs
+│   ├── plans/                   # Implementation plans
+│   └── Blueprints/              # Reusable patterns
+└── Guide/
+    └── firebase-push-notification-guide.md  # ✨ FCM implementation guide
 ```
 
 ---
@@ -231,6 +282,8 @@ docs/
 - System activities audit log
 - Settings configuration
 - Performance reports
+- **Exam management** ✨: Admin bisa lihat, edit, dan kelola semua ujian
+- **Question bank** ✨: Admin bisa akses bank soal seluruh sistem
 
 ---
 
@@ -972,8 +1025,8 @@ Contoh: `teacher-form-screen-pattern.md`, `student-list-screen-pattern.md`
 
 ## Last Updated
 
-**Date**: 2026-02-01
-**Version**: 2.0 (with Firebase FCM integration)
+**Date**: 2026-03-31
+**Version**: 1.11.0+alpha (pubspec) / 2.0 konseptual (dengan Firebase FCM)
 **Status**: Production Ready (99% Complete)
 
 ### Recent Implementations (Feb 2026)
@@ -981,8 +1034,20 @@ Contoh: `teacher-form-screen-pattern.md`, `student-list-screen-pattern.md`
 - ✅ **Supabase Edge Functions**: Deno-based serverless notification triggers
 - ✅ **OAuth2 JWT Generation**: Firebase service account authentication
 - ✅ **FCM Token Management**: Auto-upload with auth state synchronization
+- ✅ **Dark Mode**: ThemeMode.system (Light/Dark otomatis)
 - ✅ **Security Documentation**: Comprehensive security notice in README
-- ✅ **Complete Documentation**: Updated all documentation files
+
+### Recent Implementations (Mar 2026)
+- ✅ **Screen Refactors**: Semua screen utama ke Feature Folder + Riverpod Notifier
+  - Student: dashboard, exam, exam_list, exam_result
+  - Teacher: dashboard, exams, exam_detail, exam_monitor
+  - ExamScreen: ConsumerStatefulWidget + 3 dialog (navigator, submit, keyboard shortcuts)
+- ✅ **send-exam-reminders**: Edge Function baru untuk reminder ujian
+- ✅ **Shared FCM Utility**: `_shared/fcm.ts` untuk Edge Functions
+- ✅ **Exam Import**: Import soal dari file (file_picker + archive)
+- ✅ **Admin Extended**: admin_exams_screen, admin_exam_edit_screen, admin_question_bank
+- ✅ **New Providers**: admin_provider, notification_provider
+- ✅ **New Widgets**: 7 reusable widgets (notification overlay, sidebar, responsive wrapper, dll)
 
 ---
 
