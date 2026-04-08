@@ -76,7 +76,7 @@ class EssayQuestionCard extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 8, vertical: 2),
                       decoration: BoxDecoration(
-                        color: Colors.orange.withValues(alpha: 0.1),
+                        color: AppTheme.materialOrange.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
@@ -123,7 +123,7 @@ class EssayQuestionCard extends StatelessWidget {
                     ? (isCorrect
                         ? AppTheme.materialGreen
                         : AppTheme.materialRed)
-                    : Colors.grey.withValues(alpha: 0.3),
+                    : AppTheme.grey400.withValues(alpha: 0.3),
                 width: hasAnswer ? 2 : 1,
               ),
             ),
@@ -183,10 +183,10 @@ class EssayQuestionCard extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.blue.withValues(alpha: 0.05),
+                color: AppTheme.materialBlue.withValues(alpha: 0.05),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: Colors.blue.withValues(alpha: 0.2),
+                  color: AppTheme.materialBlue.withValues(alpha: 0.2),
                 ),
               ),
               child: Column(
@@ -195,7 +195,7 @@ class EssayQuestionCard extends StatelessWidget {
                   Text(
                     'Kata Kunci Jawaban (diharapkan):',
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          color: Colors.blue[700],
+                          color: AppTheme.primaryBlue,
                           fontWeight: FontWeight.w600,
                         ),
                   ),
@@ -208,13 +208,13 @@ class EssayQuestionCard extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 12, vertical: 6),
                         decoration: BoxDecoration(
-                          color: Colors.blue.withValues(alpha: 0.1),
+                          color: AppTheme.materialBlue.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(16),
                         ),
                         child: Text(
                           keyword,
                           style: TextStyle(
-                            color: Colors.blue[700],
+                            color: AppTheme.primaryBlue,
                             fontSize: 14,
                           ),
                         ),
