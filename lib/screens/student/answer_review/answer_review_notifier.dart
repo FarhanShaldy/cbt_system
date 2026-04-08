@@ -68,10 +68,9 @@ class AnswerReviewState {
 // ─────────────────────────────────────────
 
 class AnswerReviewNotifier extends StateNotifier<AnswerReviewState> {
-  final Ref _ref;
   final String _resultId;
 
-  AnswerReviewNotifier(this._ref, this._resultId) : super(const AnswerReviewState()) {
+  AnswerReviewNotifier(Ref ref, this._resultId) : super(const AnswerReviewState()) {
     loadReviewData();
   }
 
@@ -86,6 +85,7 @@ class AnswerReviewNotifier extends StateNotifier<AnswerReviewState> {
 
     try {
       final result = await ExamService.getExamResultById(_resultId);
+      if (!mounted) return;
 
       if (result == null) {
         state = state.copyWith(
@@ -114,6 +114,7 @@ class AnswerReviewNotifier extends StateNotifier<AnswerReviewState> {
           await ExamService.getExamDetails(result['exam_id'].toString());
       final answers =
           await ExamService.getStudentAnswers(result['exam_id'].toString());
+      if (!mounted) return;
 
       final questions = (examDetails['questions'] as List)
           .map((item) => Map<String, dynamic>.from(item))
