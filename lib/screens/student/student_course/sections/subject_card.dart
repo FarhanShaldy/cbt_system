@@ -119,7 +119,7 @@ class _ScoreBadge extends StatelessWidget {
 
     if (status == 'not_started') {
       backgroundColor =
-          Theme.of(context).colorScheme.onSecondary.withValues(alpha: 0.35);
+          Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.12);
       textColor = Theme.of(context).colorScheme.onSurface;
       displayText = '-';
     } else if (status == 'all_missed') {
@@ -131,7 +131,7 @@ class _ScoreBadge extends StatelessWidget {
       final scoreValue = double.tryParse(score!);
       if (scoreValue == null || scoreValue.isNaN) {
         backgroundColor =
-            Theme.of(context).colorScheme.onError.withValues(alpha: 0.35);
+            Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.12);
         textColor = Theme.of(context).colorScheme.onSurface;
         displayText = '-';
       } else if (scoreValue >= 80) {
@@ -150,7 +150,7 @@ class _ScoreBadge extends StatelessWidget {
       }
     } else {
       backgroundColor =
-          Theme.of(context).colorScheme.onError.withValues(alpha: 0.35);
+          Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.12);
       textColor =
           Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.35);
       displayText = '-';
