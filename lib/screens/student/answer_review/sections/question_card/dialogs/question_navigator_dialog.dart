@@ -46,7 +46,7 @@ void showAnswerReviewNavigatorDialog(
 
             final Color backgroundColor;
             if (!wasAnswered) {
-              backgroundColor = Colors.grey.shade300;
+              backgroundColor = AppTheme.grey300;
             } else if (isCorrect) {
               backgroundColor = AppTheme.materialGreen;
             } else {
@@ -71,7 +71,7 @@ void showAnswerReviewNavigatorDialog(
                   '${index + 1}',
                   style: TextStyle(
                     color:
-                        wasAnswered ? Colors.white : Colors.grey.shade600,
+                        wasAnswered ? AppTheme.pureWhite : AppTheme.grey600,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
