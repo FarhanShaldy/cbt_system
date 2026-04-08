@@ -61,8 +61,12 @@ class StudentCourseNotifier extends StateNotifier<StudentCourseState> {
     state = state.copyWith(isLoading: true, errorMessage: null);
 
     try {
-      final subjects = await ExamService.getSubjects();
-      final progressList = await ExamService.getSubjectProgressSummary();
+      final results = await Future.wait([
+        ExamService.getSubjects(),
+        ExamService.getSubjectProgressSummary(),
+      ]);
+      final subjects = results[0];
+      final progressList = results[1];
 
       subjects.sort((a, b) {
         final aName = (a['name'] as String).toLowerCase();
