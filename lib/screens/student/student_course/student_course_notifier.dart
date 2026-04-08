@@ -22,7 +22,7 @@ class StudentCourseState {
   const StudentCourseState({
     this.subjects = const [],
     this.subjectProgress = const {},
-    this.isLoading = true,
+    this.isLoading = false,
     this.errorMessage,
   });
 
@@ -65,6 +65,7 @@ class StudentCourseNotifier extends StateNotifier<StudentCourseState> {
         ExamService.getSubjects(),
         ExamService.getSubjectProgressSummary(),
       ]);
+      // Dart infers List<Map<String, dynamic>> — no cast needed (homogeneous Future.wait)
       final subjects = results[0];
       final progressList = results[1];
 
