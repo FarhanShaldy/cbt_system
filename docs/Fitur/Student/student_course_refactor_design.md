@@ -8,7 +8,7 @@
 
 ```
 lib/screens/student/student_course/
-├── student_course_screen.dart      # Scaffold + dispatch body (~100 baris)
+├── student_course_screen.dart      # Scaffold + dispatch body (~160 baris)
 ├── student_course_notifier.dart    # State + business logic (~100 baris)
 └── sections/
     ├── course_list_section.dart    # ListView subjects (~30 baris)
