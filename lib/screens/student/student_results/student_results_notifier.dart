@@ -82,17 +82,25 @@ class StudentResultsState {
 // ══════════════════════════════════════════════════════════════
 
 class StudentResultsNotifier extends StateNotifier<StudentResultsState> {
-  final Ref _ref;
+  final Ref? _ref;
 
-  StudentResultsNotifier(this._ref) : super(const StudentResultsState()) {
+  StudentResultsNotifier(Ref ref)
+      : _ref = ref,
+        super(const StudentResultsState()) {
     loadResults();
   }
+
+  // Constructor khusus unit test — tidak memanggil loadResults(), tidak butuh Supabase
+  StudentResultsNotifier.forTest()
+      : _ref = null,
+        super(const StudentResultsState());
 
   // ========= GROUP: Inisialisasi =========
 
   // Memuat semua data secara paralel (results + examTypes + subjects)
   // Dipanggil otomatis saat notifier dibuat
   Future<void> loadResults() async {
+    assert(_ref != null, 'loadResults requires Ref — jangan panggil dari forTest()');
     debugPrint('=== [StudentResults] loadResults() ===');
     state = state.copyWith(isLoading: true, errorMessage: null);
 
@@ -123,7 +131,7 @@ class StudentResultsNotifier extends StateNotifier<StudentResultsState> {
     } catch (e, stackTrace) {
       debugPrint('[StudentResults] ERROR loadResults: $e');
       debugPrint('[StudentResults] StackTrace: $stackTrace');
-      _ref.read(notificationProvider.notifier).showError('Gagal memuat hasil ujian');
+      _ref?.read(notificationProvider.notifier).showError('Gagal memuat hasil ujian');
       state = state.copyWith(
         isLoading: false,
         errorMessage: e.toString(),
