@@ -51,4 +51,41 @@ void main() {
       );
     });
   });
+
+  group('StudentResultDetailNotifier.formatTimeUntil edge cases', () {
+    test('returns sebentar lagi for Duration.zero', () {
+      expect(
+        StudentResultDetailNotifier.formatTimeUntil(Duration.zero),
+        'sebentar lagi',
+      );
+    });
+
+    test('returns sebentar lagi for negative Duration', () {
+      expect(
+        StudentResultDetailNotifier.formatTimeUntil(const Duration(minutes: -5)),
+        'sebentar lagi',
+      );
+    });
+  });
+
+  group('StudentResultDetailState initialization via forTest()', () {
+    test('initializes with correct resultId and default state', () {
+      final notifier = StudentResultDetailNotifier.forTest('result-123');
+      expect(notifier.state.resultId, 'result-123');
+      expect(notifier.state.isLoading, true);
+      expect(notifier.state.result, isNull);
+      expect(notifier.state.errorMessage, isNull);
+      expect(notifier.state.answers, isEmpty);
+    });
+
+    test('copyWith clears errorMessage when passed null (null-passthrough pattern)', () {
+      final notifier = StudentResultDetailNotifier.forTest('result-123');
+      // Simulasikan state dengan error
+      final stateWithError = notifier.state.copyWith(errorMessage: 'some error');
+      expect(stateWithError.errorMessage, 'some error');
+      // Clear error dengan null — ini adalah intentional pattern di project ini
+      final cleared = stateWithError.copyWith(errorMessage: null);
+      expect(cleared.errorMessage, isNull);
+    });
+  });
 }

@@ -77,8 +77,10 @@ class StudentResultDetailNotifier
       debugPrint('[StudentResultDetail] Fetching result for: ${state.resultId}');
       final result = await ExamService.getExamResultById(state.resultId);
 
+      // Null result bisa berarti data tidak ada ATAU ExamService menelan exception internal.
+      // Dalam kedua kasus, screen akan tampilkan _buildNotFoundState() — bukan blank.
       if (result == null) {
-        debugPrint('[StudentResultDetail] Result not found');
+        debugPrint('[StudentResultDetail] Result not found (data tidak ada atau service error)');
         state = state.copyWith(isLoading: false);
         return;
       }
@@ -170,7 +172,10 @@ class StudentResultDetailNotifier
   // Hitung teks waktu tersisa hingga review tersedia
   // Dipanggil oleh: checkReviewAvailability()
   static String formatTimeUntil(Duration timeUntilEnd) {
-    final daysUntilEnd = timeUntilEnd.inHours ~/ 24;
+    if (timeUntilEnd.isNegative || timeUntilEnd == Duration.zero) {
+      return 'sebentar lagi';
+    }
+    final daysUntilEnd = timeUntilEnd.inDays;
     final remainingHours = timeUntilEnd.inHours % 24;
 
     if (daysUntilEnd > 0) {
