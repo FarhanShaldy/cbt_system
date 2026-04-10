@@ -26,6 +26,7 @@ class CompletedExamCard extends ConsumerWidget {
     final scoreColor = StudentSubjectDetailNotifier.getScoreColor(percentage);
     final examType = exam['exam_types'];
     final subject = exam['subjects'];
+    final completionTime = result['completion_time']?.toString() ?? '';
 
     return Container(
       margin: const EdgeInsets.only(bottom: AppTheme.spacingMd),
@@ -42,7 +43,9 @@ class CompletedExamCard extends ConsumerWidget {
       ),
       child: InkWell(
         onTap: () {
-          final resultId = result['id'].toString();
+          final rawId = result['id'];
+          if (rawId == null) return;
+          final resultId = rawId.toString();
           debugPrint('[StudentSubjectDetail] Navigate to result: $resultId');
           context.go('/student/result/$resultId');
         },
@@ -126,7 +129,7 @@ class CompletedExamCard extends ConsumerWidget {
                   ),
                   const SizedBox(width: 4),
                   Text(
-                    'Dikerjakan: ${StudentSubjectDetailNotifier.formatDate(result['completion_time'].toString())}',
+                    'Dikerjakan: ${StudentSubjectDetailNotifier.formatDate(completionTime)}',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
