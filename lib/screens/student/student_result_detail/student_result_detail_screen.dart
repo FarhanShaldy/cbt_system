@@ -80,21 +80,15 @@ class _StudentResultDetailScreenState
     );
   }
 
-  // Navigasi kembali ke halaman subject jika data tersedia, atau ke results sebagai fallback
+  // Navigasi kembali ke subject jika tersedia, fallback ke results
   // Blueprint Rule #11: tetap pakai PopScope + _handleBack() untuk konsistensi
   void _handleBack() {
     final state = ref.read(studentResultDetailProvider(widget.resultId));
-    try {
-      if (state.result != null &&
-          state.result!['exams'] != null &&
-          state.result!['exams']['subject_id'] != null) {
-        final subjectId = state.result!['exams']['subject_id'].toString();
-        debugPrint('[StudentResultDetail] Navigating back to subject: $subjectId');
-        context.go('/student/courses/$subjectId');
-        return;
-      }
-    } catch (e) {
-      debugPrint('[StudentResultDetail] Error getting subject_id: $e');
+    final subjectId = state.subjectId;
+    if (subjectId != null) {
+      debugPrint('[StudentResultDetail] Navigating back to subject: $subjectId');
+      context.go('/student/courses/$subjectId');
+      return;
     }
     debugPrint('[StudentResultDetail] Fallback: navigating to results');
     context.go('/student/results');

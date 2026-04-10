@@ -43,6 +43,10 @@ class StudentResultDetailState {
       errorMessage: errorMessage, // null-passthrough: null = hapus error
     );
   }
+
+  // Getter untuk navigasi back — menghindari raw map traversal di screen layer
+  String? get subjectId =>
+      (result?['exams'] as Map<String, dynamic>?)?['subject_id']?.toString();
 }
 
 // ══════════════════════════════════════════════════════════════
