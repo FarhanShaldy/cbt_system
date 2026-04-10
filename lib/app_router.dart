@@ -10,7 +10,7 @@ import 'screens/student/exam/exam_screen.dart';
 import 'screens/student/exam_result/exam_result_screen.dart';
 import 'screens/student/dashboard/dashboard_screen.dart';
 import 'screens/student/student_results/student_results_screen.dart';
-import 'screens/student/student_result_detail_screen.dart';
+import 'screens/student/student_result_detail/student_result_detail_screen.dart';
 import 'screens/student/student_course/student_course_screen.dart';
 import 'screens/student/student_subject_detail_screen.dart';
 import 'screens/student/answer_review/answer_review_screen.dart';
