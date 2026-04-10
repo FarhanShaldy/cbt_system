@@ -3,7 +3,7 @@
 // SECTION: Answer Review
 // Fungsi : Menampilkan tombol untuk membuka review jawaban lengkap.
 //          Logika cek ketersediaan di notifier, navigasi di section setelah return true.
-// State  : StudentResultDetailState via studentResultDetailProvider
+// State  : (tidak ada — widget tidak membaca state, hanya memanggil notifier action)
 // Methods: notifier.checkReviewAvailability()
 // ══════════════════════════════════════════════════════════════
 

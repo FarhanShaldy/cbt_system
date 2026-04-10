@@ -18,7 +18,10 @@ class PerformanceAnalysisSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(studentResultDetailProvider(resultId));
-    final result = state.result!;
+    // Guard: section ini hanya dirender ketika result sudah ada (parent sudah check)
+    // Defensive null check untuk safety jika dipanggil di luar konteks yang diharapkan
+    final result = state.result;
+    if (result == null) return const SizedBox.shrink();
     final isSmallScreen = MediaQuery.of(context).size.width < 400;
 
     final correct = result['correct_answers'] ?? 0;
