@@ -58,7 +58,7 @@ class _StudentSubjectDetailScreenState
           onRefresh: () => ref
               .read(studentSubjectDetailProvider(widget.subjectId).notifier)
               .refresh(),
-          child: _buildBody(context, state, ref),
+          child: _buildBody(context, state),
         ),
       ],
     );
@@ -92,7 +92,7 @@ class _StudentSubjectDetailScreenState
   }
 
   // Dispatch ke state yang sesuai: loading → error → empty → list
-  Widget _buildBody(BuildContext context, StudentSubjectDetailState state, WidgetRef ref) {
+  Widget _buildBody(BuildContext context, StudentSubjectDetailState state) {
     if (state.isLoading) {
       return const Center(
         child: CircularProgressIndicator(
@@ -102,7 +102,7 @@ class _StudentSubjectDetailScreenState
     }
 
     if (state.errorMessage != null) {
-      return _buildErrorState(context, state.errorMessage!, ref);
+      return _buildErrorState(context, state.errorMessage!);
     }
 
     if (state.exams.isEmpty) {
@@ -113,7 +113,7 @@ class _StudentSubjectDetailScreenState
   }
 
   // Blueprint Rule #10: error state tetap sebagai private method di screen
-  Widget _buildErrorState(BuildContext context, String message, WidgetRef ref) {
+  Widget _buildErrorState(BuildContext context, String message) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(AppTheme.spacingLg),

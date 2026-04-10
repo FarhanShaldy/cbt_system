@@ -5,6 +5,8 @@
 //          dispatch ke CompletedExamCard atau IncompleteExamCard
 //          berdasarkan keberadaan student_results
 // State  : StudentSubjectDetailState via studentSubjectDetailProvider
+// Note   : subjectId via constructor karena provider adalah family (butuh key).
+//          Bukan prop drilling — ini adalah family provider key, bukan state.
 // ══════════════════════════════════════════════════════════════
 
 import 'package:flutter/material.dart';
