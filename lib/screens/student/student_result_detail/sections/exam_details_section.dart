@@ -3,7 +3,7 @@
 // SECTION: Exam Details
 // Fungsi : Menampilkan tabel informasi detail ujian (judul, mapel, soal, waktu, dll)
 // State  : StudentResultDetailState via studentResultDetailProvider
-// Methods: (private) _buildDetailRow(), _formatDate(), _convertUtcToWib()
+// Methods: (private) _buildDetailRow(); (private static) _formatDate(), _convertUtcToWib()
 // ══════════════════════════════════════════════════════════════
 
 import 'package:flutter/material.dart';
@@ -131,7 +131,7 @@ class ExamDetailsSection extends ConsumerWidget {
   // Format date string UTC ke tampilan WIB
   // Format compact (isSmallScreen): "06/01/26 14:30"
   // Format full: "06/01/2026 14:30 WIB"
-  String _formatDate(String? dateString, bool isSmallScreen) {
+  static String _formatDate(String? dateString, bool isSmallScreen) {
     if (dateString == null) return 'Tanggal tidak valid';
     try {
       final date = DateTime.parse(dateString);
@@ -156,7 +156,7 @@ class ExamDetailsSection extends ConsumerWidget {
   }
 
   // WIB adalah UTC+7
-  DateTime _convertUtcToWib(DateTime utcDateTime) {
+  static DateTime _convertUtcToWib(DateTime utcDateTime) {
     return utcDateTime.add(const Duration(hours: 7));
   }
 }
