@@ -23,7 +23,7 @@ import 'screens/teacher/exam_edit/exam_edit_screen.dart';
 import 'screens/teacher/exam_monitor/exam_monitor_screen.dart';
 import 'screens/teacher/question_bank_screen.dart';
 import 'screens/teacher/results_screen.dart';
-import 'screens/admin/admin_dashboard_screen.dart';
+import 'screens/admin/dashboard/dashboard_screen.dart';
 import 'screens/admin/admin_exams_screen.dart';
 import 'screens/admin/admin_exam_edit_screen.dart';
 import 'screens/admin/admin_question_bank.dart';
