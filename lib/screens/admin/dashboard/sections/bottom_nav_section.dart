@@ -7,14 +7,13 @@
 // ══════════════════════════════════════════════════════════════
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../widgets/admin_bottom_navigation.dart';
 
-class BottomNavSection extends ConsumerWidget {
+class BottomNavSection extends StatelessWidget {
   const BottomNavSection({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     return const AdminBottomNavigation(currentIndex: 0);
   }
 }

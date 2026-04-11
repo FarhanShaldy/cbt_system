@@ -8,15 +8,14 @@
 // ══════════════════════════════════════════════════════════════
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../theme/app_theme.dart';
 
-class ManagementSection extends ConsumerWidget {
+class ManagementSection extends StatelessWidget {
   const ManagementSection({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final isSmallScreen = MediaQuery.of(context).size.width < 400;
 
     return Column(

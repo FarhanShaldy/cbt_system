@@ -2,7 +2,7 @@
 
 **Tanggal:** 2026-04-11
 **Screen:** AdminDashboardScreen
-**Spec:** `docs/superpowers/specs/2026-04-11-admin-dashboard-refactor-design.md`
+**Plan:** `docs/superpowers/plans/2026-04-11-admin-dashboard-refactor.md`
 
 ## Ringkasan
 
