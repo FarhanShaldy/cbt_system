@@ -8,6 +8,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../login_notifier.dart';
+import '../../../../providers/notification_provider.dart';
 
 void showForgotPasswordDialog(BuildContext context, WidgetRef ref) {
   showDialog(
@@ -46,6 +47,9 @@ class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
         await widget.ref.read(loginProvider.notifier).resetPassword(email);
     if (success && mounted) {
       Navigator.pop(context);
+      widget.ref.read(notificationProvider.notifier).showSuccess(
+        'Link reset password telah dikirim ke email Anda',
+      );
     } else if (mounted) {
       setState(() => _isLoading = false);
     }

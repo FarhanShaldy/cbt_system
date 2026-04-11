@@ -38,6 +38,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Future<void> _handleLogin() async {
     if (!_formKey.currentState!.validate()) return;
     await ref.read(loginProvider.notifier).signIn();
+    if (!mounted) return;
     // Navigasi ditangani otomatis oleh GoRouter redirect saat auth state berubah
   }
 

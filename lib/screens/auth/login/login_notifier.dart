@@ -92,8 +92,9 @@ class LoginNotifier extends StateNotifier<LoginState> {
         password: state.password,
       );
       if (!success) {
-        final errorMessage = authNotifier.errorMessage ?? 'Login gagal';
-        _ref.read(notificationProvider.notifier).showError(errorMessage);
+        _ref.read(notificationProvider.notifier).showError(
+          'Login Gagal! ${authNotifier.errorMessage ?? "Terjadi kesalahan"}',
+        );
         debugPrint('=== [Login] signIn() GAGAL (handled) ===');
       } else {
         debugPrint('=== [Login] signIn() BERHASIL ===');

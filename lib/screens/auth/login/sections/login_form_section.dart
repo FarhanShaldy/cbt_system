@@ -43,7 +43,6 @@ class LoginFormSectionState extends ConsumerState<LoginFormSection> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final state = ref.watch(loginProvider);
-    final notifier = ref.read(loginProvider.notifier);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -57,7 +56,7 @@ class LoginFormSectionState extends ConsumerState<LoginFormSection> {
             hintText: 'masukkan@email.com',
             prefixIcon: Icon(Icons.email_outlined),
           ),
-          onChanged: notifier.updateEmail,
+          onChanged: (v) => ref.read(loginProvider.notifier).updateEmail(v),
           validator: (value) {
             if (value == null || value.trim().isEmpty) {
               return 'Email tidak boleh kosong';
@@ -87,11 +86,12 @@ class LoginFormSectionState extends ConsumerState<LoginFormSection> {
                     ? Icons.visibility_outlined
                     : Icons.visibility_off_outlined,
               ),
-              onPressed:
-                  state.isLoading ? null : notifier.toggleObscurePassword,
+              onPressed: state.isLoading
+                  ? null
+                  : () => ref.read(loginProvider.notifier).toggleObscurePassword(),
             ),
           ),
-          onChanged: notifier.updatePassword,
+          onChanged: (v) => ref.read(loginProvider.notifier).updatePassword(v),
           validator: (value) {
             if (value == null || value.isEmpty) {
               return 'Password tidak boleh kosong';
