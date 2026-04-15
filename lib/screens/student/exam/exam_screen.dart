@@ -87,7 +87,6 @@ class _ExamScreenState extends ConsumerState<ExamScreen>
         notifier.navigateToQuestion(state.currentQuestionIndex + 1);
         break;
       case 'Enter':
-      case ' ':
         if (state.currentQuestionIndex == state.questions.length - 1) {
           _showSubmitConfirmation();
         }

@@ -28,7 +28,7 @@ void showKeyboardShortcutsDialog(BuildContext context) {
           _buildShortcutItem(context, '← →', 'Soal sebelumnya/selanjutnya'),
           _buildShortcutItem(context, '↑ ↓', 'Buka/tutup grid soal'),
           _buildShortcutItem(
-              context, 'Enter/Space', 'Kumpulkan ujian (soal terakhir)'),
+              context, 'Enter', 'Kumpulkan ujian (soal terakhir)'),
           const SizedBox(height: 16),
           const Text('Tips:', style: TextStyle(fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
