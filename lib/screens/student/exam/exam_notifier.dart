@@ -7,11 +7,9 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../providers/notification_provider.dart';
-import '../../../services/auth_service.dart';
-import '../../../services/student_exam_service.dart';
 import '../../../services/exam_lookup_service.dart';
+import '../../../services/student/student_session_service.dart';
 
 // ─────────────────────────────────────────
 // State
@@ -91,7 +89,6 @@ class ExamState {
 class ExamNotifier extends StateNotifier<ExamState> {
   final Ref _ref;
   final String _examId;
-  static final _supabase = Supabase.instance.client;
 
   Timer? _timer;
   int _totalDurationSeconds = 0;
@@ -115,8 +112,8 @@ class ExamNotifier extends StateNotifier<ExamState> {
     state = state.copyWith(isLoading: true);
     try {
       final examDetails = await ExamLookupService.getExamDetails(_examId);
-      final session = await StudentExamService.startExam(_examId);
-      final answers = await StudentExamService.getStudentAnswers(_examId);
+      final session = await StudentSessionService.startExam(_examId);
+      final answers = await StudentSessionService.getStudentAnswers(_examId);
 
       final questions = List<Map<String, dynamic>>.from(
         examDetails['questions'] as List,
@@ -227,7 +224,7 @@ class ExamNotifier extends StateNotifier<ExamState> {
   Future<void> selectOption(String questionId, String optionId) async {
     debugPrint('=== [Exam] selectOption() questionId=$questionId ===');
     try {
-      await StudentExamService.submitAnswer(
+      await StudentSessionService.submitAnswer(
         examId: _examId,
         questionId: questionId,
         optionId: optionId,
@@ -260,7 +257,7 @@ class ExamNotifier extends StateNotifier<ExamState> {
     if (answerText.trim().isEmpty) return;
 
     try {
-      await StudentExamService.submitEssayAnswer(
+      await StudentSessionService.submitEssayAnswer(
         examId: _examId,
         questionId: questionId,
         answerText: answerText.trim(),
@@ -282,17 +279,9 @@ class ExamNotifier extends StateNotifier<ExamState> {
   // Update session DB saat student membuka halaman ujian (reset is_flagged)
   // Dipanggil oleh: loadExam()
   Future<void> updateSessionOnPageEnter() async {
+    if (state.examSession == null) return;
     try {
-      final userId = AuthService.currentUser?.id;
-      if (userId == null || state.examSession == null) return;
-
-      debugPrint('[Exam] updateSessionOnPageEnter: student=$userId');
-      await _supabase.from('student_exam_sessions').update({
-        'status': 'In Progress',
-        'updated_at': DateTime.now().toIso8601String(),
-        'is_flagged': false,
-        'device_info': 'Flutter Mobile App',
-      }).eq('student_id', userId).eq('exam_id', _examId);
+      await StudentSessionService.updateSessionOnPageEnter(_examId);
     } catch (e) {
       debugPrint('[Exam] ERROR updateSessionOnPageEnter: $e');
     }
@@ -301,39 +290,12 @@ class ExamNotifier extends StateNotifier<ExamState> {
   // Update session DB saat student keluar halaman ujian (set is_flagged = true)
   // Dipanggil oleh: exam_screen.dart → dispose()
   Future<void> updateSessionOnPageExit() async {
+    if (state.examSession == null) return;
+    if (state.examCompleted) return;
     try {
-      final userId = AuthService.currentUser?.id;
-      if (userId == null || state.examSession == null) return;
-      if (state.examCompleted) return;
-
-      debugPrint('[Exam] updateSessionOnPageExit: student=$userId');
-      await _supabase.from('student_exam_sessions').update({
-        'status': 'In Progress',
-        'updated_at': DateTime.now().toIso8601String(),
-        'is_flagged': true,
-        'flag_reason': 'Student navigated away from exam page',
-        'device_info': 'Flutter Mobile App',
-      }).eq('student_id', userId).eq('exam_id', _examId);
+      await StudentSessionService.updateSessionOnPageExit(_examId);
     } catch (e) {
       debugPrint('[Exam] ERROR updateSessionOnPageExit: $e');
-    }
-  }
-
-  // Update session DB saat ujian selesai (hanya remaining_time + audit)
-  // Dipanggil oleh: finishExam()
-  Future<void> _updateSessionOnExamCompleted() async {
-    try {
-      final userId = AuthService.currentUser?.id;
-      if (userId == null || state.examSession == null) return;
-
-      await _supabase.from('student_exam_sessions').update({
-        'updated_at': DateTime.now().toIso8601String(),
-        'remaining_time': state.remainingTime.inSeconds,
-        'is_flagged': false,
-        'device_info': 'Flutter Mobile App',
-      }).eq('student_id', userId).eq('exam_id', _examId);
-    } catch (e) {
-      debugPrint('[Exam] ERROR _updateSessionOnExamCompleted: $e');
     }
   }
 
@@ -342,14 +304,12 @@ class ExamNotifier extends StateNotifier<ExamState> {
   // Simpan sisa waktu ke database (dipanggil setiap 5 detik + saat dispose)
   // Dipanggil oleh: _onTick(), onAppBackgrounded(), dispose via screen
   Future<void> saveRemainingTimeToDatabase() async {
+    if (state.examSession == null) return;
     try {
-      final userId = AuthService.currentUser?.id;
-      if (userId == null || state.examSession == null) return;
-
-      await _supabase.from('student_exam_sessions').update({
-        'remaining_time': state.remainingTime.inSeconds,
-        'updated_at': DateTime.now().toIso8601String(),
-      }).eq('student_id', userId).eq('exam_id', _examId);
+      await StudentSessionService.saveRemainingTime(
+        _examId,
+        remainingSeconds: state.remainingTime.inSeconds,
+      );
     } catch (e) {
       debugPrint('[Exam] ERROR saveRemainingTimeToDatabase: $e');
     }
@@ -358,20 +318,12 @@ class ExamNotifier extends StateNotifier<ExamState> {
   // Load sisa waktu dari database (untuk resume setelah app di-background)
   // Dipanggil oleh: loadExam(), onAppResumed()
   Future<void> loadRemainingTimeFromDatabase() async {
+    if (state.examSession == null) return;
     try {
-      final userId = AuthService.currentUser?.id;
-      if (userId == null || state.examSession == null) return;
-
       debugPrint('🕐 [PERSISTENCE] Loading remaining time from database...');
-      final sessionData = await _supabase
-          .from('student_exam_sessions')
-          .select('remaining_time')
-          .eq('student_id', userId)
-          .eq('exam_id', _examId)
-          .single();
-
-      if (sessionData['remaining_time'] != null && mounted) {
-        final remainingSecs = sessionData['remaining_time'] as int;
+      final remainingSecs =
+          await StudentSessionService.loadRemainingTime(_examId);
+      if (remainingSecs != null && mounted) {
         debugPrint('🕐 [PERSISTENCE] Loaded: $remainingSecs seconds');
         state = state.copyWith(remainingTime: Duration(seconds: remainingSecs));
       }
@@ -415,9 +367,14 @@ class ExamNotifier extends StateNotifier<ExamState> {
 
     try {
       await saveRemainingTimeToDatabase();
-      await _updateSessionOnExamCompleted();
+      if (state.examSession != null) {
+        await StudentSessionService.updateSessionOnExamCompleted(
+          _examId,
+          remainingSeconds: state.remainingTime.inSeconds,
+        );
+      }
       _timer?.cancel();
-      await StudentExamService.finishExam(_examId);
+      await StudentSessionService.finishExam(_examId);
       if (mounted) {
         state = state.copyWith(examCompleted: true);
       }
