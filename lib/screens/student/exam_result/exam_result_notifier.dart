@@ -7,7 +7,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../providers/notification_provider.dart';
-import '../../../services/exam_service.dart';
+import '../../../services/student_exam_service.dart';
 import '../../../theme/app_theme.dart';
 
 // ─────────────────────────────────────────
@@ -54,7 +54,7 @@ class ExamResultNotifier extends StateNotifier<ExamResultState> {
     debugPrint('=== [ExamResult] loadExamResult() dipanggil ===');
     state = state.copyWith(isLoading: true, examResult: state.examResult);
     try {
-      final result = await ExamService.getExamResult(_examId);
+      final result = await StudentExamService.getExamResult(_examId);
       debugPrint('[ExamResult] Data berhasil dimuat');
       state = state.copyWith(examResult: result, isLoading: false);
       debugPrint('=== [ExamResult] loadExamResult() SELESAI ===');

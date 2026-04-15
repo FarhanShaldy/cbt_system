@@ -7,7 +7,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../services/auth_service.dart';
-import '../../../services/exam_service.dart';
+import '../../../services/student_exam_service.dart';
+import '../../../services/exam_lookup_service.dart';
 import '../../../providers/notification_provider.dart';
 
 // ══════════════════════════════════════════════════════════════
@@ -106,9 +107,9 @@ class ExamListNotifier extends StateNotifier<ExamListState> {
       // Jalankan 4 requests secara paralel via Future.wait()
       // Jika salah satu gagal, exception langsung diteruskan ke catch block (fatal)
       final results = await Future.wait([
-        ExamService.getAvailableExams(),
-        ExamService.getSubjects(),
-        ExamService.getExamTypes(),
+        StudentExamService.getAvailableExams(),
+        ExamLookupService.getSubjects(),
+        ExamLookupService.getExamTypes(),
         AuthService.getStudentClass(),
       ]);
 
@@ -133,7 +134,7 @@ class ExamListNotifier extends StateNotifier<ExamListState> {
       Map<String, String> completedMap = {};
       try {
         final examIds = allExams.map((e) => e['id'] as String).toList();
-        completedMap = await ExamService.getCompletedExamResultIds(examIds);
+        completedMap = await StudentExamService.getCompletedExamResultIds(examIds);
         debugPrint('[ExamList] Completed exams: ${completedMap.length}');
       } catch (e) {
         debugPrint('[ExamList] getCompletedExamResultIds gagal, fallback ke {}: $e');

@@ -7,7 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../../services/exam_service.dart';
+import '../../services/teacher_exam_service.dart';
+import '../../services/exam_lookup_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/responsive_layout_wrapper.dart';
 import '../../providers/notification_provider.dart';
@@ -71,7 +72,7 @@ class _ExamImportScreenState extends ConsumerState<ExamImportScreen> {
   Future<void> _loadInitialData() async {
     try {
       // Load subjects
-      final subjects = await ExamService.getSubjects();
+      final subjects = await ExamLookupService.getSubjects();
       
       // Load classes directly from Supabase
       final classes = await _supabase
@@ -80,7 +81,7 @@ class _ExamImportScreenState extends ConsumerState<ExamImportScreen> {
           .order('grade_level, name');
       
       // Load exam types
-      final examTypes = await ExamService.getExamTypes();
+      final examTypes = await ExamLookupService.getExamTypes();
       
       setState(() {
         _subjects = subjects;
@@ -536,7 +537,7 @@ class _ExamImportScreenState extends ConsumerState<ExamImportScreen> {
         'created_at': DateTime.now().toIso8601String(),
       };
       
-      final examResult = await ExamService.createExam(examData);
+      final examResult = await TeacherExamService.createExam(examData);
       final examId = examResult['id'];
       
       // Insert questions

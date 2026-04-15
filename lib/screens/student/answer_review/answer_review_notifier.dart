@@ -8,7 +8,8 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../services/exam_service.dart';
+import '../../../services/student_exam_service.dart';
+import '../../../services/exam_lookup_service.dart';
 
 // ─────────────────────────────────────────
 // State
@@ -84,7 +85,7 @@ class AnswerReviewNotifier extends StateNotifier<AnswerReviewState> {
     state = state.copyWith(isLoading: true);
 
     try {
-      final result = await ExamService.getExamResultById(_resultId);
+      final result = await StudentExamService.getExamResultById(_resultId);
       if (!mounted) return;
 
       if (result == null) {
@@ -111,9 +112,9 @@ class AnswerReviewNotifier extends StateNotifier<AnswerReviewState> {
       debugPrint('[AnswerReview] Result dimuat: ${result['exams']['title']}');
 
       final examDetails =
-          await ExamService.getExamDetails(result['exam_id'].toString());
+          await ExamLookupService.getExamDetails(result['exam_id'].toString());
       final answers =
-          await ExamService.getStudentAnswers(result['exam_id'].toString());
+          await StudentExamService.getStudentAnswers(result['exam_id'].toString());
       if (!mounted) return;
 
       final questions = (examDetails['questions'] as List)

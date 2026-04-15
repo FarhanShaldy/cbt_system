@@ -6,7 +6,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../services/exam_service.dart';
+import '../../../services/student_exam_service.dart';
+import '../../../services/exam_lookup_service.dart';
 import '../../../providers/notification_provider.dart';
 import '../../../theme/app_theme.dart';
 
@@ -79,7 +80,7 @@ class StudentSubjectDetailNotifier
 
     try {
       debugPrint('[StudentSubjectDetail] Loading subject: ${state.subjectId}');
-      final subject = await ExamService.getSubjectById(state.subjectId);
+      final subject = await ExamLookupService.getSubjectById(state.subjectId);
       if (subject != null && mounted) {
         state = state.copyWith(
           subjectName: subject['name'] as String? ?? 'Mata Pelajaran',
@@ -89,7 +90,7 @@ class StudentSubjectDetailNotifier
       }
 
       debugPrint('[StudentSubjectDetail] Loading exams for: ${state.subjectId}');
-      final exams = await ExamService.getExamsBySubject(state.subjectId);
+      final exams = await StudentExamService.getExamsBySubject(state.subjectId);
       debugPrint('[StudentSubjectDetail] Loaded ${exams.length} exams');
 
       if (mounted) {

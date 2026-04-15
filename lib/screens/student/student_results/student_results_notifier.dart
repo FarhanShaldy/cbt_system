@@ -6,7 +6,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../services/exam_service.dart';
+import '../../../services/student_exam_service.dart';
+import '../../../services/exam_lookup_service.dart';
 import '../../../providers/notification_provider.dart';
 
 // ══════════════════════════════════════════════════════════════
@@ -106,9 +107,9 @@ class StudentResultsNotifier extends StateNotifier<StudentResultsState> {
 
     try {
       final fetched = await Future.wait([
-        ExamService.getStudentResults(),
-        ExamService.getExamTypes(),
-        ExamService.getSubjects(),
+        StudentExamService.getStudentResults(),
+        ExamLookupService.getExamTypes(),
+        ExamLookupService.getSubjects(),
       ]);
 
       final allResults = fetched[0];
