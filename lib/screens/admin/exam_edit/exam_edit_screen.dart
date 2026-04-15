@@ -88,7 +88,8 @@ class _AdminExamEditScreenState extends ConsumerState<AdminExamEditScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(adminExamEditProvider(widget.examId));
-    final bool isSmallScreen = MediaQuery.of(context).size.width < 400;
+    final double screenWidth = MediaQuery.sizeOf(context).width;
+    final bool isSmallScreen = screenWidth < 400;
 
     final layout = Scaffold(
       appBar: AppBar(
@@ -96,7 +97,7 @@ class _AdminExamEditScreenState extends ConsumerState<AdminExamEditScreen> {
         backgroundColor: AppTheme.primaryBlue,
         foregroundColor: AppTheme.pureWhite,
         automaticallyImplyLeading: false,
-        leading: MediaQuery.of(context).size.width < 768
+        leading: screenWidth < 768
             ? IconButton(
                 onPressed: _handleBack,
                 icon: const Icon(Icons.arrow_back),

@@ -155,8 +155,7 @@ class AdminExamDetailNotifier extends StateNotifier<AdminExamDetailState> {
 
       final totalSessions = sessionsResponse.length;
       final completedSessions = (sessionsResponse as List)
-          .where((s) =>
-              (s['status']?.toString().toLowerCase() ?? '') == 'completed')
+          .where((s) => s['status'] == 'Completed')
           .length;
 
       final double averagePercentage = statsResponse.isNotEmpty
