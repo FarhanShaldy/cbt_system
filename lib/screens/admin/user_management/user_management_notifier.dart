@@ -7,7 +7,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../providers/notification_provider.dart';
-import '../../../services/admin_user_service.dart';
+import '../../../services/admin/admin_user_service.dart';
 
 // ══════════════════════════════════════════════════════════════
 // STATE

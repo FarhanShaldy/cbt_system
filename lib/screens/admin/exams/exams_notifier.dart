@@ -1,5 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../services/admin_exam_service.dart';
+import '../../../services/admin/admin_exam_service.dart';
 
 class AdminExamsState {
   final List<Map<String, dynamic>> allExams;

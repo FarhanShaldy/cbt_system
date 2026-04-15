@@ -6,7 +6,7 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../services/admin_stats_service.dart';
+import '../../../services/admin/admin_stats_service.dart';
 import '../../../providers/notification_provider.dart';
 
 // ========= STATE =========
