@@ -17,7 +17,7 @@ import 'sections/schedule_section.dart';
 import 'sections/settings_section.dart';
 import 'sections/status_indicator_section.dart';
 import 'sections/questions/question_section.dart';
-import 'sections/file_import_section.dart';
+import 'sections/file_upload_section.dart';
 
 class TeacherExamEditScreen extends ConsumerStatefulWidget {
   final String examId;
@@ -180,7 +180,7 @@ class _TeacherExamEditScreenState
             const SizedBox(height: AppTheme.spacingLg),
             QuestionSection(examId: widget.examId),
             const SizedBox(height: AppTheme.spacingLg),
-            FileImportSection(examId: widget.examId),
+            FileUploadSection(examId: widget.examId),
             const SizedBox(height: AppTheme.spacingLg),
             StatusIndicatorSection(examId: widget.examId),
           ],
