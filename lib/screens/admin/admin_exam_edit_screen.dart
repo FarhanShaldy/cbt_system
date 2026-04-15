@@ -62,12 +62,13 @@ class _AdminExamEditScreenState extends ConsumerState<AdminExamEditScreen> {
     try {
       debugPrint('✏️ [ADMIN_EXAM_EDIT] Loading initial data...');
 
+      //setstate pindah ke Notifier
       setState(() {
         _isLoading = true;
         _error = null;
       });
 
-      // Load exam data
+      // Load exam data pindah ke Notifier
       debugPrint('✏️ [ADMIN_EXAM_EDIT] Loading exam data...');
       final examResponse = await _supabase
           .from('exams')
