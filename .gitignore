@@ -54,9 +54,5 @@ app.*.map.json
 /android/app/release
 /android/build/
 
-# Supabase configuration file
-project URL: https://ajwibhjevezggszfmbyj.supabase.co
-service_role: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFqd2liaGpldmV6Z2dzemZtYnlqIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2MTczODE0MCwiZXhwIjoyMDc3MzE0MTQwfQ.PdLbmuJE0U7mzvn9PXPs4Gk-8WQ_XF5_rY3PLbBVgp0
-
-# Git worktrees
-.worktrees/
+# Environment variables (contains sensitive credentials - never commit)
+.env

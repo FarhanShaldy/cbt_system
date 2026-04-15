@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class AdminService {
@@ -6,9 +7,9 @@ class AdminService {
   static final SupabaseClient _supabase = Supabase.instance.client;
 
   // Admin client dengan service role key untuk admin operations
-  static final SupabaseClient _adminClient = SupabaseClient(
-    'https://ajwibhjevezggszfmbyj.supabase.co', // Your Project URL
-    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFqd2liaGpldmV6Z2dzemZtYnlqIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2MTczODE0MCwiZXhwIjoyMDc3MzE0MTQwfQ.PdLbmuJE0U7mzvn9PXPs4Gk-8WQ_XF5_rY3PLbBVgp0' // Service Role Key
+  static SupabaseClient get _adminClient => SupabaseClient(
+    dotenv.env['SUPABASE_URL']!,
+    dotenv.env['SUPABASE_SERVICE_ROLE_KEY']!,
   );
 
   // Get system statistics

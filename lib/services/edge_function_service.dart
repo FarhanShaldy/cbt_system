@@ -1,11 +1,12 @@
 import 'dart:convert';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Service untuk memanggil Supabase Edge Functions
 class EdgeFunctionService {
-  static const String _functionUrl =
-      'https://ajwibhjevezggszfmbyj.supabase.co/functions/v1';
+  static String get _functionUrl =>
+      '${dotenv.env['SUPABASE_URL']!}/functions/v1';
 
   static String _getAuthToken() {
     return Supabase.instance.client.auth.currentSession?.accessToken ?? '';
