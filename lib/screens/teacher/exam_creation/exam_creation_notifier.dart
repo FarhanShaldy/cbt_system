@@ -11,7 +11,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:file_picker/file_picker.dart';
-import '../../../services/exam_service.dart';
+import '../../../services/teacher_exam_service.dart';
 import '../../../providers/notification_provider.dart';
 import '../../../utils/question_parser.dart';
 
@@ -536,7 +536,7 @@ class ExamCreationNotifier extends StateNotifier<ExamCreationState> {
       };
 
       debugPrint('[ExamCreation] Mengirim data ke ExamService...');
-      final createdExam = await ExamService.createExam(examData);
+      final createdExam = await TeacherExamService.createExam(examData);
       debugPrint('[ExamCreation] Exam berhasil dibuat. id: ${createdExam['id']}');
 
       await _saveQuestions(createdExam['id'] as String);

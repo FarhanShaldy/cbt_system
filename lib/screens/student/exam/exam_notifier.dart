@@ -10,7 +10,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../providers/notification_provider.dart';
 import '../../../services/auth_service.dart';
-import '../../../services/exam_service.dart';
+import '../../../services/student_exam_service.dart';
+import '../../../services/exam_lookup_service.dart';
 
 // ─────────────────────────────────────────
 // State
@@ -113,9 +114,9 @@ class ExamNotifier extends StateNotifier<ExamState> {
     debugPrint('=== [Exam] loadExam() dipanggil ===');
     state = state.copyWith(isLoading: true);
     try {
-      final examDetails = await ExamService.getExamDetails(_examId);
-      final session = await ExamService.startExam(_examId);
-      final answers = await ExamService.getStudentAnswers(_examId);
+      final examDetails = await ExamLookupService.getExamDetails(_examId);
+      final session = await StudentExamService.startExam(_examId);
+      final answers = await StudentExamService.getStudentAnswers(_examId);
 
       final questions = List<Map<String, dynamic>>.from(
         examDetails['questions'] as List,
@@ -226,7 +227,7 @@ class ExamNotifier extends StateNotifier<ExamState> {
   Future<void> selectOption(String questionId, String optionId) async {
     debugPrint('=== [Exam] selectOption() questionId=$questionId ===');
     try {
-      await ExamService.submitAnswer(
+      await StudentExamService.submitAnswer(
         examId: _examId,
         questionId: questionId,
         optionId: optionId,
@@ -259,7 +260,7 @@ class ExamNotifier extends StateNotifier<ExamState> {
     if (answerText.trim().isEmpty) return;
 
     try {
-      await ExamService.submitEssayAnswer(
+      await StudentExamService.submitEssayAnswer(
         examId: _examId,
         questionId: questionId,
         answerText: answerText.trim(),
@@ -416,7 +417,7 @@ class ExamNotifier extends StateNotifier<ExamState> {
       await saveRemainingTimeToDatabase();
       await _updateSessionOnExamCompleted();
       _timer?.cancel();
-      await ExamService.finishExam(_examId);
+      await StudentExamService.finishExam(_examId);
       if (mounted) {
         state = state.copyWith(examCompleted: true);
       }

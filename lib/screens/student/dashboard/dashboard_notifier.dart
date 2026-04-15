@@ -8,7 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart'; // Color (dipakai di getAverageScoreColor)
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../services/auth_service.dart';
-import '../../../services/exam_service.dart';
+import '../../../services/student_exam_service.dart';
 import '../../../providers/notification_provider.dart';
 import '../../../theme/app_theme.dart';
 
@@ -86,10 +86,10 @@ class DashboardNotifier extends StateNotifier<DashboardState> {
       // Jalankan 4 requests secara paralel via Future.wait()
       // Jika salah satu gagal, exception langsung diteruskan ke catch block
       final results = await Future.wait([
-        ExamService.getAvailableExams(),
-        ExamService.getRecentStudentResults(),
+        StudentExamService.getAvailableExams(),
+        StudentExamService.getRecentStudentResults(),
         AuthService.getStudentClass(),
-        ExamService.getStudentProgress(),
+        StudentExamService.getStudentProgress(),
       ]);
       final allExams = results[0] as List<Map<String, dynamic>>;
       final recentResults = results[1] as List<Map<String, dynamic>>;
@@ -107,7 +107,7 @@ class DashboardNotifier extends StateNotifier<DashboardState> {
       // Sequential setelah parallel — batch-fetch completed exams
       // (bergantung pada filteredExams, tidak bisa diparalelkan)
       final examIds = filteredExams.map((e) => e['id'] as String).toList();
-      final completedMap = await ExamService.getCompletedExamResultIds(examIds);
+      final completedMap = await StudentExamService.getCompletedExamResultIds(examIds);
 
       debugPrint('[StudentDashboard] Data berhasil dimuat');
       if (mounted) {

@@ -6,7 +6,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../services/exam_service.dart';
+import '../../../services/student_exam_service.dart';
+import '../../../services/exam_lookup_service.dart';
 import '../../../providers/notification_provider.dart';
 
 // ══════════════════════════════════════════════════════════════
@@ -62,8 +63,8 @@ class StudentCourseNotifier extends StateNotifier<StudentCourseState> {
 
     try {
       final results = await Future.wait([
-        ExamService.getSubjects(),
-        ExamService.getSubjectProgressSummary(),
+        ExamLookupService.getSubjects(),
+        StudentExamService.getSubjectProgressSummary(),
       ]);
       // Dart infers List<Map<String, dynamic>> — no cast needed (homogeneous Future.wait)
       final subjects = results[0];
