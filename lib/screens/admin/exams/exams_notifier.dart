@@ -1,5 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../services/admin_service.dart';
+import '../../../services/admin_exam_service.dart';
 
 class AdminExamsState {
   final List<Map<String, dynamic>> allExams;
@@ -58,9 +58,9 @@ class AdminExamsNotifier extends StateNotifier<AdminExamsState> {
     state = state.copyWith(isLoading: true);
 
     try {
-      final exams = await AdminService.getAllExams();
-      final subjects = await AdminService.getAllSubjects();
-      final classes = await AdminService.getAllClasses();
+      final exams = await AdminExamService.getAllExams();
+      final subjects = await AdminExamService.getAllSubjects();
+      final classes = await AdminExamService.getAllClasses();
 
       state = state.copyWith(
         allExams: exams,

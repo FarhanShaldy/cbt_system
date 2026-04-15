@@ -6,7 +6,7 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../services/admin_service.dart';
+import '../../../services/admin_stats_service.dart';
 import '../../../providers/notification_provider.dart';
 
 // ========= STATE =========
@@ -57,8 +57,8 @@ class AdminDashboardNotifier extends StateNotifier<AdminDashboardState> {
     state = state.copyWith(isLoading: true, errorMessage: null);
 
     try {
-      final statsFuture = AdminService.getSystemStatistics();
-      final activitiesFuture = AdminService.getSystemActivities();
+      final statsFuture = AdminStatsService.getSystemStatistics();
+      final activitiesFuture = AdminStatsService.getSystemActivities();
       final stats = await statsFuture;
       final activities = await activitiesFuture;
 

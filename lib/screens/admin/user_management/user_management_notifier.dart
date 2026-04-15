@@ -7,7 +7,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../providers/notification_provider.dart';
-import '../../../services/admin_service.dart';
+import '../../../services/admin_user_service.dart';
 
 // ══════════════════════════════════════════════════════════════
 // STATE
@@ -68,7 +68,7 @@ class UserManagementNotifier extends StateNotifier<UserManagementState> {
     debugPrint('=== [UserManagement] loadUsers() dipanggil ===');
     state = state.copyWith(isLoading: true);
     try {
-      final users = await AdminService.getAllUsers();
+      final users = await AdminUserService.getAllUsers();
       final userList = List<Map<String, dynamic>>.from(users);
       state = state.copyWith(
         allUsers: userList,
@@ -133,7 +133,7 @@ class UserManagementNotifier extends StateNotifier<UserManagementState> {
   }) async {
     debugPrint('=== [UserManagement] createUser() dipanggil ===');
     try {
-      final result = await AdminService.createUser(
+      final result = await AdminUserService.createUser(
         email: email,
         password: password,
         fullName: fullName,
@@ -170,7 +170,7 @@ class UserManagementNotifier extends StateNotifier<UserManagementState> {
   }) async {
     debugPrint('=== [UserManagement] updateUser() dipanggil ===');
     try {
-      final result = await AdminService.updateUser(
+      final result = await AdminUserService.updateUser(
         userId: userId,
         fullName: fullName,
         role: role,
@@ -199,7 +199,7 @@ class UserManagementNotifier extends StateNotifier<UserManagementState> {
   Future<bool> deleteUser(String userId) async {
     debugPrint('=== [UserManagement] deleteUser() dipanggil ===');
     try {
-      final result = await AdminService.deleteUser(userId);
+      final result = await AdminUserService.deleteUser(userId);
 
       if (result['success'] != true) {
         throw Exception(result['error'] ?? 'Gagal menghapus user');
