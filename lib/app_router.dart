@@ -27,7 +27,7 @@ import 'screens/admin/dashboard/dashboard_screen.dart';
 import 'screens/admin/admin_exams_screen.dart';
 import 'screens/admin/admin_exam_edit_screen.dart';
 import 'screens/admin/admin_question_bank.dart';
-import 'screens/admin/exam_detail_screen.dart';
+import 'screens/admin/exam_detail/exam_detail_screen.dart';
 import 'screens/admin/user_management/user_management_screen.dart';
 import 'screens/admin/user_detail/user_detail_screen.dart';
 import 'screens/admin/class_management/class_management_screen.dart';
