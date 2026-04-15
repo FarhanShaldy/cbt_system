@@ -1,9 +1,9 @@
 // ══════════════════════════════════════════════════════════════
-// FILE   : file_import_section.dart
-// SECTION: Import File Soal
+// FILE   : file_upload_section.dart
+// SECTION: Upload File Soal
 // Fungsi : Upload file soal (.txt/.docx) dan file kunci jawaban,
 //          parsing lalu REPLACE soal yang sudah ada di exam
-// State  : ExamEditState via adminExamEditProvider(examId)
+// State  : ExamEditState via examEditProvider(examId)
 // Methods: pickQuestionsFile(), pickAnswersFile(), parseFiles()
 // ══════════════════════════════════════════════════════════════
 
@@ -11,14 +11,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../exam_edit_notifier.dart';
 
-class FileImportSection extends ConsumerWidget {
+class FileUploadSection extends ConsumerWidget {
   final String examId;
-  const FileImportSection({super.key, required this.examId});
+  const FileUploadSection({super.key, required this.examId});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(adminExamEditProvider(examId));
-    final notifier = ref.read(adminExamEditProvider(examId).notifier);
+    final state = ref.watch(examEditProvider(examId));
+    final notifier = ref.read(examEditProvider(examId).notifier);
 
     return Card(
       child: Padding(
@@ -26,11 +26,11 @@ class FileImportSection extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Import Soal dari File',
+            Text('Upload Soal dari File',
                 style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 4),
             Text(
-              'Soal yang ada akan diganti dengan hasil import.',
+              'Soal yang ada akan diganti dengan hasil upload.',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
@@ -66,7 +66,7 @@ class FileImportSection extends ConsumerWidget {
             ),
             const SizedBox(height: 8),
 
-            // Import & Ganti Soal
+            // Upload & Ganti Soal
             FilledButton.icon(
               onPressed: state.isParsing ? null : notifier.parseFiles,
               icon: state.isParsing
@@ -78,7 +78,7 @@ class FileImportSection extends ConsumerWidget {
                     )
                   : const Icon(Icons.upload_file),
               label:
-                  Text(state.isParsing ? 'Memproses...' : 'Import & Ganti Soal'),
+                  Text(state.isParsing ? 'Memproses...' : 'Upload & Ganti Soal'),
               style: FilledButton.styleFrom(
                 minimumSize: const Size(double.infinity, 48),
               ),
