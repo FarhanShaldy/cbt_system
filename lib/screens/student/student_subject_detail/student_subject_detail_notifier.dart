@@ -6,7 +6,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../services/student_exam_service.dart';
+import '../../../services/student/student_progress_service.dart';
 import '../../../services/exam_lookup_service.dart';
 import '../../../providers/notification_provider.dart';
 import '../../../theme/app_theme.dart';
@@ -90,7 +90,7 @@ class StudentSubjectDetailNotifier
       }
 
       debugPrint('[StudentSubjectDetail] Loading exams for: ${state.subjectId}');
-      final exams = await StudentExamService.getExamsBySubject(state.subjectId);
+      final exams = await StudentProgressService.getExamsBySubject(state.subjectId);
       debugPrint('[StudentSubjectDetail] Loaded ${exams.length} exams');
 
       if (mounted) {

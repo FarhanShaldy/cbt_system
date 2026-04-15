@@ -7,7 +7,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../providers/notification_provider.dart';
-import '../../../services/student_exam_service.dart';
+import '../../../services/student/student_result_service.dart';
+import '../../../services/student/student_session_service.dart';
 import '../../../theme/app_theme.dart';
 
 // ══════════════════════════════════════════════════════════════
@@ -79,7 +80,7 @@ class StudentResultDetailNotifier
 
     try {
       debugPrint('[StudentResultDetail] Fetching result for: ${state.resultId}');
-      final result = await StudentExamService.getExamResultById(state.resultId);
+      final result = await StudentResultService.getExamResultById(state.resultId);
 
       // Null result bisa berarti data tidak ada ATAU ExamService menelan exception internal.
       // Dalam kedua kasus, screen akan tampilkan _buildNotFoundState() — bukan blank.
@@ -91,7 +92,7 @@ class StudentResultDetailNotifier
 
       debugPrint('[StudentResultDetail] Result loaded: ${result['exams']['title']}');
       final answers =
-          await StudentExamService.getStudentAnswers(result['exam_id'].toString());
+          await StudentSessionService.getStudentAnswers(result['exam_id'].toString());
       debugPrint('[StudentResultDetail] Loaded ${answers.length} answers');
 
       state = state.copyWith(
