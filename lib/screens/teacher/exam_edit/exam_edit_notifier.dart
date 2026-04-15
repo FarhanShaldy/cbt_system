@@ -5,10 +5,13 @@
 // State  : ExamEditState
 // ══════════════════════════════════════════════════════════════
 
+import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:file_picker/file_picker.dart';
 import '../../../providers/notification_provider.dart';
+import '../../../utils/question_parser.dart';
 
 // ─── State ───────────────────────────────────────────────────
 
@@ -54,6 +57,11 @@ class ExamEditState {
   final bool isSaving;
   final String? errorMessage;
 
+  // Import file state
+  final String? questionsFileName;
+  final String? answersFileName;
+  final bool isParsing;
+
   // Dirty flag
   final bool hasUnsavedData;
 
@@ -80,6 +88,9 @@ class ExamEditState {
     this.isLoading = false,
     this.isSaving = false,
     this.errorMessage,
+    this.questionsFileName,
+    this.answersFileName,
+    this.isParsing = false,
     this.hasUnsavedData = false,
   });
 
@@ -106,6 +117,9 @@ class ExamEditState {
     List<Map<String, dynamic>>? examTypes,
     bool? isLoading,
     bool? isSaving,
+    Object? questionsFileName = _keep,
+    Object? answersFileName = _keep,
+    bool? isParsing,
     bool? hasUnsavedData,
   }) {
     return ExamEditState(
@@ -139,6 +153,13 @@ class ExamEditState {
       examTypes: examTypes ?? this.examTypes,
       isLoading: isLoading ?? this.isLoading,
       isSaving: isSaving ?? this.isSaving,
+      questionsFileName: questionsFileName == _keep
+          ? this.questionsFileName
+          : questionsFileName as String?,
+      answersFileName: answersFileName == _keep
+          ? this.answersFileName
+          : answersFileName as String?,
+      isParsing: isParsing ?? this.isParsing,
       hasUnsavedData: hasUnsavedData ?? this.hasUnsavedData,
     );
   }
@@ -150,6 +171,12 @@ class ExamEditNotifier extends StateNotifier<ExamEditState> {
   final Ref _ref;
   final String _examId;
   static final _supabase = Supabase.instance.client;
+
+  // Private file state untuk import
+  File? _questionsFile;
+  File? _answersFile;
+  Uint8List? _questionsBytes;
+  Uint8List? _answersBytes;
 
   ExamEditNotifier(this._ref, this._examId)
       : super(ExamEditState(examId: _examId)) {
@@ -381,6 +408,93 @@ class ExamEditNotifier extends StateNotifier<ExamEditState> {
       essayQuestions: [],
       hasUnsavedData: true,
     );
+  }
+
+  // ── Import File ───────────────────────────────────────────────
+
+  Future<void> pickQuestionsFile() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['txt', 'docx'],
+        allowMultiple: false,
+      );
+      if (result != null && result.files.isNotEmpty) {
+        final file = result.files.first;
+        if (kIsWeb) {
+          _questionsBytes = file.bytes;
+        } else {
+          _questionsFile = File(file.path!);
+        }
+        if (!mounted) return;
+        state = state.copyWith(questionsFileName: file.name);
+      }
+    } catch (e) {
+      debugPrint('[ExamEdit] ERROR pickQuestionsFile: $e');
+    }
+  }
+
+  Future<void> pickAnswersFile() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['txt', 'docx'],
+        allowMultiple: false,
+      );
+      if (result != null && result.files.isNotEmpty) {
+        final file = result.files.first;
+        if (kIsWeb) {
+          _answersBytes = file.bytes;
+        } else {
+          _answersFile = File(file.path!);
+        }
+        if (!mounted) return;
+        state = state.copyWith(answersFileName: file.name);
+      }
+    } catch (e) {
+      debugPrint('[ExamEdit] ERROR pickAnswersFile: $e');
+    }
+  }
+
+  // Parse file → REPLACE soal yang sudah ada (bukan append)
+  Future<void> parseFiles() async {
+    if (state.questionsFileName == null) {
+      state = state.copyWith(errorMessage: 'Pilih file soal terlebih dahulu');
+      return;
+    }
+    debugPrint('=== [ExamEdit] parseFiles() ===');
+    state = state.copyWith(isParsing: true, errorMessage: null);
+    try {
+      final questionsContent = await readFileContent(
+          _questionsFile, _questionsBytes, state.questionsFileName!);
+
+      String? answersContent;
+      if (state.answersFileName != null) {
+        answersContent = await readFileContent(
+            _answersFile, _answersBytes, state.answersFileName!);
+      }
+
+      if (!mounted) return;
+
+      final parsed = parseQuestionsContent(questionsContent, answersContent);
+      debugPrint('[ExamEdit] Parsed ${parsed['mc']?.length ?? 0} soal MC');
+      debugPrint('[ExamEdit] Parsed ${parsed['essay']?.length ?? 0} soal Essay');
+
+      // REPLACE — soal lama diganti dengan hasil import
+      state = state.copyWith(
+        mcQuestions: parsed['mc'] ?? [],
+        essayQuestions: parsed['essay'] ?? [],
+        hasUnsavedData: true,
+      );
+      debugPrint('=== [ExamEdit] parseFiles() SELESAI ===');
+    } catch (e, stackTrace) {
+      debugPrint('[ExamEdit] ERROR parseFiles: $e');
+      debugPrint('[ExamEdit] StackTrace: $stackTrace');
+      if (!mounted) return;
+      state = state.copyWith(errorMessage: 'Gagal memproses file: $e');
+    } finally {
+      if (mounted) state = state.copyWith(isParsing: false);
+    }
   }
 
   // ── Submit ────────────────────────────────────────────────────
