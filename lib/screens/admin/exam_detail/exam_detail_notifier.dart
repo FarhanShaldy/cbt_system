@@ -11,8 +11,8 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../providers/notification_provider.dart';
+import '../../../services/admin/admin_exam_detail_service.dart';
 
 // ─── State ───────────────────────────────────────────────────
 
@@ -73,7 +73,6 @@ class AdminExamDetailState {
 class AdminExamDetailNotifier extends StateNotifier<AdminExamDetailState> {
   final Ref _ref;
   final String _examId;
-  static final _supabase = Supabase.instance.client;
 
   AdminExamDetailNotifier(this._ref, this._examId)
       : super(const AdminExamDetailState()) {
@@ -82,84 +81,37 @@ class AdminExamDetailNotifier extends StateNotifier<AdminExamDetailState> {
 
   // ========= GROUP: Inisialisasi =========
 
-  // Memuat data exam, questions, sessions, dan stats dari Supabase
+  // Memuat data exam, questions, sessions, dan stats via AdminExamDetailService
   // Dipanggil otomatis saat notifier dibuat dan saat refresh
   Future<void> loadExamDetails() async {
     debugPrint('=== [AdminExamDetail] loadExamDetails() dipanggil ===');
     state = state.copyWith(isLoading: true, errorMessage: null);
 
     try {
-      // Query exam + created_by user (admin perlu tahu siapa pembuat soal)
-      final examResponse = await _supabase
-          .from('exams')
-          .select('''
-            id,
-            title,
-            description,
-            start_time,
-            end_time,
-            status,
-            randomize_questions,
-            show_results_immediately,
-            max_attempts,
-            created_at,
-            updated_at,
-            subjects(name),
-            classes(name, grade_level),
-            exam_types(name, duration_minutes),
-            users!inner(full_name)
-          ''')
-          .eq('id', _examId)
-          .single();
+      final examResponse =
+          await AdminExamDetailService.getExamWithDetails(_examId);
       debugPrint('[AdminExamDetail] Exam loaded: ${examResponse['title']}');
 
-      // Query questions
-      final questionsResponse = await _supabase
-          .from('questions')
-          .select('''
-            id,
-            question_text,
-            question_type,
-            points,
-            question_number,
-            options(id, option_text, is_correct)
-          ''')
-          .eq('exam_id', _examId)
-          .order('question_number');
+      final questionsResponse =
+          await AdminExamDetailService.getExamQuestions(_examId);
       debugPrint(
           '[AdminExamDetail] Questions loaded: ${questionsResponse.length}');
 
-      // Query sessions (dengan student_results join untuk skor)
-      final sessionsResponse = await _supabase
-          .from('student_exam_sessions')
-          .select('''
-            id,
-            student_id,
-            start_time,
-            end_time,
-            status,
-            remaining_time,
-            users!inner(full_name),
-            student_results(score)
-          ''')
-          .eq('exam_id', _examId)
-          .order('start_time', ascending: false);
+      final sessionsResponse =
+          await AdminExamDetailService.getExamSessions(_examId);
       debugPrint(
           '[AdminExamDetail] Sessions loaded: ${sessionsResponse.length}');
 
-      // Hitung stats dari student_results
-      final statsResponse = await _supabase
-          .from('student_results')
-          .select('score, percentage')
-          .eq('exam_id', _examId);
+      final statsResponse =
+          await AdminExamDetailService.getExamResultStats(_examId);
 
+      // Kalkulasi stats
       final totalSessions = sessionsResponse.length;
-      final completedSessions = (sessionsResponse as List)
-          .where((s) => s['status'] == 'Completed')
-          .length;
+      final completedSessions =
+          sessionsResponse.where((s) => s['status'] == 'Completed').length;
 
       final double averagePercentage = statsResponse.isNotEmpty
-          ? (statsResponse as List)
+          ? statsResponse
                   .map((r) => (r['percentage'] as num?)?.toDouble() ?? 0.0)
                   .reduce((a, b) => a + b) /
               statsResponse.length
@@ -187,10 +139,10 @@ class AdminExamDetailNotifier extends StateNotifier<AdminExamDetailState> {
       if (!mounted) return;
       state = state.copyWith(
         exam: examResponse,
-        questions: List<Map<String, dynamic>>.from(questionsResponse),
-        mcQuestions: List<Map<String, dynamic>>.from(mcQuestions),
-        essayQuestions: List<Map<String, dynamic>>.from(essayQuestions),
-        examSessions: List<Map<String, dynamic>>.from(sessionsResponse),
+        questions: questionsResponse,
+        mcQuestions: mcQuestions,
+        essayQuestions: essayQuestions,
+        examSessions: sessionsResponse,
         examStats: examStats,
         isLoading: false,
       );
@@ -216,25 +168,21 @@ class AdminExamDetailNotifier extends StateNotifier<AdminExamDetailState> {
   void toggleEssaySection() =>
       state = state.copyWith(essaySectionExpanded: !state.essaySectionExpanded);
 
-  // Hapus ujian dari Supabase
+  // Hapus ujian via AdminExamDetailService
   // Return: true jika berhasil, navigasi ke /admin/exams ditangani di screen
   Future<bool> deleteExam() async {
     debugPrint('=== [AdminExamDetail] deleteExam() dipanggil ===');
     try {
-      await _supabase.from('exams').delete().eq('id', _examId);
+      await AdminExamDetailService.deleteExam(_examId);
       if (!mounted) return false;
-      _ref
-          .read(notificationProvider.notifier)
-          .showSuccess('Ujian berhasil dihapus');
+      _ref.read(notificationProvider.notifier).showSuccess('Ujian berhasil dihapus');
       debugPrint('=== [AdminExamDetail] deleteExam() SELESAI ===');
       return true;
     } catch (e, stackTrace) {
       debugPrint('[AdminExamDetail] ERROR deleteExam: $e');
       debugPrint('[AdminExamDetail] StackTrace: $stackTrace');
       if (!mounted) return false;
-      _ref
-          .read(notificationProvider.notifier)
-          .showError('Gagal menghapus ujian: $e');
+      _ref.read(notificationProvider.notifier).showError('Gagal menghapus ujian: $e');
       return false;
     }
   }

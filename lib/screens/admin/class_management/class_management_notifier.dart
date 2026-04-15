@@ -6,8 +6,8 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../providers/notification_provider.dart';
+import '../../../services/admin/admin_class_service.dart';
 
 // ══════════════════════════════════════════════════════════════
 // STATE
@@ -49,7 +49,6 @@ class ClassManagementState {
 
 class ClassManagementNotifier extends StateNotifier<ClassManagementState> {
   final Ref _ref;
-  static final _supabase = Supabase.instance.client;
 
   ClassManagementNotifier(this._ref) : super(const ClassManagementState()) {
     loadClasses();
@@ -57,13 +56,13 @@ class ClassManagementNotifier extends StateNotifier<ClassManagementState> {
 
   // ========= GROUP: Inisialisasi =========
 
-  // Memuat semua kelas dari Supabase (via RPC, fallback ke direct query)
+  // Memuat semua kelas (via AdminClassService — RPC + fallback)
   // Dipanggil otomatis saat notifier dibuat dan saat tombol Refresh ditekan
   Future<void> loadClasses() async {
     debugPrint('=== [ClassManagement] loadClasses() dipanggil ===');
     state = state.copyWith(isLoading: true);
     try {
-      final classes = await _fetchAllClasses();
+      final classes = await AdminClassService.fetchAllClasses();
       state = state.copyWith(
         allClasses: classes,
         filteredClasses: classes,
@@ -75,33 +74,6 @@ class ClassManagementNotifier extends StateNotifier<ClassManagementState> {
       debugPrint('[ClassManagement] StackTrace: $st');
       state = state.copyWith(isLoading: false);
       _ref.read(notificationProvider.notifier).showError('Gagal memuat data kelas: $e');
-    }
-  }
-
-  // Fetch data kelas via RPC, fallback ke direct query jika RPC gagal
-  Future<List<Map<String, dynamic>>> _fetchAllClasses() async {
-    try {
-      final result = await _supabase.rpc('get_all_classes_for_admin');
-      return List<Map<String, dynamic>>.from(result);
-    } catch (_) {
-      // Fallback ke direct query
-      final result = await _supabase
-          .from('classes')
-          .select('id, name, description, grade_level, created_at, updated_at')
-          .order('grade_level', ascending: true)
-          .order('name', ascending: true);
-
-      final classesWithCount = <Map<String, dynamic>>[];
-      for (var cls in result) {
-        final studentCount = await _supabase
-            .from('students')
-            .select('id')
-            .eq('class_id', cls['id'])
-            .count();
-        cls['student_count'] = studentCount.count;
-        classesWithCount.add(cls);
-      }
-      return classesWithCount;
     }
   }
 
@@ -125,7 +97,7 @@ class ClassManagementNotifier extends StateNotifier<ClassManagementState> {
 
   // ========= GROUP: CRUD Kelas =========
 
-  // Membuat kelas baru via RPC
+  // Membuat kelas baru via AdminClassService
   // Dipanggil oleh: add_class_dialog.dart → tombol Tambah
   // Return: true jika berhasil, false jika gagal
   Future<bool> createClass({
@@ -135,11 +107,11 @@ class ClassManagementNotifier extends StateNotifier<ClassManagementState> {
   }) async {
     debugPrint('=== [ClassManagement] createClass() dipanggil ===');
     try {
-      await _supabase.rpc('create_class_for_admin', params: {
-        'p_name': name,
-        'p_grade_level': gradeLevel,
-        'p_description': description.isEmpty ? null : description,
-      });
+      await AdminClassService.createClass(
+        name: name,
+        gradeLevel: gradeLevel,
+        description: description.isEmpty ? null : description,
+      );
       _ref.read(notificationProvider.notifier).showSuccess('Kelas berhasil ditambahkan');
       debugPrint('=== [ClassManagement] createClass() SELESAI ===');
       await loadClasses();
@@ -152,7 +124,7 @@ class ClassManagementNotifier extends StateNotifier<ClassManagementState> {
     }
   }
 
-  // Memperbarui data kelas via RPC
+  // Memperbarui data kelas via AdminClassService
   // Dipanggil oleh: edit_class_dialog.dart → tombol Simpan
   // Return: true jika berhasil, false jika gagal
   Future<bool> updateClass({
@@ -163,13 +135,12 @@ class ClassManagementNotifier extends StateNotifier<ClassManagementState> {
   }) async {
     debugPrint('=== [ClassManagement] updateClass() dipanggil ===');
     try {
-      final success = await _supabase.rpc('update_class_for_admin', params: {
-        'p_class_id': classId,
-        'p_name': name,
-        'p_grade_level': gradeLevel,
-        'p_description': description.isEmpty ? null : description,
-      });
-      if (success != true) throw Exception('Update kelas gagal');
+      await AdminClassService.updateClass(
+        classId: classId,
+        name: name,
+        gradeLevel: gradeLevel,
+        description: description.isEmpty ? null : description,
+      );
       _ref.read(notificationProvider.notifier).showSuccess('Kelas berhasil diperbarui');
       debugPrint('=== [ClassManagement] updateClass() SELESAI ===');
       await loadClasses();
@@ -182,16 +153,13 @@ class ClassManagementNotifier extends StateNotifier<ClassManagementState> {
     }
   }
 
-  // Menghapus kelas via RPC
+  // Menghapus kelas via AdminClassService
   // Dipanggil oleh: class_list_section.dart → setelah dialog konfirmasi
   // Return: true jika berhasil, false jika gagal
   Future<bool> deleteClass(String classId) async {
     debugPrint('=== [ClassManagement] deleteClass() dipanggil ===');
     try {
-      final success = await _supabase.rpc('delete_class_for_admin', params: {
-        'p_class_id': classId,
-      });
-      if (success != true) throw Exception('Delete kelas gagal');
+      await AdminClassService.deleteClass(classId);
       _ref.read(notificationProvider.notifier).showSuccess('Kelas berhasil dihapus');
       debugPrint('=== [ClassManagement] deleteClass() SELESAI ===');
       await loadClasses();

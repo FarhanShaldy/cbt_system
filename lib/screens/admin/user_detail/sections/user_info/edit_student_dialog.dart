@@ -7,8 +7,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../../providers/notification_provider.dart';
+import '../../../../../services/admin/admin_user_detail_service.dart';
 import '../../user_detail_notifier.dart';
 
 class EditStudentDialog extends ConsumerStatefulWidget {
@@ -49,14 +49,10 @@ class _EditStudentDialogState extends ConsumerState<EditStudentDialog> {
   // setState di sini OK — ini state internal dialog untuk list kelas
   Future<void> _loadClasses() async {
     try {
-      final result = await Supabase.instance.client
-          .from('classes')
-          .select('id, name, grade_level')
-          .order('grade_level', ascending: true)
-          .order('name', ascending: true);
+      final result = await AdminUserDetailService.loadClassesForDropdown();
       if (mounted) {
         setState(() {
-          _classes = List<Map<String, dynamic>>.from(result);
+          _classes = result;
         });
       }
     } catch (e) {

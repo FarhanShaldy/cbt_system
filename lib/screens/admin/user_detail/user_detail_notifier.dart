@@ -7,8 +7,8 @@
 import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../providers/notification_provider.dart';
+import '../../../services/admin/admin_user_detail_service.dart';
 
 // ══════════════════════════════════════════════════════════════
 // STATE
@@ -50,7 +50,6 @@ class UserDetailState {
 class UserDetailNotifier extends StateNotifier<UserDetailState> {
   final Ref _ref;
   final String _userId;
-  static final _supabase = Supabase.instance.client;
 
   UserDetailNotifier(this._ref, this._userId) : super(const UserDetailState()) {
     loadUserDetails();
@@ -58,34 +57,19 @@ class UserDetailNotifier extends StateNotifier<UserDetailState> {
 
   // ========= GROUP: Inisialisasi =========
 
-  // Memuat detail user dan data role-specific dari Supabase
+  // Memuat detail user dan data role-specific via AdminUserDetailService
   // Dipanggil otomatis saat notifier dibuat dan saat tombol Refresh ditekan
   Future<void> loadUserDetails() async {
     debugPrint('=== [UserDetail] loadUserDetails() dipanggil ===');
     state = state.copyWith(isLoading: true);
     try {
-      final result = await _supabase.rpc(
-        'get_user_detail_for_admin',
-        params: {'p_user_id': _userId},
-      );
-
-      if (result == null || result.isEmpty) {
-        throw Exception('User tidak ditemukan');
-      }
-
+      final result = await AdminUserDetailService.getUserDetail(_userId);
       final users = Map<String, dynamic>.from(result[0]);
       Map<String, dynamic>? roleSpecificData;
 
       if (users['role'] == 'Student') {
         try {
-          final students = await _supabase
-              .from('students')
-              .select('*, classes!inner(name, description, grade_level)')
-              .eq('user_id', _userId)
-              .maybeSingle();
-          roleSpecificData = students != null
-              ? Map<String, dynamic>.from(students)
-              : null;
+          roleSpecificData = await AdminUserDetailService.getStudentData(_userId);
         } catch (e) {
           debugPrint('[UserDetail] Student data not found: $e');
           roleSpecificData = null;
@@ -122,14 +106,8 @@ class UserDetailNotifier extends StateNotifier<UserDetailState> {
   Future<void> loadClasses() async {
     debugPrint('=== [UserDetail] loadClasses() dipanggil ===');
     try {
-      final result = await _supabase
-          .from('classes')
-          .select('id, name, grade_level')
-          .order('grade_level', ascending: true)
-          .order('name', ascending: true);
-      state = state.copyWith(
-        classes: List<Map<String, dynamic>>.from(result),
-      );
+      final result = await AdminUserDetailService.loadClassesForDropdown();
+      state = state.copyWith(classes: result);
       debugPrint('[UserDetail] ${state.classes.length} kelas dimuat');
     } catch (e, st) {
       debugPrint('[UserDetail] ERROR loadClasses: $e');
@@ -139,7 +117,7 @@ class UserDetailNotifier extends StateNotifier<UserDetailState> {
 
   // ========= GROUP: Update User =========
 
-  // Memperbarui data user (nama, telepon, role)
+  // Memperbarui data user (nama, telepon, role) via AdminUserDetailService
   // Dipanggil oleh: edit_user_dialog.dart → tombol Simpan
   // Return: true jika berhasil, false jika gagal
   Future<bool> updateUser({
@@ -149,25 +127,20 @@ class UserDetailNotifier extends StateNotifier<UserDetailState> {
   }) async {
     debugPrint('=== [UserDetail] updateUser() dipanggil ===');
     try {
-      await _supabase.from('users').update({
-        'full_name': fullName,
-        'phone': phone.isEmpty ? null : phone,
-        'role': role,
-        'updated_at': DateTime.now().toIso8601String(),
-      }).eq('id', _userId);
-
-      _ref
-          .read(notificationProvider.notifier)
-          .showSuccess('Data user berhasil diperbarui');
+      await AdminUserDetailService.updateUserProfile(
+        userId: _userId,
+        fullName: fullName,
+        phone: phone,
+        role: role,
+      );
+      _ref.read(notificationProvider.notifier).showSuccess('Data user berhasil diperbarui');
       debugPrint('=== [UserDetail] updateUser() SELESAI ===');
       await loadUserDetails();
       return true;
     } catch (e, st) {
       debugPrint('[UserDetail] ERROR updateUser: $e');
       debugPrint('[UserDetail] StackTrace: $st');
-      _ref
-          .read(notificationProvider.notifier)
-          .showError('Gagal memperbarui data: $e');
+      _ref.read(notificationProvider.notifier).showError('Gagal memperbarui data: $e');
       return false;
     }
   }
@@ -184,7 +157,7 @@ class UserDetailNotifier extends StateNotifier<UserDetailState> {
     return 'STD$last4$rand3';
   }
 
-  // Membuat profil siswa baru untuk user yang sudah ada
+  // Membuat profil siswa baru untuk user yang sudah ada via AdminUserDetailService
   // Dipanggil oleh: create_student_profile_dialog.dart → tombol Buat
   // Return: true jika berhasil, false jika gagal
   Future<bool> createStudentProfile({
@@ -193,80 +166,65 @@ class UserDetailNotifier extends StateNotifier<UserDetailState> {
   }) async {
     debugPrint('=== [UserDetail] createStudentProfile() dipanggil ===');
     try {
-      await _supabase.from('students').insert({
-        'user_id': _userId,
-        'class_id': classId,
-        'student_number': studentNumber,
-        'enrolled_at': DateTime.now().toIso8601String(),
-      });
-
-      _ref
-          .read(notificationProvider.notifier)
-          .showSuccess('Profil siswa berhasil dibuat');
+      await AdminUserDetailService.createStudentProfile(
+        userId: _userId,
+        classId: classId,
+        studentNumber: studentNumber,
+      );
+      _ref.read(notificationProvider.notifier).showSuccess('Profil siswa berhasil dibuat');
       debugPrint('=== [UserDetail] createStudentProfile() SELESAI ===');
       await loadUserDetails();
       return true;
     } catch (e, st) {
       debugPrint('[UserDetail] ERROR createStudentProfile: $e');
       debugPrint('[UserDetail] StackTrace: $st');
-      _ref
-          .read(notificationProvider.notifier)
-          .showError('Gagal membuat profil siswa: $e');
+      _ref.read(notificationProvider.notifier).showError('Gagal membuat profil siswa: $e');
       return false;
     }
   }
 
-  // Memperbarui data siswa (kelas)
+  // Memperbarui data siswa (kelas) via AdminUserDetailService
   // Dipanggil oleh: edit_student_dialog.dart → tombol Simpan
   // Return: true jika berhasil, false jika gagal
   Future<bool> updateStudent({required String classId}) async {
     debugPrint('=== [UserDetail] updateStudent() dipanggil ===');
     try {
-      await _supabase.from('students').update({
-        'class_id': classId,
-        'enrolled_at': DateTime.now().toIso8601String(),
-      }).eq('user_id', _userId);
-
-      _ref
-          .read(notificationProvider.notifier)
-          .showSuccess('Data siswa berhasil diperbarui');
+      await AdminUserDetailService.updateStudent(
+        userId: _userId,
+        classId: classId,
+      );
+      _ref.read(notificationProvider.notifier).showSuccess('Data siswa berhasil diperbarui');
       debugPrint('=== [UserDetail] updateStudent() SELESAI ===');
       await loadUserDetails();
       return true;
     } catch (e, st) {
       debugPrint('[UserDetail] ERROR updateStudent: $e');
       debugPrint('[UserDetail] StackTrace: $st');
-      _ref
-          .read(notificationProvider.notifier)
-          .showError('Gagal memperbarui data siswa: $e');
+      _ref.read(notificationProvider.notifier).showError('Gagal memperbarui data siswa: $e');
       return false;
     }
   }
 
   // ========= GROUP: Delete =========
 
-  // Menghapus user beserta data role-specific terkait
+  // Menghapus user beserta data role-specific terkait via AdminUserDetailService
   // Dipanggil oleh: user_info_section.dart → setelah dialog konfirmasi
   // Return: true jika berhasil, false jika gagal
   Future<bool> deleteUser() async {
     debugPrint('=== [UserDetail] deleteUser() dipanggil ===');
     try {
-      if (state.userData?['role'] == 'Student' && state.studentData != null) {
-        await _supabase.from('students').delete().eq('user_id', _userId);
-      }
-      await _supabase.from('users').delete().eq('id', _userId);
-
-      _ref
-          .read(notificationProvider.notifier)
-          .showSuccess('User berhasil dihapus');
+      await AdminUserDetailService.deleteUserWithProfile(
+        userId: _userId,
+        hasStudentProfile:
+            state.userData?['role'] == 'Student' && state.studentData != null,
+      );
+      _ref.read(notificationProvider.notifier).showSuccess('User berhasil dihapus');
       debugPrint('=== [UserDetail] deleteUser() SELESAI ===');
       return true;
     } catch (e, st) {
       debugPrint('[UserDetail] ERROR deleteUser: $e');
       debugPrint('[UserDetail] StackTrace: $st');
-      _ref
-          .read(notificationProvider.notifier)
-          .showError('Gagal menghapus user: $e');
+      _ref.read(notificationProvider.notifier).showError('Gagal menghapus user: $e');
       return false;
     }
   }

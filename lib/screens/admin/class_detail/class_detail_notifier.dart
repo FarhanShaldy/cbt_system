@@ -6,8 +6,8 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../providers/notification_provider.dart';
+import '../../../services/admin/admin_class_service.dart';
 
 // ══════════════════════════════════════════════════════════════
 // STATE
@@ -44,7 +44,6 @@ class ClassDetailState {
 class ClassDetailNotifier extends StateNotifier<ClassDetailState> {
   final Ref _ref;
   final String classId;
-  static final _supabase = Supabase.instance.client;
 
   ClassDetailNotifier(this._ref, this.classId) : super(const ClassDetailState()) {
     loadClassDetails();
@@ -52,38 +51,18 @@ class ClassDetailNotifier extends StateNotifier<ClassDetailState> {
 
   // ========= GROUP: Inisialisasi =========
 
-  // Memuat data kelas dan daftar siswa dari Supabase
+  // Memuat data kelas dan daftar siswa via AdminClassService
   // Dipanggil otomatis saat notifier dibuat dan saat tombol Refresh ditekan
   Future<void> loadClassDetails() async {
     debugPrint('=== [ClassDetail] loadClassDetails() dipanggil ===');
     state = state.copyWith(isLoading: true);
     try {
-      final classData = await _supabase
-          .from('classes')
-          .select('*')
-          .eq('id', classId)
-          .single();
-
-      final students = await _supabase
-          .from('students')
-          .select('''
-            *,
-            users!inner(
-              id,
-              full_name,
-              email,
-              phone,
-              role,
-              created_at,
-              updated_at
-            )
-          ''')
-          .eq('class_id', classId)
-          .order('student_number', ascending: true);
+      final classData = await AdminClassService.getClassDetail(classId);
+      final students = await AdminClassService.getClassStudents(classId);
 
       state = state.copyWith(
         classData: classData,
-        students: List<Map<String, dynamic>>.from(students),
+        students: students,
         isLoading: false,
       );
       debugPrint('[ClassDetail] Data berhasil dimuat: ${students.length} siswa');
@@ -97,7 +76,7 @@ class ClassDetailNotifier extends StateNotifier<ClassDetailState> {
 
   // ========= GROUP: CRUD Kelas =========
 
-  // Memperbarui data kelas via RPC
+  // Memperbarui data kelas via AdminClassService
   // Dipanggil oleh: edit_class_dialog.dart → tombol Simpan
   // Return: true jika berhasil, false jika gagal
   Future<bool> updateClass({
@@ -107,12 +86,12 @@ class ClassDetailNotifier extends StateNotifier<ClassDetailState> {
   }) async {
     debugPrint('=== [ClassDetail] updateClass() dipanggil ===');
     try {
-      await _supabase.rpc('update_class_for_admin', params: {
-        'p_class_id': classId,
-        'p_name': name,
-        'p_grade_level': gradeLevel,
-        'p_description': description.isEmpty ? null : description,
-      });
+      await AdminClassService.updateClass(
+        classId: classId,
+        name: name,
+        gradeLevel: gradeLevel,
+        description: description.isEmpty ? null : description,
+      );
       _ref.read(notificationProvider.notifier).showSuccess('Kelas berhasil diperbarui');
       debugPrint('=== [ClassDetail] updateClass() SELESAI ===');
       await loadClassDetails();
@@ -125,7 +104,7 @@ class ClassDetailNotifier extends StateNotifier<ClassDetailState> {
     }
   }
 
-  // Menghapus kelas via RPC
+  // Menghapus kelas via AdminClassService
   // Dipanggil oleh: class_info_section.dart → setelah dialog konfirmasi hapus
   // Return: true jika berhasil, false jika gagal
   Future<bool> deleteClass() async {
@@ -137,9 +116,7 @@ class ClassDetailNotifier extends StateNotifier<ClassDetailState> {
       return false;
     }
     try {
-      await _supabase.rpc('delete_class_for_admin', params: {
-        'p_class_id': classId,
-      });
+      await AdminClassService.deleteClass(classId);
       _ref.read(notificationProvider.notifier).showSuccess('Kelas berhasil dihapus');
       debugPrint('=== [ClassDetail] deleteClass() SELESAI ===');
       return true;
