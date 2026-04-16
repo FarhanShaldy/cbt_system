@@ -6,8 +6,9 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../theme/app_theme.dart';
+import '../../../services/teacher/teacher_exam_service.dart';
+import '../../../services/teacher/teacher_question_service.dart';
 
 // ─── State ───────────────────────────────────────────────────
 
@@ -84,7 +85,6 @@ class ExamsNotifier extends StateNotifier<ExamsState> {
   // TODO: akan dipakai untuk CRUD / notifikasi di fase berikutnya
   // ignore: unused_field
   final Ref _ref;
-  static final _supabase = Supabase.instance.client;
 
   ExamsNotifier(this._ref) : super(const ExamsState()) {
     loadData();
@@ -92,47 +92,17 @@ class ExamsNotifier extends StateNotifier<ExamsState> {
 
   // ========= GROUP: Inisialisasi =========
 
-  // Memuat exams + filter options dari Supabase
+  // Memuat exams + filter options dari service
   // Dipanggil otomatis dari constructor dan dari refresh()
   Future<void> loadData() async {
     debugPrint('=== [ExamsScreen] loadData() dipanggil ===');
     state = state.copyWith(isLoading: true, errorMessage: null);
     try {
-      final userId = _supabase.auth.currentUser?.id;
-      if (userId == null) throw Exception('User not authenticated');
-
-      // Fetch exams
-      final examsResponse = await _supabase
-          .from('exams')
-          .select('''
-            id,
-            title,
-            description,
-            start_time,
-            end_time,
-            status,
-            subjects(name),
-            classes(name, grade_level),
-            exam_types(name),
-            created_at
-          ''')
-          .eq('created_by', userId)
-          .order('created_at', ascending: false);
-
-      final exams = List<Map<String, dynamic>>.from(examsResponse);
+      final exams = await TeacherExamService.getAllExams();
       if (!mounted) return;
 
-      // Fetch filter options secara paralel
-      final results = await Future.wait([
-        _supabase.from('subjects').select('id, name').order('name'),
-        _supabase.from('classes').select('id, name').order('name'),
-        _supabase.from('exam_types').select('id, name').order('name'),
-      ]);
+      final filterOptions = await TeacherExamService.getFilterOptions();
       if (!mounted) return;
-
-      final subjects = List<Map<String, dynamic>>.from(results[0]);
-      final classes = List<Map<String, dynamic>>.from(results[1]);
-      final examTypes = List<Map<String, dynamic>>.from(results[2]);
 
       final statuses = <Map<String, dynamic>>[
         {'id': 'Semua', 'name': 'Semua'},
@@ -145,10 +115,10 @@ class ExamsNotifier extends StateNotifier<ExamsState> {
         exams: exams,
         filteredExams: exams,
         isLoading: false,
-        subjects: subjects,
-        classes: classes,
+        subjects: filterOptions['subjects']!,
+        classes: filterOptions['classes']!,
         statuses: statuses,
-        examTypes: examTypes,
+        examTypes: filterOptions['exam_types']!,
         errorMessage: null,
       );
       debugPrint('[ExamsScreen] Data berhasil dimuat: ${exams.length} ujian');
@@ -167,17 +137,17 @@ class ExamsNotifier extends StateNotifier<ExamsState> {
   Future<void> _loadQuestionCounts() async {
     debugPrint('[ExamsScreen] _loadQuestionCounts() mulai');
     try {
-      final updatedExams =
-          state.exams.map((e) => Map<String, dynamic>.from(e)).toList();
-      for (int i = 0; i < updatedExams.length; i++) {
-        final examId = updatedExams[i]['id'];
-        final response = await _supabase
-            .from('questions')
-            .select('id')
-            .eq('exam_id', examId);
-        if (!mounted) return;
-        updatedExams[i]['question_count'] = response.length;
-      }
+      final examIds =
+          state.exams.map((e) => e['id'] as String).toList();
+      final counts =
+          await TeacherQuestionService.getQuestionCounts(examIds);
+      if (!mounted) return;
+
+      final updatedExams = state.exams
+          .map((e) => Map<String, dynamic>.from(e)
+            ..['question_count'] = counts[e['id']] ?? 0)
+          .toList();
+
       state = state.copyWith(
           exams: updatedExams, errorMessage: state.errorMessage);
       _applyFilters();
