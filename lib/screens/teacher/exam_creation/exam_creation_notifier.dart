@@ -6,12 +6,11 @@
 
 import 'dart:io';
 import 'dart:typed_data'; // ignore: unnecessary_import
-import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:file_picker/file_picker.dart';
-import '../../../services/teacher_exam_service.dart';
+import '../../../services/teacher/teacher_exam_service.dart';
+import '../../../services/teacher/teacher_question_service.dart';
 import '../../../providers/notification_provider.dart';
 import '../../../utils/question_parser.dart';
 
@@ -169,7 +168,6 @@ class ExamCreationState {
 
 class ExamCreationNotifier extends StateNotifier<ExamCreationState> {
   final Ref _ref;
-  static final _supabase = Supabase.instance.client;
 
   // Instance variables untuk file — tidak masuk state karena sementara
   File? _questionsFile;
@@ -192,31 +190,30 @@ class ExamCreationNotifier extends StateNotifier<ExamCreationState> {
   Future<void> loadInitialData() async {
     debugPrint('=== [ExamCreation] loadInitialData() ===');
     try {
-      final results = await Future.wait([
-        _supabase.from('subjects').select('id, name').order('name'),
-        _supabase.from('classes').select('id, name, grade_level').order('grade_level, name'),
-        _supabase.from('exam_types').select('id, name, duration_minutes').order('name'),
-      ]);
+      final filterOptions = await TeacherExamService.getFilterOptions();
 
       if (!mounted) return;
 
-      final subjectList = List<Map<String, dynamic>>.from(results[0] as List);
-      final classList = List<Map<String, dynamic>>.from(results[1] as List);
-      final examTypeList = List<Map<String, dynamic>>.from(results[2] as List);
+      final subjectList = filterOptions['subjects']!;
+      final classList = filterOptions['classes']!;
+      final examTypeList = filterOptions['exam_types']!;
 
       String? defaultExamTypeId;
       int defaultDuration = 60;
       if (examTypeList.isNotEmpty) {
         defaultExamTypeId = examTypeList.first['id'] as String?;
-        defaultDuration = (examTypeList.first['duration_minutes'] as int?) ?? 60;
+        defaultDuration =
+            (examTypeList.first['duration_minutes'] as int?) ?? 60;
       }
 
       state = state.copyWith(
         subjects: subjectList,
         classes: classList,
         examTypes: examTypeList,
-        selectedSubjectId: subjectList.isNotEmpty ? subjectList.first['id'] as String? : null,
-        selectedClassId: classList.isNotEmpty ? classList.first['id'] as String? : null,
+        selectedSubjectId:
+            subjectList.isNotEmpty ? subjectList.first['id'] as String? : null,
+        selectedClassId:
+            classList.isNotEmpty ? classList.first['id'] as String? : null,
         selectedExamTypeId: defaultExamTypeId,
         durationMinutes: defaultDuration,
       );
@@ -539,7 +536,11 @@ class ExamCreationNotifier extends StateNotifier<ExamCreationState> {
       final createdExam = await TeacherExamService.createExam(examData);
       debugPrint('[ExamCreation] Exam berhasil dibuat. id: ${createdExam['id']}');
 
-      await _saveQuestions(createdExam['id'] as String);
+      await TeacherQuestionService.saveQuestions(
+        createdExam['id'] as String,
+        state.mcQuestions,
+        state.essayQuestions,
+      );
 
       debugPrint('=== [ExamCreation] createExam() SELESAI ===');
       return true;
@@ -554,82 +555,6 @@ class ExamCreationNotifier extends StateNotifier<ExamCreationState> {
       return false;
     } finally {
       if (mounted) state = state.copyWith(isLoading: false);
-    }
-  }
-
-  // Simpan semua soal MC dan Essay ke Supabase
-  // Private — dipanggil oleh createExam()
-  Future<void> _saveQuestions(String examId) async {
-    debugPrint('[ExamCreation] _saveQuestions() untuk examId: $examId');
-    debugPrint('[ExamCreation] Total MC: ${state.mcQuestions.length}');
-    debugPrint('[ExamCreation] Total Essay: ${state.essayQuestions.length}');
-    try {
-      // Save Multiple Choice questions
-      for (int i = 0; i < state.mcQuestions.length; i++) {
-        final question = state.mcQuestions[i];
-
-        final questionData = {
-          'exam_id': examId,
-          'question_text': question['question_text'],
-          'question_type': question['question_type'],
-          'points': question['points'],
-          'question_number': i + 1,
-        };
-
-        final createdQuestion = await _supabase
-            .from('questions')
-            .insert(questionData)
-            .select()
-            .single();
-
-        final options = question['options'] as List;
-        for (int j = 0; j < options.length; j++) {
-          final option = options[j];
-          final optionData = {
-            'question_id': createdQuestion['id'],
-            'option_text': option['option_text'],
-            'is_correct': option['is_correct'],
-          };
-
-          await _supabase.from('options').insert(optionData);
-        }
-      }
-
-      // Save Essay questions
-      final mcCount = state.mcQuestions.length;
-      for (int i = 0; i < state.essayQuestions.length; i++) {
-        final question = state.essayQuestions[i];
-
-        final questionData = {
-          'exam_id': examId,
-          'question_text': question['question_text'],
-          'question_type': question['question_type'],
-          'points': question['points'],
-          'question_number': mcCount + i + 1,
-        };
-
-        final createdQuestion = await _supabase
-            .from('questions')
-            .insert(questionData)
-            .select()
-            .single();
-
-        // Store keywords as JSON array in a single option row
-        final keywords = question['keywords'] as List<dynamic>;
-        final optionData = {
-          'question_id': createdQuestion['id'],
-          'option_text': jsonEncode(keywords), // Store as JSON array
-          'is_correct': true, // All keywords are correct answers
-        };
-
-        await _supabase.from('options').insert(optionData);
-      }
-
-      debugPrint('[ExamCreation] Semua soal berhasil disimpan.');
-    } catch (e, stackTrace) {
-      debugPrint('[ExamCreation] ERROR _saveQuestions: $e');
-      debugPrint('[ExamCreation] StackTrace: $stackTrace');
-      rethrow; // lempar ke createExam() agar tertangkap di catch atasnya
     }
   }
 }
