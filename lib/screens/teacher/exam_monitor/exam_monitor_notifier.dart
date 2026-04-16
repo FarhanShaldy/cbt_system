@@ -8,8 +8,9 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../providers/notification_provider.dart';
+import '../../../services/teacher/teacher_exam_service.dart';
+import '../../../services/teacher/teacher_session_service.dart';
 
 // ─── State ───────────────────────────────────────────────────
 
@@ -56,7 +57,6 @@ class ExamMonitorState {
 class ExamMonitorNotifier extends StateNotifier<ExamMonitorState> {
   final Ref? _ref;
   final String _examId;
-  static final _supabase = Supabase.instance.client;
   Timer? _pollingTimer;
 
   ExamMonitorNotifier(Ref ref, String examId)
@@ -90,83 +90,17 @@ class ExamMonitorNotifier extends StateNotifier<ExamMonitorState> {
     try {
       state = state.copyWith(isLoading: true, clearError: true);
 
-      final examResponse = await _supabase
-          .from('exams')
-          .select('''
-            id,
-            title,
-            status,
-            start_time,
-            end_time,
-            subjects(name),
-            classes(name, grade_level)
-          ''')
-          .eq('id', _examId)
-          .single();
-
-      final sessionsResponse = await _supabase
-          .from('student_exam_sessions')
-          .select('''
-            id,
-            student_id,
-            start_time,
-            end_time,
-            status,
-            remaining_time,
-            student_results(
-              percentage,
-              score,
-              grade,
-              passed
-            )
-          ''')
-          .eq('exam_id', _examId)
-          .order('start_time', ascending: false);
-
-      final sessions = List<Map<String, dynamic>>.from(sessionsResponse);
-
-      // Enrich tiap sesi: user data + normalisasi student_results
-      for (var session in sessions) {
-        final studentId = session['student_id'];
-
-        // Fetch user data — students table dulu, fallback users table, lalu truncated ID
-        Map<String, dynamic>? userData;
-        try {
-          final studentResponse = await _supabase
-              .from('students')
-              .select('user_id, users(full_name, email)')
-              .eq('user_id', studentId)
-              .single();
-          userData = studentResponse['users'];
-        } catch (_) {
-          try {
-            userData = await _supabase
-                .from('users')
-                .select('full_name, email, role')
-                .eq('id', studentId)
-                .single();
-          } catch (_) {
-            final shortId = studentId.toString().substring(0, 8);
-            userData = {'full_name': 'Siswa $shortId...', 'email': 'N/A'};
-          }
-        }
-        session['users'] = userData;
-
-        // Normalisasi student_results: list → Map<String, dynamic>? (Rule 2)
-        final rawResults = session['student_results'];
-        if (rawResults is List && rawResults.isNotEmpty) {
-          session['student_results'] = rawResults.first as Map<String, dynamic>;
-        } else if (rawResults is! Map<String, dynamic>?) {
-          session['student_results'] = null;
-        }
-      }
+      final exam = await TeacherExamService.getExamDetails(_examId);
+      final sessions = await TeacherSessionService.getExamSessions(_examId);
 
       if (!mounted) return;
       state = state.copyWith(
-        exam: examResponse,
+        exam: exam,
         allSessions: sessions,
-        activeSessions: sessions.where((s) => s['status'] == 'In Progress').toList(),
-        completedSessions: sessions.where((s) => s['status'] == 'Completed').toList(),
+        activeSessions:
+            sessions.where((s) => s['status'] == 'In Progress').toList(),
+        completedSessions:
+            sessions.where((s) => s['status'] == 'Completed').toList(),
         isLoading: false,
       );
       debugPrint('[ExamMonitor] Data berhasil dimuat: ${sessions.length} sesi');
@@ -189,13 +123,7 @@ class ExamMonitorNotifier extends StateNotifier<ExamMonitorState> {
     }
     debugPrint('=== [ExamMonitor] endStudentSession() dipanggil: $sessionId ===');
     try {
-      await _supabase
-          .from('student_exam_sessions')
-          .update({
-            'status': 'Completed',
-            'end_time': DateTime.now().toIso8601String(),
-          })
-          .eq('id', sessionId);
+      await TeacherSessionService.endStudentSession(sessionId);
       _ref.read(notificationProvider.notifier).showSuccess('Sesi berhasil diakhiri');
       await loadExamData();
       debugPrint('=== [ExamMonitor] endStudentSession() SELESAI ===');
