@@ -7,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../../services/teacher_exam_service.dart';
+import '../../services/teacher/teacher_exam_service.dart';
 import '../../services/exam_lookup_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/responsive_layout_wrapper.dart';
