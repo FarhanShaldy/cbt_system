@@ -6,7 +6,7 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../services/teacher_exam_service.dart';
+import '../../../services/teacher/teacher_dashboard_service.dart';
 import '../../../providers/notification_provider.dart';
 
 // ========= STATE =========
@@ -57,8 +57,8 @@ class DashboardNotifier extends StateNotifier<DashboardState> {
     state = state.copyWith(isLoading: true, errorMessage: null);
 
     try {
-      final stats = await TeacherExamService.getTeacherDashboardStats();
-      final activities = await TeacherExamService.getTeacherSystemActivities();
+      final stats = await TeacherDashboardService.getDashboardStats();
+      final activities = await TeacherDashboardService.getSystemActivities();
 
       if (mounted) {
         state = state.copyWith(
