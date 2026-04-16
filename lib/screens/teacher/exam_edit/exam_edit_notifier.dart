@@ -42,6 +42,7 @@ class ExamEditState {
   // Pengaturan
   final bool randomizeQuestions;
   final bool showResultsImmediately;
+  final bool guardMode;
   final int mcWeight;
 
   // Soal
@@ -80,6 +81,7 @@ class ExamEditState {
     this.endTime,
     this.randomizeQuestions = false,
     this.showResultsImmediately = true,
+    this.guardMode = false,
     this.mcWeight = 50,
     this.mcQuestions = const [],
     this.essayQuestions = const [],
@@ -110,6 +112,7 @@ class ExamEditState {
     Object? endTime = _keep,
     bool? randomizeQuestions,
     bool? showResultsImmediately,
+    bool? guardMode,
     int? mcWeight,
     List<Map<String, dynamic>>? mcQuestions,
     List<Map<String, dynamic>>? essayQuestions,
@@ -146,6 +149,7 @@ class ExamEditState {
       randomizeQuestions: randomizeQuestions ?? this.randomizeQuestions,
       showResultsImmediately:
           showResultsImmediately ?? this.showResultsImmediately,
+      guardMode: guardMode ?? this.guardMode,
       mcWeight: mcWeight ?? this.mcWeight,
       mcQuestions: mcQuestions ?? this.mcQuestions,
       essayQuestions: essayQuestions ?? this.essayQuestions,
@@ -240,6 +244,7 @@ class ExamEditNotifier extends StateNotifier<ExamEditState> {
             examResponse['randomize_questions'] as bool? ?? false,
         showResultsImmediately:
             examResponse['show_results_immediately'] as bool? ?? true,
+        guardMode: examResponse['guard_mode'] as bool? ?? false,
         mcWeight: examResponse['mc_weight'] as int? ?? 50,
         mcQuestions: mc,
         essayQuestions: essay,
@@ -341,6 +346,10 @@ class ExamEditNotifier extends StateNotifier<ExamEditState> {
   void updateShowResultsImmediately(bool value) {
     state = state.copyWith(showResultsImmediately: value, hasUnsavedData: true);
   }
+
+  // Dipanggil oleh: settings_section.dart → SwitchListTile Guard Mode
+  void toggleGuardMode() =>
+      state = state.copyWith(guardMode: !state.guardMode);
 
   void updateMcWeight(int value) {
     state = state.copyWith(mcWeight: value, hasUnsavedData: true);
@@ -518,6 +527,7 @@ class ExamEditNotifier extends StateNotifier<ExamEditState> {
         'status': state.selectedStatus,
         'randomize_questions': state.randomizeQuestions,
         'show_results_immediately': state.showResultsImmediately,
+        'guard_mode': state.guardMode,
         'mc_weight': finalMcWeight,
         'updated_at': DateTime.now().toIso8601String(),
       });
