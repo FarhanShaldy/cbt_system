@@ -8,9 +8,10 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:file_picker/file_picker.dart';
 import '../../../providers/notification_provider.dart';
+import '../../../services/teacher/teacher_exam_service.dart';
+import '../../../services/teacher/teacher_question_service.dart';
 import '../../../utils/question_parser.dart';
 
 // ─── State ───────────────────────────────────────────────────
@@ -170,7 +171,6 @@ class ExamEditState {
 class ExamEditNotifier extends StateNotifier<ExamEditState> {
   final Ref _ref;
   final String _examId;
-  static final _supabase = Supabase.instance.client;
 
   // Private file state untuk import
   File? _questionsFile;
@@ -190,40 +190,19 @@ class ExamEditNotifier extends StateNotifier<ExamEditState> {
     state = state.copyWith(isLoading: true, errorMessage: null);
 
     try {
-      final examResponse = await _supabase.from('exams').select('''
-        id, title, description, start_time, end_time, status,
-        randomize_questions, show_results_immediately, mc_weight,
-        subject_id, class_id, exam_type_id,
-        subjects(name), classes(name, grade_level),
-        exam_types(name, duration_minutes)
-      ''').eq('id', _examId).single();
+      final examResponse = await TeacherExamService.getExamDetails(_examId);
       debugPrint('[ExamEdit] Exam loaded: ${examResponse['title']}');
 
-      final subjectsResponse = await _supabase
-          .from('subjects')
-          .select('id, name')
-          .order('name');
+      final filterOptions = await TeacherExamService.getFilterOptions();
 
-      final classesResponse = await _supabase
-          .from('classes')
-          .select('id, name, grade_level')
-          .order('grade_level, name');
-
-      final examTypesResponse = await _supabase
-          .from('exam_types')
-          .select('id, name, duration_minutes')
-          .order('name');
-
-      final questionsResponse = await _supabase.from('questions').select('''
-        id, question_text, question_type, points, question_number,
-        options(id, option_text, is_correct)
-      ''').eq('exam_id', _examId).order('question_number');
-      debugPrint('[ExamEdit] Questions loaded: ${questionsResponse.length}');
+      final questions =
+          await TeacherQuestionService.getQuestionsForExam(_examId);
+      debugPrint('[ExamEdit] Questions loaded: ${questions.length}');
 
       // Pisahkan soal MC dan Essay
       final mc = <Map<String, dynamic>>[];
       final essay = <Map<String, dynamic>>[];
-      for (final q in questionsResponse) {
+      for (final q in questions) {
         if (q['question_type'] == 'Essay') {
           essay.add(Map<String, dynamic>.from(q));
         } else {
@@ -249,24 +228,27 @@ class ExamEditNotifier extends StateNotifier<ExamEditState> {
         selectedClassId: examResponse['class_id'] as String?,
         selectedExamTypeId: examResponse['exam_type_id'] as String?,
         selectedStatus: examResponse['status'] as String? ?? 'Draft',
-        duration: (examResponse['exam_types']?['duration_minutes'] as int?) ?? 60,
+        duration:
+            (examResponse['exam_types']?['duration_minutes'] as int?) ?? 60,
         startTime: examResponse['start_time'] != null
             ? DateTime.parse(examResponse['start_time'] as String)
             : null,
         endTime: examResponse['end_time'] != null
             ? DateTime.parse(examResponse['end_time'] as String)
             : null,
-        randomizeQuestions: examResponse['randomize_questions'] as bool? ?? false,
-        showResultsImmediately: examResponse['show_results_immediately'] as bool? ?? true,
+        randomizeQuestions:
+            examResponse['randomize_questions'] as bool? ?? false,
+        showResultsImmediately:
+            examResponse['show_results_immediately'] as bool? ?? true,
         mcWeight: examResponse['mc_weight'] as int? ?? 50,
         mcQuestions: mc,
         essayQuestions: essay,
         examType: examType,
-        subjects: List<Map<String, dynamic>>.from(subjectsResponse),
-        classes: List<Map<String, dynamic>>.from(classesResponse),
-        examTypes: List<Map<String, dynamic>>.from(examTypesResponse),
+        subjects: filterOptions['subjects']!,
+        classes: filterOptions['classes']!,
+        examTypes: filterOptions['exam_types']!,
         isLoading: false,
-        hasUnsavedData: false, // JANGAN set true di sini
+        hasUnsavedData: false,
       );
       debugPrint('[ExamEdit] loadInitialData() selesai');
     } catch (e) {
@@ -525,7 +507,7 @@ class ExamEditNotifier extends StateNotifier<ExamEditState> {
         finalMcWeight = state.mcWeight;
       }
 
-      await _supabase.from('exams').update({
+      await TeacherExamService.updateExam(_examId, {
         'title': state.title.trim(),
         'description': state.description.trim(),
         'subject_id': state.selectedSubjectId,
@@ -538,10 +520,14 @@ class ExamEditNotifier extends StateNotifier<ExamEditState> {
         'show_results_immediately': state.showResultsImmediately,
         'mc_weight': finalMcWeight,
         'updated_at': DateTime.now().toIso8601String(),
-      }).eq('id', _examId);
+      });
       debugPrint('[ExamEdit] Exam updated');
 
-      await _updateQuestions();
+      await TeacherQuestionService.updateQuestions(
+        _examId,
+        state.mcQuestions,
+        state.essayQuestions,
+      );
       debugPrint('[ExamEdit] Questions updated');
 
       if (mounted) {
@@ -565,114 +551,6 @@ class ExamEditNotifier extends StateNotifier<ExamEditState> {
     }
   }
 
-  Future<void> _updateQuestions() async {
-    debugPrint('[ExamEdit] _updateQuestions() mulai');
-
-    // Step 1: Fetch id + question_number dari DB
-    final existingQuestions = await _supabase
-        .from('questions')
-        .select('id, question_number')
-        .eq('exam_id', _examId);
-
-    // Step 2: currentIds = semua id dari state (yang punya id)
-    final currentIds = {
-      ...state.mcQuestions
-          .where((q) => q['id'] != null)
-          .map((q) => q['id'] as String),
-      ...state.essayQuestions
-          .where((q) => q['id'] != null)
-          .map((q) => q['id'] as String),
-    };
-
-    // Step 3: toDelete = DB ids yang tidak ada di currentIds
-    final toDelete = existingQuestions
-        .map((q) => q['id'] as String)
-        .where((id) => !currentIds.contains(id))
-        .toList();
-
-    // Step 4: Soft-remove (hapus options, set exam_id = null)
-    debugPrint('[ExamEdit] toDelete: ${toDelete.length}');
-    for (final id in toDelete) {
-      await _supabase.from('options').delete().eq('question_id', id);
-      await _supabase.from('questions').update({'exam_id': null}).eq('id', id);
-    }
-
-    // Step 5: existingMaxNumber — exclude toDelete
-    final surviving = existingQuestions
-        .where((q) => !toDelete.contains(q['id'] as String))
-        .toList();
-    final existingMaxNumber = surviving.isEmpty
-        ? 0
-        : surviving
-            .map((q) => q['question_number'] as int? ?? 0)
-            .reduce((a, b) => a > b ? a : b);
-    debugPrint('[ExamEdit] existingMaxNumber (after exclude toDelete): $existingMaxNumber');
-
-    // Step 6-9: Process questions
-    final startNumber = existingMaxNumber + 1;
-    await _processQuestionList(state.mcQuestions, 'MultipleChoice',
-        startNumber: startNumber);
-
-    final essayStartNumber = startNumber + state.mcQuestions.length;
-    await _processQuestionList(state.essayQuestions, 'Essay',
-        startNumber: essayStartNumber);
-
-    debugPrint('[ExamEdit] _updateQuestions() selesai');
-  }
-
-  Future<void> _processQuestionList(
-    List<Map<String, dynamic>> questions,
-    String questionType, {
-    int startNumber = 1,
-  }) async {
-    if (questions.isEmpty) return;
-    debugPrint('[ExamEdit] Processing ${questions.length} $questionType questions');
-
-    for (int i = 0; i < questions.length; i++) {
-      final question = questions[i];
-
-      if (question['id'] != null) {
-        // UPDATE existing
-        await _supabase.from('questions').update({
-          'question_text': question['question_text'],
-          'question_type': question['question_type'],
-          'points': question['points'],
-        }).eq('id', question['id']);
-
-        final options = question['options'] as List?;
-        if (options != null && options.isNotEmpty) {
-          await _supabase.from('options').delete().eq('question_id', question['id']);
-          for (final opt in options) {
-            await _supabase.from('options').insert({
-              'question_id': question['id'],
-              'option_text': opt['option_text'],
-              'is_correct': opt['is_correct'],
-            });
-          }
-        }
-        debugPrint('[ExamEdit]   Updated $questionType #${i + 1} (id: ${question['id']})');
-      } else {
-        // INSERT new
-        final created = await _supabase.from('questions').insert({
-          'exam_id': _examId,
-          'question_text': question['question_text'],
-          'question_type': question['question_type'],
-          'points': question['points'],
-          'question_number': startNumber + i,
-        }).select().single();
-
-        final options = question['options'] as List? ?? [];
-        for (final opt in options) {
-          await _supabase.from('options').insert({
-            'question_id': created['id'],
-            'option_text': opt['option_text'],
-            'is_correct': opt['is_correct'],
-          });
-        }
-        debugPrint('[ExamEdit]   Inserted $questionType #${i + 1} (question_number: ${startNumber + i})');
-      }
-    }
-  }
 }
 
 // ─── Provider ─────────────────────────────────────────────────
