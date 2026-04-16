@@ -349,7 +349,7 @@ class ExamEditNotifier extends StateNotifier<ExamEditState> {
 
   // Dipanggil oleh: settings_section.dart → SwitchListTile Guard Mode
   void toggleGuardMode() =>
-      state = state.copyWith(guardMode: !state.guardMode);
+      state = state.copyWith(guardMode: !state.guardMode, hasUnsavedData: true);
 
   void updateMcWeight(int value) {
     state = state.copyWith(mcWeight: value, hasUnsavedData: true);
