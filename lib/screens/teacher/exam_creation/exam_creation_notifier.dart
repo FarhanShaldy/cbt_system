@@ -35,6 +35,7 @@ class ExamCreationState {
   // ── Pengaturan ──────────────────────────────────────────────
   final bool randomizeQuestions;
   final bool showResultsImmediately;
+  final bool guardMode;
 
   // ── Soal ────────────────────────────────────────────────────
   final List<Map<String, dynamic>> mcQuestions;
@@ -74,6 +75,7 @@ class ExamCreationState {
     required this.endTime,
     this.randomizeQuestions = false,
     this.showResultsImmediately = true,
+    this.guardMode = false,
     this.mcQuestions = const [],
     this.essayQuestions = const [],
     this.parsedMcQuestions = const [],
@@ -119,6 +121,7 @@ class ExamCreationState {
     DateTime? endTime,
     bool? randomizeQuestions,
     bool? showResultsImmediately,
+    bool? guardMode,
     List<Map<String, dynamic>>? mcQuestions,
     List<Map<String, dynamic>>? essayQuestions,
     List<Map<String, dynamic>>? parsedMcQuestions,
@@ -148,6 +151,7 @@ class ExamCreationState {
       endTime: endTime ?? this.endTime,
       randomizeQuestions: randomizeQuestions ?? this.randomizeQuestions,
       showResultsImmediately: showResultsImmediately ?? this.showResultsImmediately,
+      guardMode: guardMode ?? this.guardMode,
       mcQuestions: mcQuestions ?? this.mcQuestions,
       essayQuestions: essayQuestions ?? this.essayQuestions,
       parsedMcQuestions: parsedMcQuestions ?? this.parsedMcQuestions,
@@ -316,6 +320,10 @@ class ExamCreationNotifier extends StateNotifier<ExamCreationState> {
   // Dipanggil oleh: settings_section.dart → SwitchListTile Tampilkan Hasil
   void toggleShowResultsImmediately() =>
       state = state.copyWith(showResultsImmediately: !state.showResultsImmediately);
+
+  // Dipanggil oleh: settings_section.dart → SwitchListTile Guard Mode
+  void toggleGuardMode() =>
+      state = state.copyWith(guardMode: !state.guardMode);
 
   // ========= GROUP: Soal Pilihan Ganda =========
 
@@ -528,6 +536,7 @@ class ExamCreationNotifier extends StateNotifier<ExamCreationState> {
         'status': state.selectedStatus,
         'randomize_questions': state.randomizeQuestions,
         'show_results_immediately': state.showResultsImmediately,
+        'guard_mode': state.guardMode,
         'max_attempts': 1,
         'mc_weight': mcWeight,
       };
