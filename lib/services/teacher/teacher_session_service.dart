@@ -97,6 +97,51 @@ class TeacherSessionService {
     }
   }
 
+  // Terminasi paksa sesi siswa: hapus jawaban, status=Terminated, score=0
+  // Dipanggil oleh: exam_monitor_notifier.terminateStudentSession()
+  static Future<void> terminateStudentSession(String sessionId) async {
+    try {
+      // 1. Fetch student_id dan exam_id dari session
+      final session = await _supabase
+          .from('student_exam_sessions')
+          .select('student_id, exam_id')
+          .eq('id', sessionId)
+          .single();
+
+      final studentId = session['student_id'] as String;
+      final examId = session['exam_id'] as String;
+
+      // 2. Hapus semua jawaban siswa untuk ujian ini
+      await _supabase
+          .from('student_answers')
+          .delete()
+          .eq('student_id', studentId)
+          .eq('exam_id', examId);
+
+      // 3. Update status sesi menjadi Terminated
+      await _supabase.from('student_exam_sessions').update({
+        'status': 'Terminated',
+        'end_time': DateTime.now().toIso8601String(),
+        'updated_at': DateTime.now().toIso8601String(),
+      }).eq('id', sessionId);
+
+      // 4. Upsert student_results dengan score 0
+      await _supabase.from('student_results').upsert({
+        'student_id': studentId,
+        'exam_id': examId,
+        'score': 0,
+        'percentage': 0,
+        'grade': '0',
+        'passed': false,
+      }, onConflict: 'student_id,exam_id');
+
+      debugPrint('TeacherSessionService: terminateStudentSession selesai — $sessionId');
+    } catch (e) {
+      debugPrint('Error terminating student session: $e');
+      throw Exception('Gagal menghentikan sesi siswa');
+    }
+  }
+
   // Statistik ujian: total/completed participants + avg score
   // Return fallback (tidak throw) — dipanggil dalam loop getDashboardStats
   static Future<Map<String, dynamic>> getExamStatistics(String examId) async {
