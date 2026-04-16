@@ -1,13 +1,12 @@
-// lib/services/teacher/teacher_dashboard_service.dart
 // ══════════════════════════════════════════════════════════════
 // FILE   : teacher_dashboard_service.dart
 // DOMAIN : Teacher — dashboard stats & activities
+// Methods: getDashboardStats, getSystemActivities, getRecentActivities
 // ══════════════════════════════════════════════════════════════
 
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../auth_service.dart';
-import '../../theme/app_theme.dart';
 import 'teacher_session_service.dart';
 
 class TeacherDashboardService {
@@ -257,26 +256,26 @@ class TeacherDashboardService {
         String activityType;
         String description;
         String iconName;
-        Color color;
+        String color;
 
         if (session['status'] == 'In Progress') {
           activityType = 'exam_in_progress';
           description =
               '${session['users']['full_name']} sedang mengerjakan ${session['exams']['title']}';
           iconName = 'play_circle';
-          color = AppTheme.materialGreen;
+          color = 'green';
         } else if (session['status'] == 'Completed') {
           activityType = 'exam_completed';
           description =
               '${session['users']['full_name']} menyelesaikan ${session['exams']['title']}';
           iconName = 'check_circle';
-          color = AppTheme.primaryBlue;
+          color = 'blue';
         } else {
           activityType = 'exam_started';
           description =
               '${session['users']['full_name']} memulai ${session['exams']['title']}';
           iconName = 'play_arrow';
-          color = AppTheme.accentYellowOrange;
+          color = 'yellow';
         }
 
         activities.add({
