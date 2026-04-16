@@ -141,7 +141,7 @@ class TeacherSessionService {
 
   // Stream realtime sesi aktif (untuk monitoring langsung)
   static Stream<List<Map<String, dynamic>>> monitorActiveExam(String examId) {
-    return Supabase.instance.client
+    return _supabase
         .from('student_exam_sessions')
         .stream(primaryKey: ['id'])
         .eq('exam_id', examId)
