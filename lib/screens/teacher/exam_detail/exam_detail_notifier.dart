@@ -7,8 +7,10 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../providers/notification_provider.dart';
+import '../../../services/teacher/teacher_exam_service.dart';
+import '../../../services/teacher/teacher_question_service.dart';
+import '../../../services/teacher/teacher_session_service.dart';
 
 // ─── State ───────────────────────────────────────────────────
 
@@ -65,7 +67,6 @@ class ExamDetailState {
 class ExamDetailNotifier extends StateNotifier<ExamDetailState> {
   final Ref _ref;
   final String _examId;
-  static final _supabase = Supabase.instance.client;
 
   ExamDetailNotifier(this._ref, this._examId) : super(const ExamDetailState()) {
     loadExamDetails();
@@ -81,76 +82,31 @@ class ExamDetailNotifier extends StateNotifier<ExamDetailState> {
 
     try {
       debugPrint('[ExamDetail] Fetching exam data...');
-      final examResponse = await _supabase
-          .from('exams')
-          .select('''
-            id,
-            title,
-            description,
-            start_time,
-            end_time,
-            status,
-            randomize_questions,
-            show_results_immediately,
-            max_attempts,
-            created_at,
-            subjects(name),
-            classes(name, grade_level),
-            exam_types(name, duration_minutes)
-          ''')
-          .eq('id', _examId)
-          .single();
-      debugPrint('[ExamDetail] Exam loaded: ${examResponse['title']}');
+      final exam = await TeacherExamService.getExamDetails(_examId);
+      debugPrint('[ExamDetail] Exam loaded: ${exam['title']}');
 
       debugPrint('[ExamDetail] Fetching questions...');
-      final questionsResponse = await _supabase
-          .from('questions')
-          .select('''
-            id,
-            question_text,
-            question_type,
-            points,
-            question_number,
-            options(id, option_text, is_correct)
-          ''')
-          .eq('exam_id', _examId)
-          .order('question_number');
-      debugPrint('[ExamDetail] Questions loaded: ${questionsResponse.length}');
+      final questions =
+          await TeacherQuestionService.getQuestionsForExam(_examId);
+      debugPrint('[ExamDetail] Questions loaded: ${questions.length}');
 
       debugPrint('[ExamDetail] Fetching sessions...');
-      final sessionsResponse = await _supabase
-          .from('student_exam_sessions')
-          .select('''
-            id,
-            student_id,
-            start_time,
-            end_time,
-            status,
-            remaining_time,
-            users!inner(full_name),
-            student_results(score)
-          ''')
-          .eq('exam_id', _examId)
-          .order('start_time', ascending: false);
-      debugPrint('[ExamDetail] Sessions loaded: ${sessionsResponse.length}');
+      final sessions =
+          await TeacherSessionService.getExamSessions(_examId);
+      debugPrint('[ExamDetail] Sessions loaded: ${sessions.length}');
 
-      final mcQuestions = <Map<String, dynamic>>[];
-      final essayQuestions = <Map<String, dynamic>>[];
-      for (final q in questionsResponse) {
-        if (q['question_type'] == 'Essay') {
-          essayQuestions.add(q);
-        } else {
-          mcQuestions.add(q);
-        }
-      }
+      final mcQuestions =
+          questions.where((q) => q['question_type'] != 'Essay').toList();
+      final essayQuestions =
+          questions.where((q) => q['question_type'] == 'Essay').toList();
 
       if (!mounted) return;
       state = state.copyWith(
-        exam: examResponse,
-        questions: List<Map<String, dynamic>>.from(questionsResponse),
+        exam: exam,
+        questions: List<Map<String, dynamic>>.from(questions),
         mcQuestions: List<Map<String, dynamic>>.from(mcQuestions),
         essayQuestions: List<Map<String, dynamic>>.from(essayQuestions),
-        examSessions: List<Map<String, dynamic>>.from(sessionsResponse),
+        examSessions: List<Map<String, dynamic>>.from(sessions),
         isLoading: false,
       );
       debugPrint('=== [ExamDetail] loadExamDetails() SELESAI ===');
@@ -186,7 +142,7 @@ class ExamDetailNotifier extends StateNotifier<ExamDetailState> {
   Future<bool> deleteExam() async {
     debugPrint('=== [ExamDetail] deleteExam() dipanggil ===');
     try {
-      await _supabase.from('exams').delete().eq('id', _examId);
+      await TeacherExamService.deleteExam(_examId);
       debugPrint('=== [ExamDetail] deleteExam() SELESAI ===');
       if (!mounted) return false;
       _ref.read(notificationProvider.notifier).showSuccess('Ujian berhasil dihapus');
