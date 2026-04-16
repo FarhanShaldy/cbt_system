@@ -66,7 +66,7 @@ class PersonalInfoSection extends ConsumerWidget {
 
         // Peran
         DropdownButtonFormField<UserRole>(
-          value: state.selectedRole,
+          initialValue: state.selectedRole,
           decoration: const InputDecoration(
             labelText: 'Peran',
             prefixIcon: Icon(Icons.school_outlined),
