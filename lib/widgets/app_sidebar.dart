@@ -84,6 +84,11 @@ class AppSidebar extends ConsumerWidget {
             route: '/admin/classes',
           ),
           _SidebarMenuItem(
+            icon: Icons.category_outlined,
+            label: 'Jurusan',
+            route: '/admin/jurusan',
+          ),
+          _SidebarMenuItem(
             icon: Icons.quiz,
             label: 'Ujian',
             route: '/admin/exams',

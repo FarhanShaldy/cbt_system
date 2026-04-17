@@ -33,6 +33,7 @@ import 'screens/admin/user_management/user_management_screen.dart';
 import 'screens/admin/user_detail/user_detail_screen.dart';
 import 'screens/admin/class_management/class_management_screen.dart';
 import 'screens/admin/class_detail/class_detail_screen.dart';
+import 'screens/admin/jurusan_management/jurusan_management_screen.dart';
 import 'screens/admin/admin_screens.dart';
 import 'screens/profile/profile_screen.dart';
 import 'screens/splash_screen.dart';
@@ -364,6 +365,11 @@ final routerProvider = Provider<GoRouter>((ref) {
               final classId = state.pathParameters['classId']!;
               return ClassDetailScreen(classId: classId);
             },
+          ),
+          GoRoute(
+            path: 'jurusan',
+            name: 'admin_jurusan',
+            builder: (context, state) => const JurusanManagementScreen(),
           ),
           GoRoute(
             path: 'settings',
