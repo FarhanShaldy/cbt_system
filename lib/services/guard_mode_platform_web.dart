@@ -13,6 +13,9 @@ class GuardModePlatformImpl {
   static html.EventListener? _fullscreenListener;
   static html.EventListener? _beforeUnloadListener;
 
+  // True saat sedang memproses re-enter fullscreen — cegah blur palsu
+  static bool _reenteringFullscreen = false;
+
   static void activate(void Function() onViolation) {
     _onViolation = onViolation;
     _requestFullscreen();
@@ -30,7 +33,12 @@ class GuardModePlatformImpl {
   }
 
   static void reenterFullscreen() {
+    _reenteringFullscreen = true;
     _requestFullscreen();
+    // Reset flag setelah 500ms — cukup untuk fullscreen transition selesai
+    Future.delayed(const Duration(milliseconds: 500), () {
+      _reenteringFullscreen = false;
+    });
   }
 
   static void _requestFullscreen() {
@@ -74,6 +82,10 @@ class GuardModePlatformImpl {
     if (code == 'f11') return true;
     if (alt && code == 'f4') return true;
     if (ctrl && code == 'escape') return true;
+    // Block standalone Escape — cegah dismiss dialog/modal dalam ujian
+    // Catatan: browser tetap keluar fullscreen saat Escape ditekan (tidak bisa dicegah),
+    // tapi fullscreenchange listener akan mendeteksi dan merekam pelanggaran.
+    if (code == 'escape') return true;
     return false;
   }
 
@@ -88,6 +100,8 @@ class GuardModePlatformImpl {
 
   static void _setupBlurDetection() {
     _blurListener = (html.Event _) {
+      // Abaikan blur saat sedang re-enter fullscreen — ini blur transisional, bukan pelanggaran
+      if (_reenteringFullscreen) return;
       _onViolation?.call();
     };
     html.window.addEventListener('blur', _blurListener!);

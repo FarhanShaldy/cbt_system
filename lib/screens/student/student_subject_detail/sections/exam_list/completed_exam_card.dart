@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../../theme/app_theme.dart';
+import '../../../../../utils/score_helper.dart';
 import '../../student_subject_detail_notifier.dart';
 
 class CompletedExamCard extends ConsumerWidget {
@@ -22,8 +23,8 @@ class CompletedExamCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final result = (exam['student_results'] as List).first as Map<String, dynamic>;
-    final percentage = (result['percentage'] ?? 0).toDouble();
-    final scoreColor = StudentSubjectDetailNotifier.getScoreColor(percentage);
+    final bool? passed = result['passed'] as bool?;
+    final scoreColor = StudentSubjectDetailNotifier.getScoreColor(passed);
     final examType = exam['exam_types'];
     final subject = exam['subjects'];
     final completionTime = result['completion_time']?.toString() ?? '';
@@ -76,7 +77,7 @@ class CompletedExamCard extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(AppTheme.radiusMd),
                     ),
                     child: Text(
-                      percentage.toStringAsFixed(1),
+                      ScoreHelper.formatScore(result['percentage']),
                       style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                         color: scoreColor,
                         fontWeight: FontWeight.bold,
@@ -146,7 +147,7 @@ class CompletedExamCard extends ConsumerWidget {
                 ),
                 child: FractionallySizedBox(
                   alignment: Alignment.centerLeft,
-                  widthFactor: percentage / 100,
+                  widthFactor: (result['percentage'] ?? 0).toDouble() / 100,
                   child: Container(
                     decoration: BoxDecoration(
                       color: scoreColor,

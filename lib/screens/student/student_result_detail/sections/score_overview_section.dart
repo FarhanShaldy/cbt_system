@@ -9,6 +9,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../theme/app_theme.dart';
+import '../../../../utils/score_helper.dart';
 import '../student_result_detail_notifier.dart';
 
 class ScoreOverviewSection extends ConsumerWidget {
@@ -24,9 +25,10 @@ class ScoreOverviewSection extends ConsumerWidget {
     if (result == null) return const SizedBox.shrink();
     final isSmallScreen = MediaQuery.of(context).size.width < 400;
 
-    final percentage = (result['percentage'] ?? 0).toDouble();
-    final grade = result['grade'] ?? 'T';
-    final scoreColor = StudentResultDetailNotifier.getScoreColor(percentage);
+    final bool? passed = result['passed'] as bool?;
+    final percentage = result['percentage'];
+    final grade = result['grade'] as String? ?? '-';
+    final scoreColor = StudentResultDetailNotifier.getScoreColor(passed);
 
     return Card(
       elevation: AppTheme.elevationMd,
@@ -68,7 +70,7 @@ class ScoreOverviewSection extends ConsumerWidget {
                 borderRadius: BorderRadius.circular(AppTheme.radiusLg),
               ),
               child: Text(
-                'Grade $grade (${percentage.toStringAsFixed(1)})',
+                '${ScoreHelper.formatScore(percentage)}  $grade',
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                   color: AppTheme.pureWhite,
                   fontWeight: FontWeight.bold,

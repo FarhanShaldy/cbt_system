@@ -1,24 +1,20 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:cbt_system/screens/student/student_result_detail/student_result_detail_notifier.dart';
 import 'package:cbt_system/theme/app_theme.dart';
 
 void main() {
   group('StudentResultDetailNotifier.getScoreColor', () {
-    test('returns materialGreen for percentage >= 80', () {
-      expect(StudentResultDetailNotifier.getScoreColor(80), AppTheme.materialGreen);
-      expect(StudentResultDetailNotifier.getScoreColor(100), AppTheme.materialGreen);
-      expect(StudentResultDetailNotifier.getScoreColor(80.5), AppTheme.materialGreen);
+    test('returns materialGreen when passed is true', () {
+      expect(StudentResultDetailNotifier.getScoreColor(true), AppTheme.materialGreen);
     });
 
-    test('returns accentYellowOrange for percentage >= 75 and < 80', () {
-      expect(StudentResultDetailNotifier.getScoreColor(75), AppTheme.accentYellowOrange);
-      expect(StudentResultDetailNotifier.getScoreColor(79.9), AppTheme.accentYellowOrange);
+    test('returns materialRed when passed is false', () {
+      expect(StudentResultDetailNotifier.getScoreColor(false), AppTheme.materialRed);
     });
 
-    test('returns materialRed for percentage < 75', () {
-      expect(StudentResultDetailNotifier.getScoreColor(74.9), AppTheme.materialRed);
-      expect(StudentResultDetailNotifier.getScoreColor(0), AppTheme.materialRed);
-      expect(StudentResultDetailNotifier.getScoreColor(50), AppTheme.materialRed);
+    test('returns grey when passed is null', () {
+      expect(StudentResultDetailNotifier.getScoreColor(null), Colors.grey);
     });
   });
 

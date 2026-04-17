@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../../theme/app_theme.dart';
+import '../../../../../utils/score_helper.dart';
 import '../../dashboard_notifier.dart';
 
 class ResultCard extends ConsumerWidget {
@@ -20,16 +21,8 @@ class ResultCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final notifier = ref.read(dashboardProvider.notifier);
 
-    final percentage = (result['percentage'] ?? 0).toDouble();
-
-    Color scoreColor;
-    if (percentage >= 80) {
-      scoreColor = AppTheme.materialGreen;
-    } else if (percentage >= 60) {
-      scoreColor = AppTheme.accentYellowOrange;
-    } else {
-      scoreColor = AppTheme.materialRed;
-    }
+    final bool? passed = result['passed'] as bool?;
+    final scoreColor = ScoreHelper.getColor(passed);
 
     return SizedBox(
       width: double.infinity,
@@ -74,7 +67,7 @@ class ResultCard extends ConsumerWidget {
                 Column(
                   children: [
                     Text(
-                      percentage.toStringAsFixed(1),
+                      ScoreHelper.formatScore(result['percentage']),
                       style:
                           Theme.of(context).textTheme.headlineSmall?.copyWith(
                                 color: scoreColor,
@@ -90,7 +83,7 @@ class ResultCard extends ConsumerWidget {
                       ),
                       child: FractionallySizedBox(
                         alignment: Alignment.centerLeft,
-                        widthFactor: percentage / 100,
+                        widthFactor: (result['percentage'] ?? 0).toDouble() / 100,
                         child: Container(
                           decoration: BoxDecoration(
                             color: scoreColor,

@@ -134,6 +134,8 @@ class _ScoreBadge extends StatelessWidget {
             Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.12);
         textColor = Theme.of(context).colorScheme.onSurface;
         displayText = '-';
+      // Catatan: score di sini adalah rata-rata per mata pelajaran — tidak ada field `passed` di level ini.
+      // Threshold numerik disengaja; untuk individual exam result, gunakan ScoreHelper.
       } else if (scoreValue >= 80) {
         backgroundColor = Colors.green.withValues(alpha: 0.35);
         textColor = Colors.green.shade600;

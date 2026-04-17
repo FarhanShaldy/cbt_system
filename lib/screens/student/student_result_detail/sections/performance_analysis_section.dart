@@ -85,6 +85,8 @@ class PerformanceAnalysisSection extends ConsumerWidget {
                     widthFactor: percentage / 100,
                     child: Container(
                       decoration: BoxDecoration(
+                        // Catatan: ini tingkat keberhasilan per soal (bukan skor ujian),
+                        // tidak ada field `passed` di level ini — threshold numerik disengaja.
                         color: percentage >= 70
                             ? AppTheme.materialGreen
                             : percentage >= 50

@@ -9,7 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../providers/notification_provider.dart';
 import '../../../services/student/student_result_service.dart';
 import '../../../services/student/student_session_service.dart';
-import '../../../theme/app_theme.dart';
+import '../../../utils/score_helper.dart';
 
 // ─────────────────────────────────────────
 // State
@@ -78,21 +78,15 @@ class ExamResultNotifier extends StateNotifier<ExamResultState> {
 
   // ========= GROUP: Helper =========
 
-  // Menentukan warna lingkaran skor berdasarkan threshold nilai
+  // Warna nilai — delegasi ke ScoreHelper (berdasarkan field passed dari DB)
   // Dipanggil oleh: score_card_section.dart
-  static Color getScoreColor(double percentage) {
-    if (percentage >= 81) return AppTheme.materialGreen;
-    if (percentage >= 75) return AppTheme.primaryBlue;
-    return AppTheme.materialRed;
-  }
+  static Color getScoreColor(bool? passed) =>
+      ScoreHelper.getColor(passed);
 
-  // Menentukan pesan motivasi berdasarkan threshold nilai
+  // Pesan motivasi — delegasi ke ScoreHelper (berdasarkan field passed dari DB)
   // Dipanggil oleh: score_card_section.dart
-  static String getScoreMessage(double percentage) {
-    if (percentage >= 81) return 'Sangat Baik! Pertahankan prestasi Anda!';
-    if (percentage >= 75) return 'Baik! Terus tingkatkan belajar Anda!';
-    return 'Perlu perbaikan. Jangan menyerah dan terus semangat belajar!';
-  }
+  static String getScoreMessage(bool? passed) =>
+      ScoreHelper.getMessage(passed);
 }
 
 // ─────────────────────────────────────────
