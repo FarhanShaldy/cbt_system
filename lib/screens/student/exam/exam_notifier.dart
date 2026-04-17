@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../providers/notification_provider.dart';
 import '../../../services/exam_lookup_service.dart';
+import '../../../services/guard_mode_service.dart';
 import '../../../services/student/student_session_service.dart';
 
 // ─────────────────────────────────────────
@@ -26,6 +27,9 @@ class ExamState {
   final bool isSubmitting;
   final bool examCompleted;
   final bool isWarningTime;
+  final bool guardModeEnabled;
+  final bool terminatedByProctor;
+  final bool showGuardOverlay;
 
   const ExamState({
     this.examDetails,
@@ -38,6 +42,9 @@ class ExamState {
     this.isSubmitting = false,
     this.examCompleted = false,
     this.isWarningTime = false,
+    this.guardModeEnabled = false,
+    this.terminatedByProctor = false,
+    this.showGuardOverlay = false,
   });
 
   // ── Computed getters ──
@@ -66,6 +73,9 @@ class ExamState {
     bool? isSubmitting,
     bool? examCompleted,
     bool? isWarningTime,
+    bool? guardModeEnabled,
+    bool? terminatedByProctor,
+    bool? showGuardOverlay,
   }) {
     return ExamState(
       examDetails: examDetails ?? this.examDetails,
@@ -78,6 +88,9 @@ class ExamState {
       isSubmitting: isSubmitting ?? this.isSubmitting,
       examCompleted: examCompleted ?? this.examCompleted,
       isWarningTime: isWarningTime ?? this.isWarningTime,
+      guardModeEnabled: guardModeEnabled ?? this.guardModeEnabled,
+      terminatedByProctor: terminatedByProctor ?? this.terminatedByProctor,
+      showGuardOverlay: showGuardOverlay ?? this.showGuardOverlay,
     );
   }
 }
@@ -129,6 +142,7 @@ class ExamNotifier extends StateNotifier<ExamState> {
         examSession: session,
         remainingTime: Duration(minutes: durationMinutes),
         isLoading: false,
+        guardModeEnabled: examDetails['guard_mode'] as bool? ?? false,
       );
 
       debugPrint('[Exam] Data ujian berhasil dimuat');
@@ -186,6 +200,11 @@ class ExamNotifier extends StateNotifier<ExamState> {
     // Auto-save ke database setiap 5 detik
     if (secs % 5 == 0) {
       saveRemainingTimeToDatabase();
+    }
+
+    // Cek apakah sesi diterminasi oleh guru (setiap 10 detik)
+    if (secs % 10 == 0) {
+      _checkForTermination();
     }
 
     if (newTime.inSeconds <= 0) {
@@ -299,6 +318,51 @@ class ExamNotifier extends StateNotifier<ExamState> {
     }
   }
 
+  // ========= GROUP: Guard Mode =========
+
+  // Dipanggil saat siswa keluar layar ujian (mobile: app backgrounded, web: event detection)
+  void onViolationDetected() {
+    if (!state.guardModeEnabled) return;
+    if (state.examCompleted) return;
+
+    debugPrint('🚨 [GuardMode] Violation detected!');
+
+    state = state.copyWith(showGuardOverlay: true);
+
+    // Catat pelanggaran di DB (fire and forget)
+    StudentSessionService.recordViolation(_examId).catchError(
+      (e) => debugPrint('[GuardMode] recordViolation error: $e'),
+    );
+
+    // Trigger alarm (mobile only — GuardModeService cek kIsWeb sendiri)
+    GuardModeService.triggerAlarm();
+  }
+
+  // Sembunyikan overlay setelah siswa kembali ke ujian (web)
+  void dismissGuardOverlay() {
+    state = state.copyWith(showGuardOverlay: false);
+  }
+
+  // Cek status sesi di DB — jika Terminated, kick siswa keluar
+  Future<void> _checkForTermination() async {
+    if (!mounted) return;
+    if (state.examCompleted) return;
+    try {
+      final status = await StudentSessionService.checkSessionStatus(_examId);
+      if (status == 'Terminated' && mounted) {
+        debugPrint('🚨 [GuardMode] Session terminated by proctor');
+        _timer?.cancel();
+        await GuardModeService.deactivate();
+        state = state.copyWith(
+          examCompleted: true,
+          terminatedByProctor: true,
+        );
+      }
+    } catch (e) {
+      debugPrint('[GuardMode] _checkForTermination error: $e');
+    }
+  }
+
   // ========= GROUP: Persistence =========
 
   // Simpan sisa waktu ke database (dipanggil setiap 5 detik + saat dispose)
@@ -338,9 +402,16 @@ class ExamNotifier extends StateNotifier<ExamState> {
   // Dipanggil oleh: exam_screen.dart → didChangeAppLifecycleState
   void onAppBackgrounded() {
     debugPrint('🕐 [PERSISTENCE] App backgrounded — saving remaining time');
-    _ref.read(notificationProvider.notifier).showWarning(
-        'Aplikasi dibuka di luar ujian. Aktivitas dicatat!');
+    if (!state.guardModeEnabled) {
+      _ref.read(notificationProvider.notifier).showWarning(
+          'Aplikasi dibuka di luar ujian. Aktivitas dicatat!');
+    }
     saveRemainingTimeToDatabase();
+
+    // Guard Mode: catat pelanggaran saat app di-background
+    if (state.guardModeEnabled && !state.examCompleted) {
+      onViolationDetected();
+    }
   }
 
   // Dipanggil saat app di-resume — reload waktu dari DB
@@ -352,6 +423,11 @@ class ExamNotifier extends StateNotifier<ExamState> {
     loadRemainingTimeFromDatabase().then((_) {
       if (mounted) _startTimer();
     });
+
+    // Guard Mode: batalkan alarm saat siswa kembali
+    if (state.guardModeEnabled) {
+      GuardModeService.cancelAlarm();
+    }
   }
 
   // ========= GROUP: Finish =========
