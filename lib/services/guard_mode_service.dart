@@ -27,6 +27,7 @@ class GuardModeService {
   static Future<bool> activate({
     required void Function() onViolationDetected,
   }) async {
+    if (_isActive) return true;
     await _initNotifications();
 
     if (kIsWeb) {
