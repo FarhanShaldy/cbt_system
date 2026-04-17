@@ -9,7 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../providers/notification_provider.dart';
 import '../../../services/student/student_result_service.dart';
 import '../../../services/student/student_session_service.dart';
-import '../../../theme/app_theme.dart';
+import '../../../utils/score_helper.dart';
 
 // ══════════════════════════════════════════════════════════════
 // STATE
@@ -166,13 +166,10 @@ class StudentResultDetailNotifier
 
   // ========= GROUP: Helper Static =========
 
-  // Menentukan warna score berdasarkan persentase nilai
+  // Warna nilai — delegasi ke ScoreHelper (berdasarkan field passed dari DB)
   // Dipanggil oleh: score_overview_section.dart
-  static Color getScoreColor(double percentage) {
-    if (percentage >= 80) return AppTheme.materialGreen;
-    if (percentage >= 75) return AppTheme.accentYellowOrange;
-    return AppTheme.materialRed;
-  }
+  static Color getScoreColor(bool? passed) =>
+      ScoreHelper.getColor(passed);
 
   // Hitung teks waktu tersisa hingga review tersedia
   // Dipanggil oleh: checkReviewAvailability()
