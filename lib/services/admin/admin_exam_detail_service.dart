@@ -73,7 +73,6 @@ class AdminExamDetailService {
           end_time,
           status,
           remaining_time,
-          current_question,
           is_flagged,
           violation_count,
           users!inner(full_name, email),
