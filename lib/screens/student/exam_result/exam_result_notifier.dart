@@ -9,7 +9,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../providers/notification_provider.dart';
 import '../../../services/student/student_result_service.dart';
 import '../../../services/student/student_session_service.dart';
-import '../../../theme/app_theme.dart';
 import '../../../utils/score_helper.dart';
 
 // ─────────────────────────────────────────
