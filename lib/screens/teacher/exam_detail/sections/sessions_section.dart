@@ -74,7 +74,7 @@ class SessionsSection extends ConsumerWidget {
     final statusColor = _getSessionStatusColor(session['status'] ?? '');
     // student_results sudah dinormalisasi jadi Map? oleh TeacherSessionService
     final results = session['student_results'] as Map<String, dynamic>?;
-    final percentage = results?['percentage'];
+    final percentage = results?['percentage'] as num?;
     final grade = results?['grade'] as String?;
     final passed = results?['passed'] as bool?;
 
