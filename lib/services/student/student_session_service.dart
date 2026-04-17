@@ -167,10 +167,10 @@ class StudentSessionService {
     final userId = AuthService.currentUser?.id;
     if (userId == null) return;
 
+    // Tidak reset is_flagged — jika siswa melanggar selama ujian, flag harus tetap
     await _supabase.from('student_exam_sessions').update({
       'updated_at': DateTime.now().toIso8601String(),
       'remaining_time': remainingSeconds,
-      'is_flagged': false,
       'device_info': 'Flutter Mobile App',
     }).eq('student_id', userId).eq('exam_id', examId);
   }

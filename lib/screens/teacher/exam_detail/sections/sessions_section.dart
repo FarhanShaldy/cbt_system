@@ -71,8 +71,9 @@ class SessionsSection extends ConsumerWidget {
     final studentName = session['users']?['full_name'] ?? 'Siswa Tidak Diketahui';
     final status = _getSessionStatus(session['status'] ?? '');
     final statusColor = _getSessionStatusColor(session['status'] ?? '');
-    final resultsList = session['student_results'] as List? ?? [];
-    final score = resultsList.isNotEmpty ? resultsList.first['score'] : null;
+    // student_results sudah dinormalisasi jadi Map? oleh TeacherSessionService
+    final results = session['student_results'] as Map<String, dynamic>?;
+    final score = results?['score'];
 
     return Card(
       margin: const EdgeInsets.only(bottom: AppTheme.spacingSm),
