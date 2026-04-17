@@ -17,7 +17,6 @@ class ResultCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final score = (result['percentage'] ?? 0).toDouble();
     final bool? passed = result['passed'] as bool?;
     final scoreColor = ScoreHelper.getColor(passed);
 
@@ -107,7 +106,7 @@ class ResultCard extends StatelessWidget {
                 ),
                 child: FractionallySizedBox(
                   alignment: Alignment.centerLeft,
-                  widthFactor: (score / 100).clamp(0.0, 1.0),
+                  widthFactor: ((result['percentage'] ?? 0).toDouble() / 100).clamp(0.0, 1.0),
                   child: Container(
                     decoration: BoxDecoration(
                       color: scoreColor,
