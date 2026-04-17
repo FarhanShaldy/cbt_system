@@ -11,7 +11,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 class AdminJurusanService {
   static final _supabase = Supabase.instance.client;
 
-  // Fetch semua jurusan beserta daftar subject_id dalam paketnya
+  // Throws on network/RLS errors — caller (notifier) is responsible for catching.
   static Future<List<Map<String, dynamic>>> fetchAllJurusan() async {
     debugPrint('[AdminJurusanService] fetchAllJurusan');
     final result = await _supabase
@@ -32,6 +32,7 @@ class AdminJurusanService {
 
   // Fetch semua subjects untuk multi-select di dialog
   static Future<List<Map<String, dynamic>>> fetchAllSubjects() async {
+    debugPrint('[AdminJurusanService] fetchAllSubjects');
     final result = await _supabase
         .from('subjects')
         .select('id, name')
@@ -80,14 +81,21 @@ class AdminJurusanService {
     }).eq('id', jurusanId);
 
     // Replace package: hapus semua lama, insert semua baru
+    // Note: not atomic — if insert fails after delete, package will be empty.
+    // rethrow ensures the notifier sees the failure.
     await _supabase.from('jurusan_subjects').delete().eq('jurusan_id', jurusanId);
-    if (subjectIds.isNotEmpty) {
-      await _supabase.from('jurusan_subjects').insert(
-        subjectIds.map((id) => {
-          'jurusan_id': jurusanId,
-          'subject_id': id,
-        }).toList(),
-      );
+    try {
+      if (subjectIds.isNotEmpty) {
+        await _supabase.from('jurusan_subjects').insert(
+          subjectIds.map((id) => {
+            'jurusan_id': jurusanId,
+            'subject_id': id,
+          }).toList(),
+        );
+      }
+    } catch (e) {
+      debugPrint('[AdminJurusanService] updateJurusan insert failed after delete: $e');
+      rethrow;
     }
   }
 
