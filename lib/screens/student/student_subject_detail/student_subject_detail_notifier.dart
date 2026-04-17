@@ -9,7 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../services/student/student_progress_service.dart';
 import '../../../services/exam_lookup_service.dart';
 import '../../../providers/notification_provider.dart';
-import '../../../theme/app_theme.dart';
+import '../../../utils/score_helper.dart';
 
 // ══════════════════════════════════════════════════════════════
 // STATE
@@ -121,13 +121,10 @@ class StudentSubjectDetailNotifier
 
   // ========= GROUP: Helper Static =========
 
-  // Menentukan warna score berdasarkan persentase nilai
+  // Warna nilai — delegasi ke ScoreHelper (berdasarkan field passed dari DB)
   // Dipanggil oleh: completed_exam_card.dart
-  static Color getScoreColor(double percentage) {
-    if (percentage >= 80) return AppTheme.materialGreen;
-    if (percentage >= 60) return AppTheme.accentYellowOrange;
-    return AppTheme.materialRed;
-  }
+  static Color getScoreColor(bool? passed) =>
+      ScoreHelper.getColor(passed);
 
   // Format tanggal string UTC ke format dd/MM/yyyy HH:mm WIB
   // Dipanggil oleh: completed_exam_card.dart
