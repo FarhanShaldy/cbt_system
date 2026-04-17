@@ -76,11 +76,25 @@ class AdminExamDetailService {
           is_flagged,
           violation_count,
           users!inner(full_name, email),
-          student_results(score, percentage, passed)
+          student_results(score, percentage, grade, passed)
         ''')
         .eq('exam_id', examId)
         .order('start_time', ascending: false);
-    return List<Map<String, dynamic>>.from(result);
+
+    final sessions = List<Map<String, dynamic>>.from(result);
+
+    // Normalisasi student_results: Supabase kembalikan List (one-to-many),
+    // ambil elemen pertama atau null — sama seperti TeacherSessionService.
+    for (final session in sessions) {
+      final raw = session['student_results'];
+      if (raw is List && raw.isNotEmpty) {
+        session['student_results'] = Map<String, dynamic>.from(raw.first as Map);
+      } else {
+        session['student_results'] = null;
+      }
+    }
+
+    return sessions;
   }
 
   // Fetch statistik hasil ujian (score, percentage) untuk kalkulasi rata-rata
