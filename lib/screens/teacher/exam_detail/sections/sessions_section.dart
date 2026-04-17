@@ -9,6 +9,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../theme/app_theme.dart';
+import '../../../../utils/score_helper.dart';
 import '../exam_detail_notifier.dart';
 
 class SessionsSection extends ConsumerWidget {
@@ -73,7 +74,9 @@ class SessionsSection extends ConsumerWidget {
     final statusColor = _getSessionStatusColor(session['status'] ?? '');
     // student_results sudah dinormalisasi jadi Map? oleh TeacherSessionService
     final results = session['student_results'] as Map<String, dynamic>?;
-    final score = results?['score'];
+    final percentage = results?['percentage'];
+    final grade = results?['grade'] as String?;
+    final passed = results?['passed'] as bool?;
 
     return Card(
       margin: const EdgeInsets.only(bottom: AppTheme.spacingSm),
@@ -118,16 +121,16 @@ class SessionsSection extends ConsumerWidget {
                 ),
               ),
             ),
-            if (score != null)
+            if (percentage != null)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
-                  'Skor: $score',
+                  grade != null
+                      ? '${ScoreHelper.formatScore(percentage)}  $grade'
+                      : ScoreHelper.formatScore(percentage),
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: (score as num) >= 70
-                        ? AppTheme.materialGreen
-                        : AppTheme.materialOrange,
+                    color: ScoreHelper.getColor(passed),
                   ),
                 ),
               ),
