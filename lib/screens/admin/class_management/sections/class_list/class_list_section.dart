@@ -130,6 +130,20 @@ class ClassListSection extends ConsumerWidget {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
+                        const SizedBox(height: 4),
+                        if (cls['jurusan'] != null)
+                          Chip(
+                            label: Text(cls['jurusan']['name'] as String),
+                            visualDensity: VisualDensity.compact,
+                            padding: EdgeInsets.zero,
+                            materialTapTargetSize:
+                                MaterialTapTargetSize.shrinkWrap,
+                          )
+                        else
+                          Text(
+                            '—',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
                       ],
                     ),
                   ),
