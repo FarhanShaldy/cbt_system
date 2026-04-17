@@ -9,6 +9,7 @@ class TerminateSessionDialog extends ConsumerWidget {
   final String sessionId;
   final String studentName;
   final int violationCount;
+  final Future<void> Function(String sessionId)? onConfirm;
 
   const TerminateSessionDialog({
     super.key,
@@ -16,6 +17,7 @@ class TerminateSessionDialog extends ConsumerWidget {
     required this.sessionId,
     required this.studentName,
     required this.violationCount,
+    this.onConfirm,
   });
 
   @override
@@ -74,9 +76,13 @@ class TerminateSessionDialog extends ConsumerWidget {
         ElevatedButton(
           onPressed: () {
             Navigator.pop(context);
-            ref
-                .read(examMonitorProvider(examId).notifier)
-                .terminateStudentSession(sessionId);
+            if (onConfirm != null) {
+              onConfirm!(sessionId);
+            } else {
+              ref
+                  .read(examMonitorProvider(examId).notifier)
+                  .terminateStudentSession(sessionId);
+            }
           },
           style: ElevatedButton.styleFrom(
             backgroundColor: Theme.of(context).colorScheme.error,
