@@ -70,7 +70,7 @@ class StatsSection extends ConsumerWidget {
               child: _buildStatCard(
                 context,
                 'Persentase',
-                '${score.toStringAsFixed(1)}%',
+                score.toStringAsFixed(1),
                 Icons.percent,
                 AppTheme.accentYellowOrange,
               ),

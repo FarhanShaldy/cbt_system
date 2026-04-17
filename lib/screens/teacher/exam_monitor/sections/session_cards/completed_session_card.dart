@@ -22,7 +22,7 @@ class CompletedSessionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final studentName = session['users']?['full_name'] ?? 'Siswa Tidak Diketahui';
     final results = session['student_results'] as Map<String, dynamic>?;
-    final percentage = results?['percentage'] as double?;
+    final percentage = results?['percentage'] as num?;
     final passed = results?['passed'] as bool?;
 
     return Card(

@@ -137,6 +137,8 @@ class DashboardNotifier extends StateNotifier<DashboardState> {
 
   // Kembalikan Color berdasarkan rata-rata nilai
   // Dipanggil oleh: quick_stats_section.dart
+  // Catatan: average_score adalah agregat lintas ujian — tidak ada field `passed` di level ini.
+  // Threshold numerik di sini disengaja dan berbeda dari individual exam result (yang pakai ScoreHelper).
   Color getAverageScoreColor() {
     final averageScore = state.studentProgress?['average_score'];
     if (averageScore == null) return AppTheme.materialRed;
