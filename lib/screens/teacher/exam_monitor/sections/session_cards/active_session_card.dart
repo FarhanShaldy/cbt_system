@@ -1,31 +1,35 @@
 // ══════════════════════════════════════════════════════════════
 // FILE   : active_session_card.dart
 // Fungsi : Card untuk sesi yang sedang berjalan
-//          Tampilkan highlight merah + badge CURANG jika is_flagged=true
+//          Highlight merah + badge CURANG jika is_flagged=true
+// Note   : StatelessWidget — format utils diinline, tidak depend on notifier
+//          onTerminate optional: jika null, TerminateSessionDialog baca examMonitorProvider
 // ══════════════════════════════════════════════════════════════
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../../theme/app_theme.dart';
-import '../../exam_monitor_notifier.dart';
 import 'terminate_session_dialog.dart';
 
-class ActiveSessionCard extends ConsumerWidget {
+class ActiveSessionCard extends StatelessWidget {
   final String examId;
   final Map<String, dynamic> session;
+
+  /// Callback terminate — diperlukan saat dipakai oleh admin.
+  /// Jika null (default untuk teacher), TerminateSessionDialog membaca examMonitorProvider.
+  final Future<void> Function(String sessionId)? onTerminate;
 
   const ActiveSessionCard({
     super.key,
     required this.examId,
     required this.session,
+    this.onTerminate,
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final notifier = ref.read(examMonitorProvider(examId).notifier);
+  Widget build(BuildContext context) {
     final studentName =
         session['users']?['full_name'] ?? 'Siswa Tidak Diketahui';
-    final duration = notifier.getSessionDurationSeconds(session);
+    final duration = _getSessionDurationSeconds(session);
     final timeRemaining = session['remaining_time'] ?? 0;
     final currentQuestion = session['current_question'] ?? 0;
     final isFlagged = session['is_flagged'] == true;
@@ -50,7 +54,8 @@ class ActiveSessionCard extends ConsumerWidget {
                       : AppTheme.materialOrange.withValues(alpha: 0.1),
                   child: Icon(
                     isFlagged ? Icons.warning_rounded : Icons.person,
-                    color: isFlagged ? Colors.white : AppTheme.materialOrange,
+                    color:
+                        isFlagged ? Colors.white : AppTheme.materialOrange,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -70,7 +75,10 @@ class ActiveSessionCard extends ConsumerWidget {
                       ),
                       Text(
                         session['users']?['email'] ?? '',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        style: Theme.of(context)
+                            .textTheme
+                            .bodySmall
+                            ?.copyWith(
                               color: isFlagged
                                   ? Colors.white70
                                   : Theme.of(context)
@@ -93,7 +101,9 @@ class ActiveSessionCard extends ConsumerWidget {
                   child: Text(
                     isFlagged ? 'CURANG' : 'Aktif',
                     style: TextStyle(
-                      color: isFlagged ? Colors.white : AppTheme.materialOrange,
+                      color: isFlagged
+                          ? Colors.white
+                          : AppTheme.materialOrange,
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                     ),
@@ -105,7 +115,8 @@ class ActiveSessionCard extends ConsumerWidget {
               const SizedBox(height: 8),
               Row(
                 children: [
-                  const Icon(Icons.crisis_alert, color: Colors.amber, size: 16),
+                  const Icon(Icons.crisis_alert,
+                      color: Colors.amber, size: 16),
                   const SizedBox(width: 4),
                   Text(
                     '$violationCount kali keluar layar terdeteksi',
@@ -125,7 +136,7 @@ class ActiveSessionCard extends ConsumerWidget {
                     context,
                     Icons.timer,
                     'Durasi',
-                    notifier.formatDuration(duration),
+                    _formatDuration(duration),
                     isFlagged),
                 const SizedBox(width: AppTheme.spacingLg),
                 _buildSessionInfo(
@@ -139,7 +150,7 @@ class ActiveSessionCard extends ConsumerWidget {
                     context,
                     Icons.hourglass_top,
                     'Sisa Waktu',
-                    notifier.formatDuration(timeRemaining),
+                    _formatDuration(timeRemaining),
                     isFlagged),
               ],
             ),
@@ -155,6 +166,7 @@ class ActiveSessionCard extends ConsumerWidget {
                       sessionId: session['id'],
                       studentName: studentName,
                       violationCount: violationCount,
+                      onConfirm: onTerminate,
                     ),
                   ),
                   icon: Icon(
@@ -200,5 +212,40 @@ class ActiveSessionCard extends ConsumerWidget {
                 )),
       ],
     );
+  }
+
+  // Format detik ke string Xj Ym Zd
+  static String _formatDuration(dynamic seconds) {
+    if (seconds == null) return '0d';
+    int s;
+    if (seconds is int) {
+      s = seconds;
+    } else if (seconds is double) {
+      s = seconds.toInt();
+    } else if (seconds is String) {
+      s = int.tryParse(seconds) ?? 0;
+    } else {
+      s = 0;
+    }
+    if (s <= 0) return '0d';
+    final h = s ~/ 3600;
+    final m = (s % 3600) ~/ 60;
+    final sec = s % 60;
+    if (h > 0) return '${h}j ${m}m ${sec}d';
+    if (m > 0) return '${m}m ${sec}d';
+    return '${sec}d';
+  }
+
+  // Hitung durasi sesi aktif dari start_time hingga sekarang (dalam detik)
+  static int _getSessionDurationSeconds(Map<String, dynamic> session) {
+    if (session['start_time'] == null) return 0;
+    try {
+      final startStr = session['start_time'].toString();
+      final localStart = DateTime.parse(startStr.split('.')[0]);
+      final duration = DateTime.now().difference(localStart).inSeconds;
+      return duration > 0 ? duration : 0;
+    } catch (_) {
+      return 0;
+    }
   }
 }

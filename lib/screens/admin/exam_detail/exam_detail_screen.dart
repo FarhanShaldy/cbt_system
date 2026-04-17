@@ -31,6 +31,12 @@ class AdminExamDetailScreen extends ConsumerWidget {
       backgroundColor: AppTheme.primaryBlue,
       foregroundColor: AppTheme.pureWhite,
       actions: [
+        if (state.exam?['status'] == 'Active')
+          IconButton(
+            onPressed: () => context.go('/admin/exams/$examId/monitor'),
+            icon: const Icon(Icons.monitor),
+            tooltip: 'Pantau Live',
+          ),
         IconButton(
           onPressed: () => context.go('/admin/exams/$examId/edit'),
           icon: const Icon(Icons.edit),

@@ -1,17 +1,13 @@
 // ══════════════════════════════════════════════════════════════
 // FILE   : completed_session_card.dart
 // Fungsi : Card untuk sesi yang sudah selesai
-// State  : session data diterima via constructor parameter dari parent section
-// Methods: formatDateTime()
-// Note   : student_results sudah dinormalisasi di Notifier (Rule 2)
+// Note   : StatelessWidget — formatDateTime diinline, tidak depend on notifier
 // ══════════════════════════════════════════════════════════════
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../../theme/app_theme.dart';
-import '../../exam_monitor_notifier.dart';
 
-class CompletedSessionCard extends ConsumerWidget {
+class CompletedSessionCard extends StatelessWidget {
   final String examId;
   final Map<String, dynamic> session;
 
@@ -22,8 +18,7 @@ class CompletedSessionCard extends ConsumerWidget {
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final notifier = ref.read(examMonitorProvider(examId).notifier);
+  Widget build(BuildContext context) {
     final studentName = session['users']?['full_name'] ?? 'Siswa Tidak Diketahui';
     final results = session['student_results'] as Map<String, dynamic>?;
     final percentage = results?['percentage'] as double?;
@@ -43,9 +38,9 @@ class CompletedSessionCard extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (session['start_time'] != null)
-              Text('Mulai: ${notifier.formatDateTime(session['start_time'])}'),
+              Text('Mulai: ${_formatDateTime(session['start_time'])}'),
             if (session['end_time'] != null)
-              Text('Selesai: ${notifier.formatDateTime(session['end_time'])}'),
+              Text('Selesai: ${_formatDateTime(session['end_time'])}'),
           ],
         ),
         trailing: SizedBox(
@@ -78,5 +73,17 @@ class CompletedSessionCard extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  // Format datetime string ke dd/MM/yyyy HH:mm WIB
+  // DB menyimpan WIB time dengan UTC timezone indicator — komponen waktu dipakai langsung
+  static String _formatDateTime(String? dateTimeStr) {
+    if (dateTimeStr == null) return 'N/A';
+    final dt = DateTime.parse(dateTimeStr);
+    final d = dt.isUtc
+        ? DateTime(dt.year, dt.month, dt.day, dt.hour, dt.minute)
+        : dt;
+    return '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year} '
+        '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')} WIB';
   }
 }
