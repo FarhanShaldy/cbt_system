@@ -73,7 +73,10 @@ class AdminExamDetailService {
           end_time,
           status,
           remaining_time,
-          users!inner(full_name),
+          current_question,
+          is_flagged,
+          violation_count,
+          users!inner(full_name, email),
           student_results(score)
         ''')
         .eq('exam_id', examId)
@@ -105,6 +108,7 @@ class AdminExamDetailService {
     final result = await _supabase.from('exams').select('''
       id, title, description, start_time, end_time, status,
       randomize_questions, show_results_immediately, mc_weight,
+      guard_mode,
       subject_id, class_id, exam_type_id,
       subjects(name), classes(name, grade_level),
       exam_types(name, duration_minutes)
