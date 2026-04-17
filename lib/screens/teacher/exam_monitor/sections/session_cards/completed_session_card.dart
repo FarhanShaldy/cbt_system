@@ -6,6 +6,7 @@
 
 import 'package:flutter/material.dart';
 import '../../../../../theme/app_theme.dart';
+import '../../../../../utils/score_helper.dart';
 
 class CompletedSessionCard extends StatelessWidget {
   final String examId;
@@ -44,20 +45,34 @@ class CompletedSessionCard extends StatelessWidget {
           ],
         ),
         trailing: SizedBox(
-          width: 60,
+          width: 72,
           child: Align(
             alignment: Alignment.centerRight,
             child: percentage != null
-                ? Text(
-                    '${percentage.toStringAsFixed(0)}%',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        ScoreHelper.formatScore(percentage),
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w600,
-                          color: passed == true
-                              ? AppTheme.materialGreen
-                              : AppTheme.materialOrange,
+                          color: ScoreHelper.getColor(passed),
                         ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      if (results?['grade'] != null)
+                        Text(
+                          results!['grade'] as String,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                            color: ScoreHelper.getColor(passed),
+                          ),
+                          maxLines: 1,
+                        ),
+                    ],
                   )
                 : Text(
                     'Belum',
