@@ -77,7 +77,7 @@ class CompletedSessionCard extends StatelessWidget {
 
   // Format datetime string ke dd/MM/yyyy HH:mm WIB
   // DB menyimpan WIB time dengan UTC timezone indicator — komponen waktu dipakai langsung
-  String _formatDateTime(String? dateTimeStr) {
+  static String _formatDateTime(String? dateTimeStr) {
     if (dateTimeStr == null) return 'N/A';
     final dt = DateTime.parse(dateTimeStr);
     final d = dt.isUtc
