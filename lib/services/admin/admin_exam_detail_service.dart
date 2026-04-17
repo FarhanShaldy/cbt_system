@@ -88,8 +88,8 @@ class AdminExamDetailService {
     for (final session in sessions) {
       final raw = session['student_results'];
       if (raw is List && raw.isNotEmpty) {
-        session['student_results'] = Map<String, dynamic>.from(raw.first as Map);
-      } else {
+        session['student_results'] = raw.first as Map<String, dynamic>;
+      } else if (raw is! Map<String, dynamic>?) {
         session['student_results'] = null;
       }
     }
