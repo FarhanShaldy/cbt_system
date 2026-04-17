@@ -26,61 +26,96 @@ class ScoreCardSection extends ConsumerWidget {
     final double score = (examResult['percentage'] ?? 0).toDouble();
     final scoreColor = ExamResultNotifier.getScoreColor(score);
 
-    return Card(
-      elevation: AppTheme.elevationMd,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppTheme.radiusLg),
-      ),
-      color: Theme.of(context).colorScheme.surfaceContainer,
-      child: Padding(
-        padding: const EdgeInsets.all(AppTheme.spacingXl),
-        child: Column(
-          children: [
-            Text(
-              'Nilai Anda',
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                color: Theme.of(context).colorScheme.onSurface,
-                fontWeight: FontWeight.w600,
-              ),
+    return Column(
+      children: [
+        // Banner merah jika sesi dihentikan paksa
+        if (state.terminatedByProctor)
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.only(bottom: AppTheme.spacingMd),
+            padding: const EdgeInsets.all(AppTheme.spacingMd),
+            decoration: BoxDecoration(
+              color: Colors.red.shade700,
+              borderRadius: BorderRadius.circular(AppTheme.radiusMd),
             ),
-            const SizedBox(height: AppTheme.spacingLg),
-            Container(
-              width: 120,
-              height: 120,
-              decoration: BoxDecoration(
-                color: scoreColor,
-                borderRadius: BorderRadius.circular(60),
-                boxShadow: [
-                  BoxShadow(
-                    color: scoreColor.withValues(alpha: 0.3),
-                    blurRadius: 20,
-                    offset: const Offset(0, 10),
-                  ),
-                ],
-              ),
-              child: Center(
-                child: Text(
-                  score % 1 == 0 ? score.toInt().toString() : score.toStringAsFixed(1),
-                  style: const TextStyle(
-                    fontSize: 36,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.pureWhite,
+            child: const Row(
+              children: [
+                Icon(Icons.block, color: Colors.white),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Sesi ujian Anda telah dihentikan oleh pengawas karena terdeteksi kecurangan.',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
-              ),
+              ],
             ),
-            const SizedBox(height: AppTheme.spacingLg),
-            Text(
-              ExamResultNotifier.getScoreMessage(score),
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                color: Theme.of(context).colorScheme.onSurface,
-                fontWeight: FontWeight.w500,
-              ),
-              textAlign: TextAlign.center,
+          ),
+        // Card nilai yang sudah ada
+        Card(
+          elevation: AppTheme.elevationMd,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+          ),
+          color: Theme.of(context).colorScheme.surfaceContainer,
+          child: Padding(
+            padding: const EdgeInsets.all(AppTheme.spacingXl),
+            child: Column(
+              children: [
+                Text(
+                  'Nilai Anda',
+                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurface,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: AppTheme.spacingLg),
+                Container(
+                  width: 120,
+                  height: 120,
+                  decoration: BoxDecoration(
+                    color: scoreColor,
+                    borderRadius: BorderRadius.circular(60),
+                    boxShadow: [
+                      BoxShadow(
+                        color: scoreColor.withValues(alpha: 0.3),
+                        blurRadius: 20,
+                        offset: const Offset(0, 10),
+                      ),
+                    ],
+                  ),
+                  child: Center(
+                    child: Text(
+                      score % 1 == 0 ? score.toInt().toString() : score.toStringAsFixed(1),
+                      style: const TextStyle(
+                        fontSize: 36,
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.pureWhite,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppTheme.spacingLg),
+                Text(
+                  state.terminatedByProctor
+                      ? 'Sesi dihentikan oleh pengawas.'
+                      : ExamResultNotifier.getScoreMessage(score),
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                    color: state.terminatedByProctor
+                        ? Colors.red.shade700
+                        : Theme.of(context).colorScheme.onSurface,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ],
             ),
-          ],
+          ),
         ),
-      ),
+      ],
     );
   }
 }
