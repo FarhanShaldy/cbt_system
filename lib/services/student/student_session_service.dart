@@ -207,4 +207,64 @@ class StudentSessionService {
 
     return sessionData['remaining_time'] as int?;
   }
+
+  // ── Guard Mode ───────────────────────────────────────────────
+
+  // Catat pelanggaran siswa — set is_flagged=true, increment violation_count
+  // Dipanggil oleh: exam_notifier.onViolationDetected()
+  static Future<void> recordViolation(String examId) async {
+    final userId = AuthService.currentUser?.id;
+    if (userId == null) return;
+
+    debugPrint('StudentSessionService: recordViolation exam=$examId');
+
+    // Fetch violation_count saat ini
+    final session = await _supabase
+        .from('student_exam_sessions')
+        .select('violation_count')
+        .eq('student_id', userId)
+        .eq('exam_id', examId)
+        .single();
+
+    final currentCount = (session['violation_count'] as int?) ?? 0;
+
+    await _supabase.from('student_exam_sessions').update({
+      'is_flagged': true,
+      'flag_reason': 'Student exited exam screen',
+      'violation_count': currentCount + 1,
+      'updated_at': DateTime.now().toIso8601String(),
+    }).eq('student_id', userId).eq('exam_id', examId);
+  }
+
+  // Cek status sesi saat ini (untuk deteksi terminasi oleh guru)
+  // Return: 'In Progress' | 'Completed' | 'Terminated' | null
+  // Dipanggil oleh: exam_notifier._onTick() setiap 10 detik
+  static Future<String?> checkSessionStatus(String examId) async {
+    final userId = AuthService.currentUser?.id;
+    if (userId == null) return null;
+
+    debugPrint('StudentSessionService: checkSessionStatus exam=$examId');
+    final session = await _supabase
+        .from('student_exam_sessions')
+        .select('status')
+        .eq('student_id', userId)
+        .eq('exam_id', examId)
+        .maybeSingle();
+
+    return session?['status'] as String?;
+  }
+
+  // Hapus sesi yang baru dibuat jika siswa menolak Screen Pinning
+  // Dipanggil oleh: exam_screen.dart saat Guard Mode Required → [Keluar]
+  static Future<void> deleteSession(String examId) async {
+    final userId = AuthService.currentUser?.id;
+    if (userId == null) return;
+
+    debugPrint('StudentSessionService: deleteSession exam=$examId');
+    await _supabase
+        .from('student_exam_sessions')
+        .delete()
+        .eq('student_id', userId)
+        .eq('exam_id', examId);
+  }
 }

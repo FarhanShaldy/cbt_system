@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../providers/notification_provider.dart';
 import '../../../services/student/student_result_service.dart';
+import '../../../services/student/student_session_service.dart';
 import '../../../theme/app_theme.dart';
 
 // ─────────────────────────────────────────
@@ -17,19 +18,23 @@ import '../../../theme/app_theme.dart';
 class ExamResultState {
   final Map<String, dynamic>? examResult;
   final bool isLoading;
+  final bool terminatedByProctor;
 
   const ExamResultState({
     this.examResult,
     this.isLoading = false,
+    this.terminatedByProctor = false,
   });
 
   ExamResultState copyWith({
     Map<String, dynamic>? examResult,
     bool? isLoading,
+    bool? terminatedByProctor,
   }) {
     return ExamResultState(
       examResult: examResult,          // null berarti clear — INTENTIONAL, sesuai blueprint
       isLoading: isLoading ?? this.isLoading,
+      terminatedByProctor: terminatedByProctor ?? this.terminatedByProctor,
     );
   }
 }
@@ -56,7 +61,10 @@ class ExamResultNotifier extends StateNotifier<ExamResultState> {
     try {
       final result = await StudentResultService.getExamResult(_examId);
       debugPrint('[ExamResult] Data berhasil dimuat');
-      state = state.copyWith(examResult: result, isLoading: false);
+      // Cek apakah sesi diterminasi oleh guru
+      final sessionStatus = await StudentSessionService.checkSessionStatus(_examId);
+      final isTerminated = sessionStatus == 'Terminated';
+      state = state.copyWith(examResult: result, isLoading: false, terminatedByProctor: isTerminated);
       debugPrint('=== [ExamResult] loadExamResult() SELESAI ===');
     } catch (e, stackTrace) {
       debugPrint('[ExamResult] ERROR loadExamResult: $e');

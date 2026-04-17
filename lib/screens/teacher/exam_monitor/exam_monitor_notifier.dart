@@ -97,8 +97,9 @@ class ExamMonitorNotifier extends StateNotifier<ExamMonitorState> {
       state = state.copyWith(
         exam: exam,
         allSessions: sessions,
-        activeSessions:
-            sessions.where((s) => s['status'] == 'In Progress').toList(),
+        activeSessions: sortActiveSessions(
+          sessions.where((s) => s['status'] == 'In Progress').toList(),
+        ),
         completedSessions:
             sessions.where((s) => s['status'] == 'Completed').toList(),
         isLoading: false,
@@ -132,6 +133,43 @@ class ExamMonitorNotifier extends StateNotifier<ExamMonitorState> {
       debugPrint('[ExamMonitor] StackTrace: $stackTrace');
       _ref.read(notificationProvider.notifier).showError('Gagal mengakhiri sesi: $e');
     }
+  }
+
+  // Terminasi paksa sesi siswa — hapus jawaban, score=0, kick dari ujian
+  // Dipanggil oleh: terminate_session_dialog.dart
+  Future<void> terminateStudentSession(String sessionId) async {
+    if (_ref == null) return;
+    debugPrint('=== [ExamMonitor] terminateStudentSession() $sessionId ===');
+    try {
+      await TeacherSessionService.terminateStudentSession(sessionId);
+      _ref.read(notificationProvider.notifier)
+          .showSuccess('Sesi berhasil dihentikan. Nilai 0 telah diberikan.');
+      await loadExamData();
+    } catch (e, stackTrace) {
+      debugPrint('[ExamMonitor] ERROR terminateStudentSession: $e');
+      debugPrint('[ExamMonitor] StackTrace: $stackTrace');
+      _ref.read(notificationProvider.notifier)
+          .showError('Gagal menghentikan sesi: $e');
+    }
+  }
+
+  // Urutkan: flagged (is_flagged=true, violation_count desc) di atas,
+  // lalu non-flagged (start_time asc)
+  List<Map<String, dynamic>> sortActiveSessions(
+      List<Map<String, dynamic>> sessions) {
+    final flagged = sessions.where((s) => s['is_flagged'] == true).toList()
+      ..sort((a, b) {
+        final aCount = (a['violation_count'] as int?) ?? 0;
+        final bCount = (b['violation_count'] as int?) ?? 0;
+        return bCount.compareTo(aCount);
+      });
+    final normal = sessions.where((s) => s['is_flagged'] != true).toList()
+      ..sort((a, b) {
+        final aTime = a['start_time']?.toString() ?? '';
+        final bTime = b['start_time']?.toString() ?? '';
+        return aTime.compareTo(bTime);
+      });
+    return [...flagged, ...normal];
   }
 
   // ========= GROUP: Utilities =========

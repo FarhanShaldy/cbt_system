@@ -39,6 +39,15 @@ class SettingsSection extends ConsumerWidget {
               value: state.showResultsImmediately,
               onChanged: notifier.updateShowResultsImmediately,
             ),
+            SwitchListTile(
+              secondary: const Icon(Icons.shield_outlined),
+              title: const Text('Guard Mode'),
+              subtitle: const Text(
+                'Aktifkan keamanan anti-kecurangan. Siswa tidak dapat keluar dari layar ujian.',
+              ),
+              value: state.guardMode,
+              onChanged: (_) => notifier.toggleGuardMode(),
+            ),
           ],
         ),
       ),
