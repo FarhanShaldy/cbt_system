@@ -73,9 +73,12 @@ class AdminTeacherAssignmentService {
           .from('jurusan_subjects')
           .select('subjects(id, name)')
           .eq('jurusan_id', jurusanId);
-      return (rows as List)
+      final subjects = (rows as List)
           .map((r) => r['subjects'] as Map<String, dynamic>)
           .toList();
+      subjects.sort((a, b) =>
+          (a['name'] as String).compareTo(b['name'] as String));
+      return subjects;
     } else {
       // Kelas tanpa jurusan → semua subjects
       final result = await _supabase
