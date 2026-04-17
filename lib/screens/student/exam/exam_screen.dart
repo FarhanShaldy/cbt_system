@@ -7,11 +7,14 @@
 //          FocusNode, dan WidgetsBindingObserver
 // ══════════════════════════════════════════════════════════════
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../theme/app_theme.dart';
+import '../../../services/guard_mode_service.dart';
+import '../../../services/student/student_session_service.dart';
 import 'exam_notifier.dart';
 import 'sections/exam_header_section.dart';
 import 'sections/navigation_buttons_section.dart';
@@ -19,6 +22,7 @@ import 'sections/question_card/question_card_section.dart';
 import 'sections/question_card/dialogs/submit_confirmation_dialog.dart';
 import 'sections/question_card/dialogs/question_navigator_dialog.dart';
 import 'sections/question_card/dialogs/keyboard_shortcuts_dialog.dart';
+import 'widgets/guard_mode_overlay.dart';
 
 class ExamScreen extends ConsumerStatefulWidget {
   final String examId;
@@ -36,6 +40,9 @@ class _ExamScreenState extends ConsumerState<ExamScreen>
   final Map<String, TextEditingController> _essayControllers = {};
   final FocusNode _focusNode = FocusNode();
 
+  bool _guardModeActivated = false;
+  bool _showGuardRequired = false;
+
   @override
   void initState() {
     super.initState();
@@ -44,6 +51,10 @@ class _ExamScreenState extends ConsumerState<ExamScreen>
 
   @override
   void deactivate() {
+    final examState = ref.read(examProvider(widget.examId));
+    if (examState.guardModeEnabled) {
+      GuardModeService.deactivate();
+    }
     final notifier = ref.read(examProvider(widget.examId).notifier);
     notifier.saveRemainingTimeToDatabase();
     notifier.updateSessionOnPageExit();
@@ -71,6 +82,24 @@ class _ExamScreenState extends ConsumerState<ExamScreen>
       notifier.onAppBackgrounded();
     } else if (state == AppLifecycleState.resumed) {
       notifier.onAppResumed();
+    }
+  }
+
+  Future<void> _activateGuardMode(ExamState examState) async {
+    _guardModeActivated = true;
+    final success = await GuardModeService.activate(
+      onViolationDetected: () {
+        if (mounted) {
+          ref.read(examProvider(widget.examId).notifier).onViolationDetected();
+        }
+      },
+    );
+
+    if (!success && !kIsWeb) {
+      // User menolak Screen Pinning — tampilkan required screen
+      if (mounted) {
+        setState(() => _showGuardRequired = true);
+      }
     }
   }
 
@@ -118,9 +147,19 @@ class _ExamScreenState extends ConsumerState<ExamScreen>
       if (!(prev?.examCompleted ?? false) && next.examCompleted) {
         if (mounted) context.go('/student/exam/${widget.examId}/result');
       }
+      // Aktivasi Guard Mode saat data selesai dimuat (satu kali saja)
+      if ((prev?.isLoading ?? true) && !next.isLoading && !_guardModeActivated) {
+        if (next.guardModeEnabled && next.questions.isNotEmpty) {
+          _activateGuardMode(next);
+        }
+      }
     });
 
     final state = ref.watch(examProvider(widget.examId));
+
+    if (_showGuardRequired) {
+      return _buildGuardRequiredScreen();
+    }
 
     if (state.isLoading) {
       return _buildLoadingState();
@@ -130,100 +169,117 @@ class _ExamScreenState extends ConsumerState<ExamScreen>
       return _buildEmptyState();
     }
 
-    return KeyboardListener(
-      focusNode: _focusNode,
-      onKeyEvent: _handleKeyPress,
-      child: Scaffold(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        appBar: AppBar(
-            backgroundColor: AppTheme.primaryBlue,
-            foregroundColor: AppTheme.pureWhite,
-            title: Text(
-              state.examTitle ?? 'Ujian',
-              style: const TextStyle(fontSize: 18),
-            ),
-            actions: [
-              IconButton(
-                icon: const Icon(Icons.grid_view),
-                onPressed: _showQuestionNavigator,
-                tooltip: 'Navigasi Soal',
-              ),
-              IconButton(
-                icon: const Icon(Icons.keyboard),
-                onPressed: () => showKeyboardShortcutsDialog(context),
-                tooltip: 'Shortcut Keyboard',
-              ),
-            ],
-            bottom: PreferredSize(
-              preferredSize: const Size.fromHeight(60),
-              child: ExamHeaderSection(examId: widget.examId),
-            ),
-          ),
-          body: Column(
-            children: [
-              // Progress bar
-              LinearProgressIndicator(
-                value: state.questions.isNotEmpty
-                    ? (state.currentQuestionIndex + 1) / state.questions.length
-                    : 0,
-                backgroundColor: AppTheme.pureWhite.withValues(alpha: 0.3),
-                valueColor:
-                    const AlwaysStoppedAnimation<Color>(AppTheme.primaryBlue),
-              ),
-
-              // Question pages
-              Expanded(
-                child: PageView.builder(
-                  controller: _pageController,
-                  onPageChanged: (index) =>
-                      ref.read(examProvider(widget.examId).notifier)
-                          .navigateToQuestion(index),
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: state.questions.length,
-                  itemBuilder: (context, index) {
-                    // Lazy-create TextEditingController untuk soal essay
-                    final questionId =
-                        state.questions[index]['id'].toString();
-                    _essayControllers.putIfAbsent(
-                      questionId,
-                      () => TextEditingController(),
-                    );
-                    final essayController = _essayControllers[questionId];
-
-                    return QuestionCardSection(
-                      examId: widget.examId,
-                      questionIndex: index,
-                      essayController: essayController,
-                    );
-                  },
+    return PopScope(
+      canPop: !state.guardModeEnabled,
+      onPopInvokedWithResult: (didPop, _) {
+        // back button blocked when Guard Mode is active
+      },
+      child: Stack(
+        children: [
+          KeyboardListener(
+            focusNode: _focusNode,
+            onKeyEvent: _handleKeyPress,
+            child: Scaffold(
+              backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+              appBar: AppBar(
+                  backgroundColor: AppTheme.primaryBlue,
+                  foregroundColor: AppTheme.pureWhite,
+                  title: Text(
+                    state.examTitle ?? 'Ujian',
+                    style: const TextStyle(fontSize: 18),
+                  ),
+                  actions: [
+                    IconButton(
+                      icon: const Icon(Icons.grid_view),
+                      onPressed: _showQuestionNavigator,
+                      tooltip: 'Navigasi Soal',
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.keyboard),
+                      onPressed: () => showKeyboardShortcutsDialog(context),
+                      tooltip: 'Shortcut Keyboard',
+                    ),
+                  ],
+                  bottom: PreferredSize(
+                    preferredSize: const Size.fromHeight(60),
+                    child: ExamHeaderSection(examId: widget.examId),
+                  ),
                 ),
-              ),
+                body: Column(
+                  children: [
+                    // Progress bar
+                    LinearProgressIndicator(
+                      value: state.questions.isNotEmpty
+                          ? (state.currentQuestionIndex + 1) / state.questions.length
+                          : 0,
+                      backgroundColor: AppTheme.pureWhite.withValues(alpha: 0.3),
+                      valueColor:
+                          const AlwaysStoppedAnimation<Color>(AppTheme.primaryBlue),
+                    ),
 
-              // Navigation buttons
-              NavigationButtonsSection(
-                examId: widget.examId,
-                onShowSubmitConfirmation: _showSubmitConfirmation,
+                    // Question pages
+                    Expanded(
+                      child: PageView.builder(
+                        controller: _pageController,
+                        onPageChanged: (index) =>
+                            ref.read(examProvider(widget.examId).notifier)
+                                .navigateToQuestion(index),
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: state.questions.length,
+                        itemBuilder: (context, index) {
+                          // Lazy-create TextEditingController untuk soal essay
+                          final questionId =
+                              state.questions[index]['id'].toString();
+                          _essayControllers.putIfAbsent(
+                            questionId,
+                            () => TextEditingController(),
+                          );
+                          final essayController = _essayControllers[questionId];
+
+                          return QuestionCardSection(
+                            examId: widget.examId,
+                            questionIndex: index,
+                            essayController: essayController,
+                          );
+                        },
+                      ),
+                    ),
+
+                    // Navigation buttons
+                    NavigationButtonsSection(
+                      examId: widget.examId,
+                      onShowSubmitConfirmation: _showSubmitConfirmation,
+                    ),
+                  ],
+                ),
+
+                // FAB: jumlah jawaban terjawab + navigasi soal
+                floatingActionButton: Padding(
+                  padding: const EdgeInsets.only(bottom: 80),
+                  child: FloatingActionButton.extended(
+                    heroTag: 'question_count',
+                    onPressed: _showQuestionNavigator,
+                    backgroundColor: AppTheme.primaryBlue,
+                    foregroundColor: AppTheme.pureWhite,
+                    icon: const Icon(Icons.grid_view, size: 20),
+                    label: Text(
+                      '${state.answeredCount}/${state.questions.length}',
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
+                ),
+                floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
               ),
-            ],
           ),
-
-          // FAB: jumlah jawaban terjawab + navigasi soal
-          floatingActionButton: Padding(
-            padding: const EdgeInsets.only(bottom: 80),
-            child: FloatingActionButton.extended(
-              heroTag: 'question_count',
-              onPressed: _showQuestionNavigator,
-              backgroundColor: AppTheme.primaryBlue,
-              foregroundColor: AppTheme.pureWhite,
-              icon: const Icon(Icons.grid_view, size: 20),
-              label: Text(
-                '${state.answeredCount}/${state.questions.length}',
-                style: const TextStyle(fontSize: 12),
-              ),
+          // Guard Mode Overlay (web) — appears when student exits fullscreen
+          if (state.showGuardOverlay)
+            GuardModeOverlay(
+              onReturnToExam: () {
+                ref.read(examProvider(widget.examId).notifier).dismissGuardOverlay();
+              },
             ),
-          ),
-          floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
-        ),
+        ],
+      ),
     );
   }
 
@@ -254,6 +310,70 @@ class _ExamScreenState extends ConsumerState<ExamScreen>
     return Scaffold(
       appBar: AppBar(title: const Text('Ujian')),
       body: const Center(child: Text('Data ujian tidak tersedia')),
+    );
+  }
+
+  Widget _buildGuardRequiredScreen() {
+    return Scaffold(
+      backgroundColor: Colors.orange.shade900,
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.shield_outlined, color: Colors.white, size: 64),
+              const SizedBox(height: 24),
+              const Text(
+                'Guard Mode Diperlukan',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'Ujian ini menggunakan Guard Mode.\nKamu harus menerima pengamanan layar untuk melanjutkan.',
+                style: TextStyle(color: Colors.white70, fontSize: 16),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 32),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  OutlinedButton(
+                    onPressed: () async {
+                      await StudentSessionService.deleteSession(widget.examId);
+                      if (mounted) context.go('/student/exams');
+                    },
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      side: const BorderSide(color: Colors.white54),
+                    ),
+                    child: const Text('Keluar'),
+                  ),
+                  const SizedBox(width: 16),
+                  ElevatedButton(
+                    onPressed: () async {
+                      setState(() => _showGuardRequired = false);
+                      _guardModeActivated = false;
+                      final examState = ref.read(examProvider(widget.examId));
+                      await _activateGuardMode(examState);
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: Colors.orange.shade900,
+                    ),
+                    child: const Text('Coba Lagi'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
