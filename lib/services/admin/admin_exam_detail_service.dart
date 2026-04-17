@@ -76,7 +76,7 @@ class AdminExamDetailService {
           is_flagged,
           violation_count,
           users!inner(full_name, email),
-          student_results(score)
+          student_results(score, percentage, passed)
         ''')
         .eq('exam_id', examId)
         .order('start_time', ascending: false);
