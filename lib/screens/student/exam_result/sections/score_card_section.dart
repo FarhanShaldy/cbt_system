@@ -9,6 +9,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../theme/app_theme.dart';
+import '../../../../utils/score_helper.dart';
 import '../exam_result_notifier.dart';
 
 class ScoreCardSection extends ConsumerWidget {
@@ -23,8 +24,8 @@ class ScoreCardSection extends ConsumerWidget {
     // Safe: ExamResultScreen selalu guard state.examResult == null sebelum render section ini
     final examResult = state.examResult!;
 
-    final double score = (examResult['percentage'] ?? 0).toDouble();
-    final scoreColor = ExamResultNotifier.getScoreColor(score);
+    final bool? passed = examResult['passed'] as bool?;
+    final scoreColor = ExamResultNotifier.getScoreColor(passed);
 
     return Column(
       children: [
@@ -89,7 +90,7 @@ class ScoreCardSection extends ConsumerWidget {
                   ),
                   child: Center(
                     child: Text(
-                      score % 1 == 0 ? score.toInt().toString() : score.toStringAsFixed(1),
+                      ScoreHelper.formatScore(examResult['percentage']),
                       style: const TextStyle(
                         fontSize: 36,
                         fontWeight: FontWeight.bold,
@@ -102,7 +103,7 @@ class ScoreCardSection extends ConsumerWidget {
                 Text(
                   state.terminatedByProctor
                       ? 'Sesi dihentikan oleh pengawas.'
-                      : ExamResultNotifier.getScoreMessage(score),
+                      : ExamResultNotifier.getScoreMessage(passed),
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                     color: state.terminatedByProctor
                         ? Colors.red.shade700
