@@ -8,6 +8,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../theme/app_theme.dart';
+import '../../../../utils/score_helper.dart';
 
 class ResultCard extends StatelessWidget {
   final Map<String, dynamic> result;
@@ -17,15 +18,8 @@ class ResultCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final score = (result['percentage'] ?? 0).toDouble();
-
-    Color scoreColor;
-    if (score >= 80) {
-      scoreColor = AppTheme.materialGreen;
-    } else if (score >= 60) {
-      scoreColor = AppTheme.accentYellowOrange;
-    } else {
-      scoreColor = AppTheme.materialRed;
-    }
+    final bool? passed = result['passed'] as bool?;
+    final scoreColor = ScoreHelper.getColor(passed);
 
     return Card(
       margin: const EdgeInsets.only(bottom: AppTheme.spacingMd),
@@ -60,7 +54,7 @@ class ResultCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(AppTheme.radiusMd),
                     ),
                     child: Text(
-                      '${score.toStringAsFixed(1)}%',
+                      ScoreHelper.formatScore(result['percentage']),
                       style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                         color: scoreColor,
                         fontWeight: FontWeight.bold,
