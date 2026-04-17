@@ -85,8 +85,8 @@ class _JurusanBody extends StatelessWidget {
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 2,
               crossAxisSpacing: 16,
-              mainAxisSpacing: 0,
-              childAspectRatio: 2.5,
+              mainAxisSpacing: 8,
+              childAspectRatio: 1.5,
             ),
             itemCount: state.jurusanList.length,
             itemBuilder: (_, i) => JurusanCard(jurusan: state.jurusanList[i]),
