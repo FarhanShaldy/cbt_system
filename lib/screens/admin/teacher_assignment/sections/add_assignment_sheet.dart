@@ -102,8 +102,8 @@ class _AddAssignmentSheetState extends ConsumerState<AddAssignmentSheet> {
               ),
               items: state.allTeachers
                   .map((t) => DropdownMenuItem<String>(
-                        value: t['id'] as String,
-                        child: Text(t['full_name'] as String),
+                        value: (t['id'] as String?) ?? '',
+                        child: Text((t['full_name'] as String?) ?? '(tanpa nama)'),
                       ))
                   .toList(),
               onChanged: widget.preFilledTeacherId != null
@@ -126,7 +126,7 @@ class _AddAssignmentSheetState extends ConsumerState<AddAssignmentSheet> {
               ),
               items: state.allClasses
                   .map((c) => DropdownMenuItem<String>(
-                        value: c['id'] as String,
+                        value: (c['id'] as String?) ?? '',
                         child: Row(
                           children: [
                             Text(
@@ -135,7 +135,7 @@ class _AddAssignmentSheetState extends ConsumerState<AddAssignmentSheet> {
                               const SizedBox(width: 8),
                               Chip(
                                 label: Text(
-                                    c['jurusan']['name'] as String,
+                                    (c['jurusan'] as Map?)?['name'] as String? ?? '',
                                     style: const TextStyle(
                                         fontSize: 10)),
                                 visualDensity: VisualDensity.compact,
@@ -178,10 +178,10 @@ class _AddAssignmentSheetState extends ConsumerState<AddAssignmentSheet> {
                   itemCount: _availableSubjects.length,
                   itemBuilder: (_, i) {
                     final s = _availableSubjects[i];
-                    final id = s['id'] as String;
+                    final id = (s['id'] as String?) ?? '';
                     return CheckboxListTile(
                       dense: true,
-                      title: Text(s['name'] as String),
+                      title: Text((s['name'] as String?) ?? ''),
                       value: _selectedSubjectIds.contains(id),
                       onChanged: (checked) => setState(() {
                         if (checked == true) {

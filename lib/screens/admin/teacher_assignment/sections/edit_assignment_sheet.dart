@@ -74,7 +74,7 @@ class EditAssignmentSheet extends ConsumerWidget {
                       children: classes
                           .map((a) => Chip(
                                 label: Text(
-                                  '${(a['classes'] as Map)['name']}',
+                                  (a['classes'] as Map?)?['name'] as String? ?? '',
                                   style: const TextStyle(fontSize: 12),
                                 ),
                                 deleteIcon:
@@ -87,7 +87,7 @@ class EditAssignmentSheet extends ConsumerWidget {
                                       title: const Text(
                                           'Hapus Penugasan'),
                                       content: Text(
-                                          'Hapus "$subjectName — ${(a['classes'] as Map)['name']}" dari penugasan $teacherName?'),
+                                          'Hapus "$subjectName — ${(a['classes'] as Map?)?['name'] as String? ?? ''}" dari penugasan $teacherName?'),
                                       actions: [
                                         TextButton(
                                           onPressed: () =>
