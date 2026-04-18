@@ -109,6 +109,7 @@ class ExamNotifier extends StateNotifier<ExamState> {
   final String _examId;
 
   Timer? _timer;
+  Timer? _terminationTimer;
   int _totalDurationSeconds = 0;
 
   ExamNotifier(this._ref, this._examId) : super(const ExamState()) {
@@ -118,6 +119,7 @@ class ExamNotifier extends StateNotifier<ExamState> {
   @override
   void dispose() {
     _timer?.cancel();
+    _terminationTimer?.cancel();
     super.dispose();
   }
 
@@ -179,6 +181,7 @@ class ExamNotifier extends StateNotifier<ExamState> {
 
       await loadRemainingTimeFromDatabase();
       _startTimer();
+      _startTerminationWatch();
       await updateSessionOnPageEnter();
       navigateToFirstUnanswered();
     } catch (e, stackTrace) {
@@ -207,6 +210,16 @@ class ExamNotifier extends StateNotifier<ExamState> {
     _timer = Timer.periodic(const Duration(seconds: 1), (_) => _onTick());
   }
 
+  // Dedicated timer untuk cek terminasi oleh guru — setiap 5 detik
+  // Terpisah dari countdown timer agar tidak bergantung pada nilai sisa waktu
+  void _startTerminationWatch() {
+    _terminationTimer?.cancel();
+    _terminationTimer = Timer.periodic(
+      const Duration(seconds: 5),
+      (_) => _checkForTermination(),
+    );
+  }
+
   // Dipanggil setiap detik oleh timer — decrement waktu, cek warning, auto-save, auto-finish
   void _onTick() {
     if (!mounted) return;
@@ -230,11 +243,6 @@ class ExamNotifier extends StateNotifier<ExamState> {
     // Auto-save ke database setiap 5 detik
     if (secs % 5 == 0) {
       saveRemainingTimeToDatabase();
-    }
-
-    // Cek apakah sesi diterminasi oleh guru (setiap 10 detik)
-    if (secs % 10 == 0) {
-      _checkForTermination();
     }
 
     if (newTime.inSeconds <= 0) {
@@ -385,6 +393,7 @@ class ExamNotifier extends StateNotifier<ExamState> {
       if (status == 'Terminated' && mounted) {
         debugPrint('🚨 [Exam] Session terminated by proctor (nilai 0)');
         _timer?.cancel();
+        _terminationTimer?.cancel();
         await GuardModeService.deactivate();
         state = state.copyWith(
           examCompleted: true,
@@ -397,6 +406,7 @@ class ExamNotifier extends StateNotifier<ExamState> {
         // Sesi diselesaikan oleh pengawas — hitung hasil berdasarkan jawaban yang ada
         debugPrint('🔔 [Exam] Session ended by supervisor — auto-grading');
         _timer?.cancel();
+        _terminationTimer?.cancel();
         await GuardModeService.deactivate();
         // Panggil auto_store_exam_results agar student_results terpopulasi
         await StudentSessionService.finishExam(_examId);
@@ -470,7 +480,10 @@ class ExamNotifier extends StateNotifier<ExamState> {
     _ref.read(notificationProvider.notifier).showWarning(
         'Aplikasi dilanjutkan. Waktu dihitung ulang dari database.');
     loadRemainingTimeFromDatabase().then((_) {
-      if (mounted) _startTimer();
+      if (mounted) {
+        _startTimer();
+        _startTerminationWatch();
+      }
     });
 
     // Guard Mode: batalkan alarm saat siswa kembali
@@ -499,6 +512,7 @@ class ExamNotifier extends StateNotifier<ExamState> {
         );
       }
       _timer?.cancel();
+      _terminationTimer?.cancel();
       await StudentSessionService.finishExam(_examId);
       if (mounted) {
         state = state.copyWith(examCompleted: true);

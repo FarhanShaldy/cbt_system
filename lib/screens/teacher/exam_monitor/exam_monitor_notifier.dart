@@ -100,8 +100,10 @@ class ExamMonitorNotifier extends StateNotifier<ExamMonitorState> {
         activeSessions: sortActiveSessions(
           sessions.where((s) => s['status'] == 'In Progress').toList(),
         ),
-        completedSessions:
-            sessions.where((s) => s['status'] == 'Completed').toList(),
+        completedSessions: sessions
+            .where((s) =>
+                s['status'] == 'Completed' || s['status'] == 'Terminated')
+            .toList(),
         isLoading: false,
       );
       debugPrint('[ExamMonitor] Data berhasil dimuat: ${sessions.length} sesi');

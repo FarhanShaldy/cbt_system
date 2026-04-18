@@ -24,6 +24,7 @@ class CompletedSessionCard extends StatelessWidget {
     final results = session['student_results'] as Map<String, dynamic>?;
     final percentage = results?['percentage'] as num?;
     final passed = results?['passed'] as bool?;
+    final isTerminated = session['status'] == 'Terminated';
 
     return Card(
       margin: const EdgeInsets.only(bottom: AppTheme.spacingMd),
@@ -31,13 +32,35 @@ class CompletedSessionCard extends StatelessWidget {
       color: Theme.of(context).colorScheme.surfaceContainer,
       child: ListTile(
         leading: CircleAvatar(
-          backgroundColor: AppTheme.materialGreen.withValues(alpha: 0.1),
-          child: const Icon(Icons.check_circle, color: AppTheme.materialGreen),
+          backgroundColor: isTerminated
+              ? AppTheme.materialRed.withValues(alpha: 0.1)
+              : AppTheme.materialGreen.withValues(alpha: 0.1),
+          child: Icon(
+            isTerminated ? Icons.block : Icons.check_circle,
+            color: isTerminated ? AppTheme.materialRed : AppTheme.materialGreen,
+          ),
         ),
         title: Text(studentName),
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (isTerminated)
+              Container(
+                margin: const EdgeInsets.only(bottom: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: AppTheme.materialRed.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: const Text(
+                  'Dihentikan',
+                  style: TextStyle(
+                    color: AppTheme.materialRed,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
             if (session['start_time'] != null)
               Text('Mulai: ${_formatDateTime(session['start_time'])}'),
             if (session['end_time'] != null)
