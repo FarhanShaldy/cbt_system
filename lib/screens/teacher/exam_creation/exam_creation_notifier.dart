@@ -214,7 +214,7 @@ class ExamCreationNotifier extends StateNotifier<ExamCreationState> {
 
       final classesBySubject =
           (filterOptions['classes_by_subject'] as Map<String, dynamic>? ?? {})
-              .map((k, v) => MapEntry(k, List<String>.from(v as List)));
+              .map((k, v) => MapEntry(k, List<String>.from(v is List ? v : [])));
 
       String? defaultExamTypeId;
       int defaultDuration = 60;
@@ -224,16 +224,32 @@ class ExamCreationNotifier extends StateNotifier<ExamCreationState> {
             (examTypeList.first['duration_minutes'] as int?) ?? 60;
       }
 
+      final initialSubjectId =
+          subjectList.isNotEmpty ? subjectList.first['id'] as String? : null;
+      List<Map<String, dynamic>> initialFilteredClasses;
+      if (initialSubjectId != null &&
+          classesBySubject.containsKey(initialSubjectId)) {
+        final allowedIds = classesBySubject[initialSubjectId]!;
+        initialFilteredClasses = allowedIds.isEmpty
+            ? classList
+            : classList
+                .where((c) => allowedIds.contains(c['id'] as String?))
+                .toList();
+      } else {
+        initialFilteredClasses = classList;
+      }
+
       state = state.copyWith(
         subjects: subjectList,
         classes: classList,
-        filteredClasses: classList, // default: all classes assigned to this teacher
+        filteredClasses: initialFilteredClasses,
         classesBySubject: classesBySubject,
         examTypes: examTypeList,
-        selectedSubjectId:
-            subjectList.isNotEmpty ? subjectList.first['id'] as String? : null,
+        selectedSubjectId: initialSubjectId,
         selectedClassId:
-            classList.isNotEmpty ? classList.first['id'] as String? : null,
+            initialFilteredClasses.isNotEmpty
+                ? initialFilteredClasses.first['id'] as String?
+                : null,
         selectedExamTypeId: defaultExamTypeId,
         durationMinutes: defaultDuration,
       );
@@ -277,7 +293,7 @@ class ExamCreationNotifier extends StateNotifier<ExamCreationState> {
     final filtered = classIds.isEmpty
         ? state.classes // fallback: show all if no mapping
         : state.classes
-            .where((c) => classIds.contains(c['id'] as String))
+            .where((c) => classIds.contains(c['id'] as String?))
             .toList();
 
     state = state.copyWith(
