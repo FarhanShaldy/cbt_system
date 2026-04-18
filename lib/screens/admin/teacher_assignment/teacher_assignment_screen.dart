@@ -144,7 +144,7 @@ class _TeacherAssignmentBodyState
               ...state.allClasses.map((c) => DropdownMenuItem<String?>(
                     value: (c['id'] as String?) ?? '',
                     child: Text(
-                        '${(c['grade_level'] as String?) ?? ''} ${(c['name'] as String?) ?? ''}'),
+                        '${c['grade_level'] ?? ''} ${(c['name'] as String?) ?? ''}'),
                   )),
             ],
             onChanged: notifier.setFilterClass,
