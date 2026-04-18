@@ -54,7 +54,8 @@ class TeacherAssignmentState {
     final result = <Map<String, dynamic>>[];
     for (final group in groupedAssignments) {
       for (final a in (group['assignments'] as List<Map<String, dynamic>>)) {
-        final id = a['subject_id'] as String;
+        final id = a['subject_id'] as String?;
+        if (id == null) continue;
         if (seen.add(id)) {
           result.add(a['subjects'] as Map<String, dynamic>);
         }
@@ -130,9 +131,11 @@ class TeacherAssignmentNotifier
     for (final row in rows) {
       final teacherId = row['teacher_id'] as String;
       if (!map.containsKey(teacherId)) {
+        final teacher = row['users'];
+        if (teacher == null) continue;
         map[teacherId] = {
           'teacher_id': teacherId,
-          'teacher': row['users'] as Map<String, dynamic>,
+          'teacher': teacher as Map<String, dynamic>,
           'assignments': <Map<String, dynamic>>[],
         };
       }
