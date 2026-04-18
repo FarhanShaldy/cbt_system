@@ -4,6 +4,7 @@
 // ══════════════════════════════════════════════════════════════
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../../../../../theme/app_theme.dart';
 
 class SubjectCard extends StatelessWidget {
@@ -21,7 +22,13 @@ class SubjectCard extends StatelessWidget {
     return Card(
       elevation: AppTheme.elevationSm,
       color: Theme.of(context).colorScheme.surfaceContainer,
-      child: Padding(
+      child: InkWell(
+        onTap: () => context.push(
+          '/teacher/subjects/${subject['id']}',
+          extra: subject,
+        ),
+        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+        child: Padding(
         padding: const EdgeInsets.all(AppTheme.spacingMd),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -115,8 +122,26 @@ class SubjectCard extends StatelessWidget {
                   );
                 }).toList(),
               ),
+
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                Text(
+                  'Lihat detail',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: AppTheme.primaryBlue,
+                        fontWeight: FontWeight.w500,
+                      ),
+                ),
+                const SizedBox(width: 4),
+                const Icon(Icons.arrow_forward_ios,
+                    size: 12, color: AppTheme.primaryBlue),
+              ],
+            ),
           ],
         ),
+      ),
       ),
     );
   }

@@ -22,6 +22,8 @@ import 'screens/teacher/exam_detail/exam_detail_screen.dart';
 import 'screens/teacher/exam_edit/exam_edit_screen.dart';
 import 'screens/teacher/exam_monitor/exam_monitor_screen.dart';
 import 'screens/teacher/subjects/subjects_screen.dart';
+import 'screens/teacher/subjects/subject_detail_screen.dart';
+import 'screens/teacher/class_assessment/class_assessment_screen.dart';
 import 'screens/teacher/question_bank_screen.dart';
 import 'screens/teacher/results_screen.dart';
 import 'screens/admin/dashboard/dashboard_screen.dart';
@@ -277,6 +279,33 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: 'subjects',
             name: 'teacher_subjects',
             builder: (context, state) => const SubjectsScreen(),
+          ),
+          GoRoute(
+            path: 'subjects/:subjectId',
+            name: 'teacher_subject_detail',
+            builder: (context, state) {
+              final subjectId = state.pathParameters['subjectId']!;
+              final subject = state.extra as Map<String, dynamic>?;
+              return SubjectDetailScreen(
+                  subjectId: subjectId, subject: subject);
+            },
+          ),
+          GoRoute(
+            path: 'subjects/:subjectId/classes/:classId',
+            name: 'teacher_class_assessment',
+            builder: (context, state) {
+              final subjectId = state.pathParameters['subjectId']!;
+              final classId = state.pathParameters['classId']!;
+              final extra =
+                  (state.extra as Map?)?.cast<String, dynamic>() ?? {};
+              return ClassAssessmentScreen(
+                subjectId: subjectId,
+                classId: classId,
+                subjectName: extra['subjectName'] as String? ?? '',
+                className: extra['className'] as String? ?? '',
+                gradeLevel: extra['gradeLevel'] as int?,
+              );
+            },
           ),
           GoRoute(
             path: 'questions',
