@@ -296,6 +296,23 @@ class ExamEditNotifier extends StateNotifier<ExamEditState> {
         filteredClasses = [currentClass, ...filteredClasses];
       }
 
+      // If current subject is out of assignment, prepend it so dropdown doesn't render blank
+      List<Map<String, dynamic>> displaySubjects =
+          List<Map<String, dynamic>>.from(filterOptions['subjects']! as List);
+      if (currentSubjectId != null && subjectOutOfAssignment) {
+        final currentSubjectInfo = examResponse['subjects'];
+        final Map<String, dynamic> subjectEntry;
+        if (currentSubjectInfo is Map) {
+          subjectEntry = {
+            'id': currentSubjectId,
+            'name': (currentSubjectInfo['name'] as String?) ?? 'Mapel Tidak Dikenal',
+          };
+        } else {
+          subjectEntry = {'id': currentSubjectId, 'name': 'Mapel Tidak Dikenal'};
+        }
+        displaySubjects = [subjectEntry, ...displaySubjects];
+      }
+
       if (!mounted) return;
       state = state.copyWith(
         title: examResponse['title'] as String? ?? '',
@@ -321,7 +338,7 @@ class ExamEditNotifier extends StateNotifier<ExamEditState> {
         mcQuestions: mc,
         essayQuestions: essay,
         examType: examType,
-        subjects: filterOptions['subjects']!,
+        subjects: displaySubjects,
         classes: filterOptions['classes']!,
         examTypes: filterOptions['exam_types']!,
         classesBySubject: classesBySubject,
