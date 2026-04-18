@@ -60,6 +60,11 @@ class AppSidebar extends ConsumerWidget {
             route: '/teacher/subjects',
           ),
           _SidebarMenuItem(
+            icon: Icons.supervisor_account,
+            label: 'Pengawas',
+            route: '/teacher/supervision',
+          ),
+          _SidebarMenuItem(
             icon: Icons.edit_note,
             label: 'Bank Soal',
             route: '/teacher/question-bank',

@@ -17,6 +17,7 @@ import 'sections/exam_info_section.dart';
 import 'sections/stats_section.dart';
 import 'sections/questions_section.dart';
 import 'sections/sessions_section.dart';
+import 'sections/supervisors_section.dart';
 
 class AdminExamDetailScreen extends ConsumerWidget {
   final String examId;
@@ -108,6 +109,8 @@ class AdminExamDetailScreen extends ConsumerWidget {
             QuestionsSection(examId: examId),
             const SizedBox(height: AppTheme.spacingLg),
             SessionsSection(examId: examId),
+            const SizedBox(height: AppTheme.spacingLg),
+            SupervisorsSection(examId: examId),
             const SizedBox(height: AppTheme.spacingLg),
           ],
         ),

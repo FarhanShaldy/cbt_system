@@ -1,7 +1,7 @@
 // ══════════════════════════════════════════════════════════════
 // FILE   : bottom_nav_section.dart
 // SECTION: Bottom Navigation (mobile only)
-// Fungsi : BottomNavigationBar 4 tab, currentIndex=2 (Mata Pelajaran)
+// Fungsi : BottomNavigationBar 5 tab, currentIndex=2 (Mata Pelajaran)
 // ══════════════════════════════════════════════════════════════
 
 import 'package:flutter/material.dart';
@@ -36,6 +36,11 @@ class BottomNavSection extends ConsumerWidget {
           label: 'Mapel',
         ),
         BottomNavigationBarItem(
+          icon: Icon(Icons.supervisor_account_outlined),
+          activeIcon: Icon(Icons.supervisor_account),
+          label: 'Pengawas',
+        ),
+        BottomNavigationBarItem(
           icon: Icon(Icons.person_outline),
           activeIcon: Icon(Icons.person),
           label: 'Profil',
@@ -56,6 +61,9 @@ class BottomNavSection extends ConsumerWidget {
         // Sudah di halaman ini
         break;
       case 3:
+        context.go('/teacher/supervision');
+        break;
+      case 4:
         context.go('/teacher/profile');
         break;
     }

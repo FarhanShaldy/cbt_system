@@ -1,7 +1,7 @@
 // ══════════════════════════════════════════════════════════════
 // FILE   : bottom_nav_section.dart
 // SECTION: Bottom Navigation (mobile only)
-// Fungsi : BottomNavigationBar dengan 3 tab, currentIndex=1 (Ujian)
+// Fungsi : BottomNavigationBar 5 tab, currentIndex=1 (Ujian)
 // State  : (tidak ada — hanya navigasi)
 // Methods: _handleNavigation()
 // ══════════════════════════════════════════════════════════════
@@ -38,6 +38,11 @@ class BottomNavSection extends ConsumerWidget {
           label: 'Mapel',
         ),
         BottomNavigationBarItem(
+          icon: Icon(Icons.supervisor_account_outlined),
+          activeIcon: Icon(Icons.supervisor_account),
+          label: 'Pengawas',
+        ),
+        BottomNavigationBarItem(
           icon: Icon(Icons.person_outline),
           activeIcon: Icon(Icons.person),
           label: 'Profil',
@@ -58,6 +63,9 @@ class BottomNavSection extends ConsumerWidget {
         context.go('/teacher/subjects');
         break;
       case 3:
+        context.go('/teacher/supervision');
+        break;
+      case 4:
         context.go('/teacher/profile');
         break;
     }

@@ -23,6 +23,7 @@ import 'screens/teacher/exam_edit/exam_edit_screen.dart';
 import 'screens/teacher/exam_monitor/exam_monitor_screen.dart';
 import 'screens/teacher/subjects/subjects_screen.dart';
 import 'screens/teacher/subjects/subject_detail_screen.dart';
+import 'screens/teacher/supervision/supervision_screen.dart';
 import 'screens/teacher/class_assessment/class_assessment_screen.dart';
 import 'screens/teacher/question_bank_screen.dart';
 import 'screens/teacher/results_screen.dart';
@@ -306,6 +307,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                 gradeLevel: extra['gradeLevel'] as int?,
               );
             },
+          ),
+          GoRoute(
+            path: 'supervision',
+            name: 'teacher_supervision',
+            builder: (context, state) => const SupervisionScreen(),
           ),
           GoRoute(
             path: 'questions',
