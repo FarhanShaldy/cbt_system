@@ -2,7 +2,8 @@
 // FILE   : admin_class_service.dart
 // DOMAIN : Admin — manajemen kelas
 // Methods: fetchAllClasses, getClassDetail, getClassStudents,
-//          createClass, updateClass, deleteClass
+//          createClass, updateClass, deleteClass,
+//          fetchJurusanForDropdown
 // ══════════════════════════════════════════════════════════════
 
 import 'package:flutter/foundation.dart';
@@ -20,7 +21,7 @@ class AdminClassService {
       // Fallback ke direct query dengan student count manual
       final result = await _supabase
           .from('classes')
-          .select('id, name, description, grade_level, created_at, updated_at')
+          .select('id, name, description, grade_level, jurusan_id, jurusan:jurusan_id(name), created_at, updated_at')
           .order('grade_level', ascending: true)
           .order('name', ascending: true);
 
@@ -76,12 +77,14 @@ class AdminClassService {
     required String name,
     required int gradeLevel,
     String? description,
+    String? jurusanId,
   }) async {
     debugPrint('[AdminClassService] createClass: $name');
     await _supabase.rpc('create_class_for_admin', params: {
       'p_name': name,
       'p_grade_level': gradeLevel,
       'p_description': description?.isEmpty == true ? null : description,
+      'p_jurusan_id': jurusanId,
     });
   }
 
@@ -91,6 +94,7 @@ class AdminClassService {
     required String name,
     required int gradeLevel,
     String? description,
+    String? jurusanId,
   }) async {
     debugPrint('[AdminClassService] updateClass: $classId');
     final success = await _supabase.rpc('update_class_for_admin', params: {
@@ -98,6 +102,7 @@ class AdminClassService {
       'p_name': name,
       'p_grade_level': gradeLevel,
       'p_description': description?.isEmpty == true ? null : description,
+      'p_jurusan_id': jurusanId,
     });
     if (success != true) throw Exception('Update kelas gagal');
   }
@@ -109,5 +114,14 @@ class AdminClassService {
       'p_class_id': classId,
     });
     if (success != true) throw Exception('Delete kelas gagal');
+  }
+
+  // Fetch semua jurusan untuk dropdown di class dialogs
+  static Future<List<Map<String, dynamic>>> fetchJurusanForDropdown() async {
+    final result = await _supabase
+        .from('jurusan')
+        .select('id, name, jurusan_subjects(subject_id, subjects(name))')
+        .order('name');
+    return List<Map<String, dynamic>>.from(result);
   }
 }

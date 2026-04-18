@@ -54,6 +54,12 @@ class ExamEditState {
   final List<Map<String, dynamic>> classes;
   final List<Map<String, dynamic>> examTypes;
 
+  // Cascading dropdown + out-of-assignment flags
+  final Map<String, List<String>> classesBySubject;
+  final List<Map<String, dynamic>> filteredClasses;
+  final bool subjectOutOfAssignment;
+  final bool classOutOfAssignment;
+
   // UI State
   final bool isLoading;
   final bool isSaving;
@@ -88,6 +94,10 @@ class ExamEditState {
     this.subjects = const [],
     this.classes = const [],
     this.examTypes = const [],
+    this.classesBySubject = const {},
+    this.filteredClasses = const [],
+    this.subjectOutOfAssignment = false,
+    this.classOutOfAssignment = false,
     this.isLoading = false,
     this.isSaving = false,
     this.errorMessage,
@@ -119,6 +129,10 @@ class ExamEditState {
     List<Map<String, dynamic>>? subjects,
     List<Map<String, dynamic>>? classes,
     List<Map<String, dynamic>>? examTypes,
+    Map<String, List<String>>? classesBySubject,
+    List<Map<String, dynamic>>? filteredClasses,
+    bool? subjectOutOfAssignment,
+    bool? classOutOfAssignment,
     bool? isLoading,
     bool? isSaving,
     Object? questionsFileName = _keep,
@@ -156,6 +170,11 @@ class ExamEditState {
       subjects: subjects ?? this.subjects,
       classes: classes ?? this.classes,
       examTypes: examTypes ?? this.examTypes,
+      classesBySubject: classesBySubject ?? this.classesBySubject,
+      filteredClasses: filteredClasses ?? this.filteredClasses,
+      subjectOutOfAssignment:
+          subjectOutOfAssignment ?? this.subjectOutOfAssignment,
+      classOutOfAssignment: classOutOfAssignment ?? this.classOutOfAssignment,
       isLoading: isLoading ?? this.isLoading,
       isSaving: isSaving ?? this.isSaving,
       questionsFileName: questionsFileName == _keep
@@ -224,6 +243,76 @@ class ExamEditNotifier extends StateNotifier<ExamEditState> {
         examType = 'multiple_choice';
       }
 
+      // Compute cascading dropdown + out-of-assignment data
+      final classesBySubject =
+          (filterOptions['classes_by_subject'] as Map<String, dynamic>? ?? {})
+              .map((k, v) =>
+                  MapEntry(k, List<String>.from(v is List ? v : [])));
+
+      final currentSubjectId = examResponse['subject_id'] as String?;
+      final currentClassId = examResponse['class_id'] as String?;
+
+      final subjectIds = (filterOptions['subjects']! as List)
+          .map((s) => (s['id'] as String?) ?? '')
+          .where((id) => id.isNotEmpty)
+          .toList();
+      final classIds = (filterOptions['classes']! as List)
+          .map((c) => (c['id'] as String?) ?? '')
+          .where((id) => id.isNotEmpty)
+          .toList();
+
+      final subjectOutOfAssignment =
+          currentSubjectId != null && !subjectIds.contains(currentSubjectId);
+      final classOutOfAssignment =
+          currentClassId != null && !classIds.contains(currentClassId);
+
+      final allClasses =
+          List<Map<String, dynamic>>.from(filterOptions['classes']! as List);
+      List<Map<String, dynamic>> filteredClasses;
+      if (currentSubjectId != null &&
+          classesBySubject.containsKey(currentSubjectId)) {
+        final allowedClassIds = classesBySubject[currentSubjectId]!;
+        filteredClasses = allowedClassIds.isEmpty
+            ? allClasses
+            : allClasses
+                .where((c) =>
+                    allowedClassIds.contains((c['id'] as String?) ?? ''))
+                .toList();
+      } else {
+        filteredClasses = allClasses;
+      }
+
+      // Include current class even if out of assignment (show warning, don't block)
+      if (currentClassId != null &&
+          classOutOfAssignment &&
+          !filteredClasses.any((c) => c['id'] == currentClassId)) {
+        final currentClass = allClasses.firstWhere(
+            (c) => c['id'] == currentClassId,
+            orElse: () => {
+                  'id': currentClassId,
+                  'name': 'Kelas Tidak Dikenal',
+                  'grade_level': ''
+                });
+        filteredClasses = [currentClass, ...filteredClasses];
+      }
+
+      // If current subject is out of assignment, prepend it so dropdown doesn't render blank
+      List<Map<String, dynamic>> displaySubjects =
+          List<Map<String, dynamic>>.from(filterOptions['subjects']! as List);
+      if (currentSubjectId != null && subjectOutOfAssignment) {
+        final currentSubjectInfo = examResponse['subjects'];
+        final Map<String, dynamic> subjectEntry;
+        if (currentSubjectInfo is Map) {
+          subjectEntry = {
+            'id': currentSubjectId,
+            'name': (currentSubjectInfo['name'] as String?) ?? 'Mapel Tidak Dikenal',
+          };
+        } else {
+          subjectEntry = {'id': currentSubjectId, 'name': 'Mapel Tidak Dikenal'};
+        }
+        displaySubjects = [subjectEntry, ...displaySubjects];
+      }
+
       if (!mounted) return;
       state = state.copyWith(
         title: examResponse['title'] as String? ?? '',
@@ -249,9 +338,13 @@ class ExamEditNotifier extends StateNotifier<ExamEditState> {
         mcQuestions: mc,
         essayQuestions: essay,
         examType: examType,
-        subjects: filterOptions['subjects']!,
+        subjects: displaySubjects,
         classes: filterOptions['classes']!,
         examTypes: filterOptions['exam_types']!,
+        classesBySubject: classesBySubject,
+        filteredClasses: filteredClasses,
+        subjectOutOfAssignment: subjectOutOfAssignment,
+        classOutOfAssignment: classOutOfAssignment,
         isLoading: false,
         hasUnsavedData: false,
       );
@@ -278,8 +371,35 @@ class ExamEditNotifier extends StateNotifier<ExamEditState> {
 
   // ── Konfigurasi ───────────────────────────────────────────────
 
-  void updateSubject(String subjectId) {
-    state = state.copyWith(selectedSubjectId: subjectId, hasUnsavedData: true);
+  void updateSubject(String? subjectId) {
+    if (subjectId == null) {
+      state = state.copyWith(
+        selectedSubjectId: null,
+        selectedClassId: null,
+        filteredClasses: state.classes,
+        subjectOutOfAssignment: false,
+        classOutOfAssignment: false,
+        hasUnsavedData: true,
+      );
+      return;
+    }
+    final allowedClassIds = state.classesBySubject[subjectId] ?? [];
+    final filtered = allowedClassIds.isEmpty
+        ? state.classes
+        : state.classes
+            .where((c) =>
+                allowedClassIds.contains((c['id'] as String?) ?? ''))
+            .toList();
+    final inAssignment =
+        state.subjects.any((s) => (s['id'] as String?) == subjectId);
+    state = state.copyWith(
+      selectedSubjectId: subjectId,
+      selectedClassId: null,
+      filteredClasses: filtered,
+      subjectOutOfAssignment: !inAssignment,
+      classOutOfAssignment: false,
+      hasUnsavedData: true,
+    );
   }
 
   void updateClass(String classId) {

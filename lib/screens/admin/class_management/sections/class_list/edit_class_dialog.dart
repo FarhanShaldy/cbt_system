@@ -23,6 +23,8 @@ class _EditClassDialogState extends ConsumerState<EditClassDialog> {
   late final TextEditingController _descriptionController;
   late final TextEditingController _gradeLevelController;
 
+  String? _selectedJurusanId;
+
   @override
   void initState() {
     super.initState();
@@ -31,6 +33,7 @@ class _EditClassDialogState extends ConsumerState<EditClassDialog> {
         TextEditingController(text: widget.cls['description']?.toString() ?? '');
     _gradeLevelController =
         TextEditingController(text: widget.cls['grade_level']?.toString() ?? '');
+    _selectedJurusanId = widget.cls['jurusan_id'] as String?;
   }
 
   @override
@@ -39,6 +42,30 @@ class _EditClassDialogState extends ConsumerState<EditClassDialog> {
     _descriptionController.dispose();
     _gradeLevelController.dispose();
     super.dispose();
+  }
+
+  Widget _buildSubjectPreview(
+      List<Map<String, dynamic>> jurusanList, String jurusanId) {
+    final jurusan =
+        jurusanList.firstWhere((j) => j['id'] == jurusanId, orElse: () => {});
+    final rawSubjects = jurusan['jurusan_subjects'] as List? ?? [];
+    final subjects = rawSubjects
+        .map((js) => js['subjects']?['name'] as String?)
+        .whereType<String>()
+        .toList();
+    if (subjects.isEmpty) return const SizedBox.shrink();
+    return Wrap(
+      spacing: 4,
+      runSpacing: 4,
+      children: subjects
+          .map((name) => Chip(
+                label: Text(name, style: const TextStyle(fontSize: 11)),
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ))
+          .toList(),
+    );
   }
 
   Future<void> _submit() async {
@@ -63,6 +90,7 @@ class _EditClassDialogState extends ConsumerState<EditClassDialog> {
           name: _nameController.text.trim(),
           description: _descriptionController.text.trim(),
           gradeLevel: gradeLevel,
+          jurusanId: _selectedJurusanId,
         );
 
     if (success && mounted) {
@@ -102,6 +130,42 @@ class _EditClassDialogState extends ConsumerState<EditClassDialog> {
                 border: OutlineInputBorder(),
               ),
               keyboardType: TextInputType.number,
+            ),
+            const SizedBox(height: 16),
+            Consumer(
+              builder: (context, ref, _) {
+                final jurusanList =
+                    ref.watch(classManagementProvider).allJurusan;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    DropdownButtonFormField<String?>(
+                      initialValue: _selectedJurusanId,
+                      decoration: const InputDecoration(
+                        labelText: 'Jurusan',
+                        border: OutlineInputBorder(),
+                      ),
+                      items: [
+                        const DropdownMenuItem<String?>(
+                          value: null,
+                          child: Text('-- Tanpa Jurusan --'),
+                        ),
+                        ...jurusanList.map(
+                          (j) => DropdownMenuItem<String?>(
+                            value: j['id'] as String,
+                            child: Text(j['name'] as String),
+                          ),
+                        ),
+                      ],
+                      onChanged: (v) => setState(() => _selectedJurusanId = v),
+                    ),
+                    if (_selectedJurusanId != null) ...[
+                      const SizedBox(height: 8),
+                      _buildSubjectPreview(jurusanList, _selectedJurusanId!),
+                    ],
+                  ],
+                );
+              },
             ),
           ],
         ),

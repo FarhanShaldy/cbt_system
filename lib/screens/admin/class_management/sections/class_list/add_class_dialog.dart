@@ -21,12 +21,38 @@ class _AddClassDialogState extends ConsumerState<AddClassDialog> {
   final _descriptionController = TextEditingController();
   final _gradeLevelController = TextEditingController();
 
+  String? _selectedJurusanId;
+
   @override
   void dispose() {
     _nameController.dispose();
     _descriptionController.dispose();
     _gradeLevelController.dispose();
     super.dispose();
+  }
+
+  Widget _buildSubjectPreview(
+      List<Map<String, dynamic>> jurusanList, String jurusanId) {
+    final jurusan =
+        jurusanList.firstWhere((j) => j['id'] == jurusanId, orElse: () => {});
+    final rawSubjects = jurusan['jurusan_subjects'] as List? ?? [];
+    final subjects = rawSubjects
+        .map((js) => js['subjects']?['name'] as String?)
+        .whereType<String>()
+        .toList();
+    if (subjects.isEmpty) return const SizedBox.shrink();
+    return Wrap(
+      spacing: 4,
+      runSpacing: 4,
+      children: subjects
+          .map((name) => Chip(
+                label: Text(name, style: const TextStyle(fontSize: 11)),
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ))
+          .toList(),
+    );
   }
 
   Future<void> _submit() async {
@@ -50,6 +76,7 @@ class _AddClassDialogState extends ConsumerState<AddClassDialog> {
           name: _nameController.text.trim(),
           description: _descriptionController.text.trim(),
           gradeLevel: gradeLevel,
+          jurusanId: _selectedJurusanId,
         );
 
     if (success && mounted) {
@@ -92,6 +119,42 @@ class _AddClassDialogState extends ConsumerState<AddClassDialog> {
                 hintText: 'Contoh: 10, 11, 12',
               ),
               keyboardType: TextInputType.number,
+            ),
+            const SizedBox(height: 16),
+            Consumer(
+              builder: (context, ref, _) {
+                final jurusanList =
+                    ref.watch(classManagementProvider).allJurusan;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    DropdownButtonFormField<String?>(
+                      initialValue: _selectedJurusanId,
+                      decoration: const InputDecoration(
+                        labelText: 'Jurusan',
+                        border: OutlineInputBorder(),
+                      ),
+                      items: [
+                        const DropdownMenuItem<String?>(
+                          value: null,
+                          child: Text('-- Tanpa Jurusan --'),
+                        ),
+                        ...jurusanList.map(
+                          (j) => DropdownMenuItem<String?>(
+                            value: j['id'] as String,
+                            child: Text(j['name'] as String),
+                          ),
+                        ),
+                      ],
+                      onChanged: (v) => setState(() => _selectedJurusanId = v),
+                    ),
+                    if (_selectedJurusanId != null) ...[
+                      const SizedBox(height: 8),
+                      _buildSubjectPreview(jurusanList, _selectedJurusanId!),
+                    ],
+                  ],
+                );
+              },
             ),
           ],
         ),
