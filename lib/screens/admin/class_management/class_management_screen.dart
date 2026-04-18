@@ -82,6 +82,14 @@ class _ClassManagementScreenState
             onPressed: () =>
                 ref.read(classManagementProvider.notifier).loadClasses(),
           ),
+          Padding(
+            padding: const EdgeInsets.only(right: 16, left: 8),
+            child: ElevatedButton.icon(
+              onPressed: _showAddDialog,
+              icon: const Icon(Icons.add),
+              label: const Text('Tambah Kelas'),
+            ),
+          ),
         ],
       ),
       body: Column(
@@ -89,11 +97,6 @@ class _ClassManagementScreenState
           SearchSection(searchController: _searchController),
           const Expanded(child: ClassListSection()),
         ],
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _showAddDialog,
-        backgroundColor: AppTheme.materialGreen,
-        child: const Icon(Icons.add, color: AppTheme.pureWhite),
       ),
     );
 

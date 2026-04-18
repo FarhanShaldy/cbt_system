@@ -6,6 +6,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../theme/app_theme.dart';
 import '../../../widgets/responsive_layout_wrapper.dart';
 import '../../../widgets/admin_bottom_navigation.dart';
 import 'teacher_assignment_notifier.dart';
@@ -22,7 +23,19 @@ class TeacherAssignmentScreen extends ConsumerWidget {
 
     return ResponsiveLayoutWrapper(
       mobileChild: Scaffold(
-        appBar: AppBar(title: const Text('Penugasan Guru')),
+        appBar: AppBar(
+          title: const Text('Penugasan Guru'),
+          backgroundColor: AppTheme.primaryBlue,
+          foregroundColor: AppTheme.pureWhite,
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.refresh),
+              tooltip: 'Refresh',
+              onPressed: () =>
+                  ref.read(teacherAssignmentProvider.notifier).loadData(),
+            ),
+          ],
+        ),
         body: body,
         floatingActionButton: FloatingActionButton(
           onPressed: () => showModalBottomSheet(
@@ -30,16 +43,25 @@ class TeacherAssignmentScreen extends ConsumerWidget {
             isScrollControlled: true,
             builder: (_) => const AddAssignmentSheet(),
           ),
-          child: const Icon(Icons.add),
+          backgroundColor: AppTheme.materialGreen,
+          child: const Icon(Icons.add, color: AppTheme.pureWhite),
         ),
         bottomNavigationBar: const AdminBottomNavigation(currentIndex: 2),
       ),
       webChild: Scaffold(
         appBar: AppBar(
           title: const Text('Penugasan Guru'),
+          backgroundColor: AppTheme.primaryBlue,
+          foregroundColor: AppTheme.pureWhite,
           actions: [
+            IconButton(
+              icon: const Icon(Icons.refresh),
+              tooltip: 'Refresh',
+              onPressed: () =>
+                  ref.read(teacherAssignmentProvider.notifier).loadData(),
+            ),
             Padding(
-              padding: const EdgeInsets.only(right: 16),
+              padding: const EdgeInsets.only(right: 16, left: 8),
               child: ElevatedButton.icon(
                 onPressed: () => showModalBottomSheet(
                   context: context,

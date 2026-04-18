@@ -58,14 +58,15 @@ class TeacherAssignmentCard extends ConsumerWidget {
                         ?.copyWith(fontWeight: FontWeight.w600),
                   ),
                 ),
-                TextButton(
+                TextButton.icon(
+                  icon: const Icon(Icons.edit_outlined, size: 16),
+                  label: const Text('Edit'),
                   onPressed: () => showModalBottomSheet(
                     context: context,
                     isScrollControlled: true,
                     builder: (_) => EditAssignmentSheet(
                         teacherGroup: teacherGroup),
                   ),
-                  child: const Text('Edit'),
                 ),
               ],
             ),

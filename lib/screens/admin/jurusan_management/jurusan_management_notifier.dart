@@ -13,22 +13,36 @@ class JurusanManagementState {
   final List<Map<String, dynamic>> jurusanList;
   final List<Map<String, dynamic>> allSubjects;
   final bool isLoading;
+  final String searchQuery;
 
   const JurusanManagementState({
     this.jurusanList = const [],
     this.allSubjects = const [],
     this.isLoading = false,
+    this.searchQuery = '',
   });
+
+  List<Map<String, dynamic>> get filteredJurusanList {
+    if (searchQuery.isEmpty) return jurusanList;
+    final q = searchQuery.toLowerCase();
+    return jurusanList.where((j) {
+      final name = (j['name'] as String? ?? '').toLowerCase();
+      final desc = (j['description'] as String? ?? '').toLowerCase();
+      return name.contains(q) || desc.contains(q);
+    }).toList();
+  }
 
   JurusanManagementState copyWith({
     List<Map<String, dynamic>>? jurusanList,
     List<Map<String, dynamic>>? allSubjects,
     bool? isLoading,
+    String? searchQuery,
   }) {
     return JurusanManagementState(
       jurusanList: jurusanList ?? this.jurusanList,
       allSubjects: allSubjects ?? this.allSubjects,
       isLoading: isLoading ?? this.isLoading,
+      searchQuery: searchQuery ?? this.searchQuery,
     );
   }
 }
@@ -101,6 +115,10 @@ class JurusanManagementNotifier extends StateNotifier<JurusanManagementState> {
       _ref.read(notificationProvider.notifier).showError('Gagal memperbarui jurusan: $e');
       return false;
     }
+  }
+
+  void updateSearch(String query) {
+    state = state.copyWith(searchQuery: query);
   }
 
   Future<bool> deleteJurusan(String jurusanId) async {

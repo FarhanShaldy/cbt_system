@@ -69,39 +69,42 @@ class JurusanCard extends ConsumerWidget {
           children: [
             Row(
               children: [
+                CircleAvatar(
+                  backgroundColor:
+                      AppTheme.primaryBlue.withValues(alpha: 0.1),
+                  child: Icon(Icons.school_outlined,
+                      color: AppTheme.primaryBlue),
+                ),
+                const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
-                    jurusan['name'] as String,
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w600),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        jurusan['name'] as String,
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w600),
+                      ),
+                      if (jurusan['description'] != null &&
+                          (jurusan['description'] as String).isNotEmpty)
+                        Text(
+                          jurusan['description'] as String,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                    ],
                   ),
                 ),
-                IconButton(
-                  icon: const Icon(Icons.edit_outlined),
-                  tooltip: 'Edit',
-                  onPressed: () => showDialog(
-                    context: context,
-                    builder: (_) => AddEditJurusanDialog(jurusan: jurusan),
-                  ),
-                ),
-                IconButton(
-                  icon: Icon(Icons.delete_outline,
-                      color: AppTheme.materialRed),
-                  tooltip: 'Hapus',
-                  onPressed: () => _confirmDelete(context, ref),
+                Chip(
+                  label: Text('${subjects.length} mapel',
+                      style: const TextStyle(fontSize: 11)),
+                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
               ],
             ),
-            if (jurusan['description'] != null &&
-                (jurusan['description'] as String).isNotEmpty) ...[
-              const SizedBox(height: 4),
-              Text(
-                jurusan['description'] as String,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ],
             const SizedBox(height: 8),
             if (subjects.isEmpty)
               Text(
@@ -124,6 +127,28 @@ class JurusanCard extends ConsumerWidget {
                         ))
                     .toList(),
               ),
+            const SizedBox(height: 4),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton.icon(
+                  icon: const Icon(Icons.edit_outlined, size: 16),
+                  label: const Text('Edit'),
+                  onPressed: () => showDialog(
+                    context: context,
+                    builder: (_) => AddEditJurusanDialog(jurusan: jurusan),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                TextButton.icon(
+                  icon: Icon(Icons.delete_outline,
+                      size: 16, color: AppTheme.materialRed),
+                  label: Text('Hapus',
+                      style: TextStyle(color: AppTheme.materialRed)),
+                  onPressed: () => _confirmDelete(context, ref),
+                ),
+              ],
+            ),
           ],
         ),
       ),

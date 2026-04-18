@@ -85,20 +85,31 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
           title: const Text('Manajemen User'),
           backgroundColor: AppTheme.primaryBlue,
           foregroundColor: AppTheme.pureWhite,
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.refresh),
+              tooltip: 'Refresh',
+              onPressed: () =>
+                  ref.read(userManagementProvider.notifier).loadUsers(),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(right: 16, left: 8),
+              child: ElevatedButton.icon(
+                onPressed: () => showDialog(
+                  context: context,
+                  builder: (_) => const AddUserDialog(),
+                ),
+                icon: const Icon(Icons.add),
+                label: const Text('Tambah User'),
+              ),
+            ),
+          ],
         ),
         body: Column(
           children: [
             SearchFilterSection(searchController: _searchController),
             const Expanded(child: UserListSection()),
           ],
-        ),
-        floatingActionButton: FloatingActionButton(
-          onPressed: () => showDialog(
-            context: context,
-            builder: (_) => const AddUserDialog(),
-          ),
-          backgroundColor: AppTheme.materialGreen,
-          child: const Icon(Icons.add, color: AppTheme.pureWhite),
         ),
       ),
     );
