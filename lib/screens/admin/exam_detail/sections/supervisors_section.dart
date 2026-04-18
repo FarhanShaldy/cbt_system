@@ -206,7 +206,7 @@ class SupervisorsSection extends ConsumerWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Guru dapat mendaftar sendiri atau admin dapat menambahkan.',
+                        'Admin dapat menambahkan pengawas dengan tombol "Tambah" di atas.',
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                               color: Theme.of(context)
@@ -368,7 +368,7 @@ class SupervisorsSection extends ConsumerWidget {
       final response = await Supabase.instance.client
           .from('users')
           .select('id, full_name, email')
-          .eq('role', 'teacher')
+          .eq('role', 'Teacher')
           .order('full_name', ascending: true);
       teachers = List<Map<String, dynamic>>.from(response);
     } catch (_) {
