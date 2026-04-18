@@ -111,10 +111,12 @@ class TeacherExamService {
         final classId = row['class_id'] as String? ?? '';
         if (subjectId.isEmpty || classId.isEmpty) continue;
 
-        subjectMap.putIfAbsent(
-            subjectId, () => Map<String, dynamic>.from(row['subjects'] as Map? ?? {}));
-        classMap.putIfAbsent(
-            classId, () => Map<String, dynamic>.from(row['classes'] as Map? ?? {}));
+        final subjectRaw = row['subjects'] as Map?;
+        final classRaw = row['classes'] as Map?;
+        if (subjectRaw == null || classRaw == null) continue;
+
+        subjectMap.putIfAbsent(subjectId, () => Map<String, dynamic>.from(subjectRaw));
+        classMap.putIfAbsent(classId, () => Map<String, dynamic>.from(classRaw));
         classesBySubject.putIfAbsent(subjectId, () => []);
         if (!classesBySubject[subjectId]!.contains(classId)) {
           classesBySubject[subjectId]!.add(classId);
