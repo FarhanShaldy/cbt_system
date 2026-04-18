@@ -30,6 +30,32 @@ class ConfigSection extends ConsumerWidget {
                 style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 16),
 
+            // Warning: belum ada mata pelajaran yang ditugaskan
+            if (state.subjects.isEmpty && !state.isLoading)
+              Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.errorContainer,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.info_outline,
+                        color: Theme.of(context).colorScheme.onErrorContainer),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Anda belum ditugaskan ke mata pelajaran apapun. Hubungi admin.',
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onErrorContainer,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
             // Mata Pelajaran
             DropdownButtonFormField<String>(
               initialValue: state.selectedSubjectId,
@@ -47,20 +73,27 @@ class ConfigSection extends ConsumerWidget {
             ),
             const SizedBox(height: 12),
 
-            // Kelas
+            // Kelas — cascading: hanya aktif setelah subject dipilih
             DropdownButtonFormField<String>(
               initialValue: state.selectedClassId,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: 'Kelas',
-                border: OutlineInputBorder(),
+                border: const OutlineInputBorder(),
+                hintText: state.selectedSubjectId == null
+                    ? 'Pilih mata pelajaran dulu'
+                    : state.filteredClasses.isEmpty
+                        ? 'Tidak ada kelas tersedia'
+                        : null,
               ),
-              items: state.classes.map((c) => DropdownMenuItem<String>(
-                value: c['id'] as String,
-                child: Text('${c['name']} (Kelas ${c['grade_level']})',
+              items: state.filteredClasses.map((c) => DropdownMenuItem<String>(
+                value: (c['id'] as String?) ?? '',
+                child: Text('${(c['grade_level'] as Object?) ?? ''} ${(c['name'] as String?) ?? ''}',
                     overflow: TextOverflow.ellipsis),
               )).toList(),
-              onChanged: (v) { if (v != null) notifier.selectClass(v); },
-              validator: (v) => v == null ? 'Pilih kelas' : null,
+              onChanged: state.selectedSubjectId == null
+                  ? null // disabled until subject is selected
+                  : (v) { if (v != null) notifier.selectClass(v); },
+              validator: (v) => v == null || v.isEmpty ? 'Pilih kelas' : null,
             ),
             const SizedBox(height: 12),
 
