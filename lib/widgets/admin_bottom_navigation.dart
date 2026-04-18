@@ -56,12 +56,22 @@ class _AdminBottomNavigationState extends State<AdminBottomNavigation> {
         BottomNavigationBarItem(
           icon: Icon(Icons.people_outline),
           activeIcon: Icon(Icons.people),
-          label: 'User',
+          label: 'Pengguna',
         ),
         BottomNavigationBarItem(
           icon: Icon(Icons.class_outlined),
           activeIcon: Icon(Icons.class_),
           label: 'Kelas',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.category_outlined),
+          activeIcon: Icon(Icons.category),
+          label: 'Jurusan',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.assignment_ind_outlined),
+          activeIcon: Icon(Icons.assignment_ind),
+          label: 'Penugasan',
         ),
         BottomNavigationBarItem(
           icon: Icon(Icons.quiz_outlined),
@@ -71,7 +81,7 @@ class _AdminBottomNavigationState extends State<AdminBottomNavigation> {
         BottomNavigationBarItem(
           icon: Icon(Icons.person_outline),
           activeIcon: Icon(Icons.person),
-          label: 'Profile',
+          label: 'Profil',
         ),
       ],
     );
@@ -79,19 +89,25 @@ class _AdminBottomNavigationState extends State<AdminBottomNavigation> {
 
   void _handleNavigation(BuildContext context, int index) {
     switch (index) {
-      case 0: // Dashboard
+      case 0:
         context.go('/admin/dashboard');
         break;
-      case 1: // Users
+      case 1:
         context.go('/admin/users');
         break;
-      case 2: // Classes
+      case 2:
         context.go('/admin/classes');
         break;
-      case 3: // Exams
+      case 3:
+        context.go('/admin/jurusan');
+        break;
+      case 4:
+        context.go('/admin/teacher-assignment');
+        break;
+      case 5:
         context.go('/admin/exams');
         break;
-      case 4: // Profile
+      case 6:
         context.go('/admin/profile');
         break;
     }

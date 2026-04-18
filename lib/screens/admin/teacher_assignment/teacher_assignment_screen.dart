@@ -74,7 +74,7 @@ class _TeacherAssignmentScreenState
           backgroundColor: AppTheme.materialGreen,
           child: const Icon(Icons.add, color: AppTheme.pureWhite),
         ),
-        bottomNavigationBar: const AdminBottomNavigation(currentIndex: 2),
+        bottomNavigationBar: const AdminBottomNavigation(currentIndex: 4),
       ),
       webChild: Scaffold(
         appBar: AppBar(

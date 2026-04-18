@@ -12,6 +12,6 @@ class BottomNavSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AdminBottomNavigation(currentIndex: 3);
+    return AdminBottomNavigation(currentIndex: 5);
   }
 }

@@ -75,12 +75,12 @@ class AppSidebar extends ConsumerWidget {
           ),
           _SidebarMenuItem(
             icon: Icons.people,
-            label: 'Users',
+            label: 'Pengguna',
             route: '/admin/users',
           ),
           _SidebarMenuItem(
             icon: Icons.school,
-            label: 'Classes',
+            label: 'Kelas',
             route: '/admin/classes',
           ),
           _SidebarMenuItem(
@@ -100,12 +100,12 @@ class AppSidebar extends ConsumerWidget {
           ),
           _SidebarMenuItem(
             icon: Icons.help_outline,
-            label: 'Questions',
+            label: 'Bank Soal',
             route: '/admin/question-bank',
           ),
           _SidebarMenuItem(
             icon: Icons.settings,
-            label: 'Settings',
+            label: 'Pengaturan',
             route: '/admin/settings',
           ),
         ];
