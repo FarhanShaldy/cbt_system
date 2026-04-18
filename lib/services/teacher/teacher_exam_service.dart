@@ -80,26 +80,73 @@ class TeacherExamService {
     }
   }
 
-  // Fetch dropdown options untuk subjects, classes, exam_types
-  // Dipakai oleh: exams_notifier, exam_creation_notifier, exam_edit_notifier
-  static Future<Map<String, List<Map<String, dynamic>>>> getFilterOptions() async {
+  // Fetch dropdown options — hanya mapel dan kelas sesuai penugasan guru ini
+  // Return: subjects, classes, exam_types, classes_by_subject (map untuk cascading)
+  static Future<Map<String, dynamic>> getFilterOptions() async {
     try {
-      final results = await Future.wait([
-        _supabase.from('subjects').select('id, name').order('name'),
-        _supabase
-            .from('classes')
-            .select('id, name, grade_level')
-            .order('grade_level, name'),
-        _supabase
-            .from('exam_types')
-            .select('id, name, duration_minutes')
-            .order('name'),
-      ]);
+      final userId = _supabase.auth.currentUser?.id;
+      if (userId == null) throw Exception('User not authenticated');
+
+      // Fetch teacher_courses untuk guru ini
+      final courseRows = await _supabase
+          .from('teacher_courses')
+          .select('subject_id, class_id, subjects(id, name), classes(id, name, grade_level)')
+          .eq('teacher_id', userId);
+
+      // Fetch exam_types (tidak berubah)
+      final examTypesRaw = await _supabase
+          .from('exam_types')
+          .select('id, name, duration_minutes')
+          .order('name');
+
+      // Deduplicate subjects
+      final subjectMap = <String, Map<String, dynamic>>{};
+      // Deduplicate classes
+      final classMap = <String, Map<String, dynamic>>{};
+      // classesBySubject: subject_id → list of class_id
+      final classesBySubject = <String, List<String>>{};
+
+      for (final row in (courseRows as List)) {
+        final subjectId = row['subject_id'] as String? ?? '';
+        final classId = row['class_id'] as String? ?? '';
+        if (subjectId.isEmpty || classId.isEmpty) continue;
+
+        final subjectRaw = row['subjects'] as Map?;
+        final classRaw = row['classes'] as Map?;
+        if (subjectRaw == null || classRaw == null) continue;
+
+        subjectMap.putIfAbsent(subjectId, () => Map<String, dynamic>.from(subjectRaw));
+        classMap.putIfAbsent(classId, () => Map<String, dynamic>.from(classRaw));
+        classesBySubject.putIfAbsent(subjectId, () => []);
+        if (!classesBySubject[subjectId]!.contains(classId)) {
+          classesBySubject[subjectId]!.add(classId);
+        }
+      }
+
+      final subjects = subjectMap.values.toList()
+        ..sort((a, b) =>
+            ((a['name'] as String?) ?? '').compareTo((b['name'] as String?) ?? ''));
+      final classes = classMap.values.toList()
+        ..sort((a, b) {
+          final gradeA = a['grade_level'];
+          final gradeB = b['grade_level'];
+          int gradeComp = 0;
+          if (gradeA is int && gradeB is int) {
+            gradeComp = gradeA.compareTo(gradeB);
+          } else if (gradeA is String && gradeB is String) {
+            gradeComp = gradeA.compareTo(gradeB);
+          }
+          if (gradeComp != 0) return gradeComp;
+          return ((a['name'] as String?) ?? '')
+              .compareTo((b['name'] as String?) ?? '');
+        });
 
       return {
-        'subjects': List<Map<String, dynamic>>.from(results[0] as List),
-        'classes': List<Map<String, dynamic>>.from(results[1] as List),
-        'exam_types': List<Map<String, dynamic>>.from(results[2] as List),
+        'subjects': subjects,
+        'classes': classes,
+        'classes_by_subject': classesBySubject,
+        'exam_types':
+            List<Map<String, dynamic>>.from(examTypesRaw as List),
       };
     } catch (e) {
       debugPrint('Error getting filter options: $e');

@@ -16,12 +16,14 @@ import '../../../services/admin/admin_class_service.dart';
 class ClassManagementState {
   final List<Map<String, dynamic>> allClasses;
   final List<Map<String, dynamic>> filteredClasses;
+  final List<Map<String, dynamic>> allJurusan;
   final String searchQuery;
   final bool isLoading;
 
   const ClassManagementState({
     this.allClasses = const [],
     this.filteredClasses = const [],
+    this.allJurusan = const [],
     this.searchQuery = '',
     this.isLoading = false,
   });
@@ -31,12 +33,14 @@ class ClassManagementState {
   ClassManagementState copyWith({
     List<Map<String, dynamic>>? allClasses,
     List<Map<String, dynamic>>? filteredClasses,
+    List<Map<String, dynamic>>? allJurusan,
     String? searchQuery,
     bool? isLoading,
   }) {
     return ClassManagementState(
       allClasses: allClasses ?? this.allClasses,
       filteredClasses: filteredClasses ?? this.filteredClasses,
+      allJurusan: allJurusan ?? this.allJurusan,
       searchQuery: searchQuery ?? this.searchQuery,
       isLoading: isLoading ?? this.isLoading,
     );
@@ -62,10 +66,16 @@ class ClassManagementNotifier extends StateNotifier<ClassManagementState> {
     debugPrint('=== [ClassManagement] loadClasses() dipanggil ===');
     state = state.copyWith(isLoading: true);
     try {
-      final classes = await AdminClassService.fetchAllClasses();
+      final results = await Future.wait([
+        AdminClassService.fetchAllClasses(),
+        AdminClassService.fetchJurusanForDropdown(),
+      ]);
+      final classes = results[0];
+      final jurusan = results[1];
       state = state.copyWith(
         allClasses: classes,
         filteredClasses: classes,
+        allJurusan: jurusan,
         isLoading: false,
       );
       debugPrint('[ClassManagement] ${classes.length} kelas berhasil dimuat');
@@ -104,6 +114,7 @@ class ClassManagementNotifier extends StateNotifier<ClassManagementState> {
     required String name,
     required String description,
     required int gradeLevel,
+    String? jurusanId,
   }) async {
     debugPrint('=== [ClassManagement] createClass() dipanggil ===');
     try {
@@ -111,6 +122,7 @@ class ClassManagementNotifier extends StateNotifier<ClassManagementState> {
         name: name,
         gradeLevel: gradeLevel,
         description: description.isEmpty ? null : description,
+        jurusanId: jurusanId,
       );
       _ref.read(notificationProvider.notifier).showSuccess('Kelas berhasil ditambahkan');
       debugPrint('=== [ClassManagement] createClass() SELESAI ===');
@@ -132,6 +144,7 @@ class ClassManagementNotifier extends StateNotifier<ClassManagementState> {
     required String name,
     required String description,
     required int gradeLevel,
+    String? jurusanId,
   }) async {
     debugPrint('=== [ClassManagement] updateClass() dipanggil ===');
     try {
@@ -140,6 +153,7 @@ class ClassManagementNotifier extends StateNotifier<ClassManagementState> {
         name: name,
         gradeLevel: gradeLevel,
         description: description.isEmpty ? null : description,
+        jurusanId: jurusanId,
       );
       _ref.read(notificationProvider.notifier).showSuccess('Kelas berhasil diperbarui');
       debugPrint('=== [ClassManagement] updateClass() SELESAI ===');

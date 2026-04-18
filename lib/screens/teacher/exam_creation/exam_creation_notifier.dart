@@ -52,6 +52,10 @@ class ExamCreationState {
   final List<Map<String, dynamic>> classes;
   final List<Map<String, dynamic>> examTypes;
 
+  // ── Cascading filter: subject → kelas ───────────────────────
+  final Map<String, List<String>> classesBySubject; // subject_id → [class_id]
+  final List<Map<String, dynamic>> filteredClasses; // kelas tersedia setelah pilih subject
+
   // ── File upload (nama file untuk tampilan UI) ────────────────
   final String? questionsFileName;
   final String? answersFileName;
@@ -85,6 +89,8 @@ class ExamCreationState {
     this.subjects = const [],
     this.classes = const [],
     this.examTypes = const [],
+    this.classesBySubject = const {},
+    this.filteredClasses = const [],
     this.questionsFileName,
     this.answersFileName,
     this.isLoading = false,
@@ -131,6 +137,8 @@ class ExamCreationState {
     List<Map<String, dynamic>>? subjects,
     List<Map<String, dynamic>>? classes,
     List<Map<String, dynamic>>? examTypes,
+    Map<String, List<String>>? classesBySubject,
+    List<Map<String, dynamic>>? filteredClasses,
     bool? isLoading,
     bool? isParsing,
   }) {
@@ -161,6 +169,8 @@ class ExamCreationState {
       subjects: subjects ?? this.subjects,
       classes: classes ?? this.classes,
       examTypes: examTypes ?? this.examTypes,
+      classesBySubject: classesBySubject ?? this.classesBySubject,
+      filteredClasses: filteredClasses ?? this.filteredClasses,
       isLoading: isLoading ?? this.isLoading,
       isParsing: isParsing ?? this.isParsing,
     );
@@ -202,6 +212,10 @@ class ExamCreationNotifier extends StateNotifier<ExamCreationState> {
       final classList = filterOptions['classes']!;
       final examTypeList = filterOptions['exam_types']!;
 
+      final classesBySubject =
+          (filterOptions['classes_by_subject'] as Map<String, dynamic>? ?? {})
+              .map((k, v) => MapEntry(k, List<String>.from(v is List ? v : [])));
+
       String? defaultExamTypeId;
       int defaultDuration = 60;
       if (examTypeList.isNotEmpty) {
@@ -210,14 +224,32 @@ class ExamCreationNotifier extends StateNotifier<ExamCreationState> {
             (examTypeList.first['duration_minutes'] as int?) ?? 60;
       }
 
+      final initialSubjectId =
+          subjectList.isNotEmpty ? subjectList.first['id'] as String? : null;
+      List<Map<String, dynamic>> initialFilteredClasses;
+      if (initialSubjectId != null &&
+          classesBySubject.containsKey(initialSubjectId)) {
+        final allowedIds = classesBySubject[initialSubjectId]!;
+        initialFilteredClasses = allowedIds.isEmpty
+            ? classList
+            : classList
+                .where((c) => allowedIds.contains(c['id'] as String?))
+                .toList();
+      } else {
+        initialFilteredClasses = classList;
+      }
+
       state = state.copyWith(
         subjects: subjectList,
         classes: classList,
+        filteredClasses: initialFilteredClasses,
+        classesBySubject: classesBySubject,
         examTypes: examTypeList,
-        selectedSubjectId:
-            subjectList.isNotEmpty ? subjectList.first['id'] as String? : null,
+        selectedSubjectId: initialSubjectId,
         selectedClassId:
-            classList.isNotEmpty ? classList.first['id'] as String? : null,
+            initialFilteredClasses.isNotEmpty
+                ? initialFilteredClasses.first['id'] as String?
+                : null,
         selectedExamTypeId: defaultExamTypeId,
         durationMinutes: defaultDuration,
       );
@@ -243,11 +275,31 @@ class ExamCreationNotifier extends StateNotifier<ExamCreationState> {
 
   // ========= GROUP: Konfigurasi =========
 
-  // Memilih mata pelajaran dan mereset daftar soal
+  // Memilih mata pelajaran dan mereset daftar soal + filter kelas secara cascade
   // Dipanggil oleh: config_section.dart → Dropdown Mata Pelajaran
-  void selectSubject(String id) {
+  void selectSubject(String? subjectId) {
+    if (subjectId == null) {
+      state = state.copyWith(
+        selectedSubjectId: null,
+        selectedClassId: null,
+        filteredClasses: state.classes,
+        mcQuestions: [],
+        essayQuestions: [],
+      );
+      return;
+    }
+
+    final classIds = state.classesBySubject[subjectId] ?? [];
+    final filtered = classIds.isEmpty
+        ? state.classes // fallback: show all if no mapping
+        : state.classes
+            .where((c) => classIds.contains(c['id'] as String?))
+            .toList();
+
     state = state.copyWith(
-      selectedSubjectId: id,
+      selectedSubjectId: subjectId,
+      selectedClassId: null,
+      filteredClasses: filtered,
       mcQuestions: [],
       essayQuestions: [],
     );
