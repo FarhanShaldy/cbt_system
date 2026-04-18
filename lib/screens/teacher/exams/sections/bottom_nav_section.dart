@@ -16,20 +16,31 @@ class BottomNavSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return BottomNavigationBar(
-      currentIndex: 1, // tab Ujian
+      currentIndex: 1,
+      type: BottomNavigationBarType.fixed,
+      selectedItemColor: Theme.of(context).colorScheme.primary,
+      unselectedItemColor: Theme.of(context).colorScheme.onSurfaceVariant,
       onTap: (index) => _handleNavigation(context, index),
       items: const [
         BottomNavigationBarItem(
           icon: Icon(Icons.dashboard_outlined),
+          activeIcon: Icon(Icons.dashboard),
           label: 'Dashboard',
         ),
         BottomNavigationBarItem(
           icon: Icon(Icons.quiz_outlined),
+          activeIcon: Icon(Icons.quiz),
           label: 'Ujian',
         ),
         BottomNavigationBarItem(
+          icon: Icon(Icons.menu_book_outlined),
+          activeIcon: Icon(Icons.menu_book),
+          label: 'Mapel',
+        ),
+        BottomNavigationBarItem(
           icon: Icon(Icons.person_outline),
-          label: 'Profile',
+          activeIcon: Icon(Icons.person),
+          label: 'Profil',
         ),
       ],
     );
@@ -44,6 +55,9 @@ class BottomNavSection extends ConsumerWidget {
         // Sudah di halaman ini
         break;
       case 2:
+        context.go('/teacher/subjects');
+        break;
+      case 3:
         context.go('/teacher/profile');
         break;
     }

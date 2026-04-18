@@ -55,6 +55,11 @@ class AppSidebar extends ConsumerWidget {
             route: '/teacher/exams',
           ),
           _SidebarMenuItem(
+            icon: Icons.menu_book,
+            label: 'Mata Pelajaran',
+            route: '/teacher/subjects',
+          ),
+          _SidebarMenuItem(
             icon: Icons.edit_note,
             label: 'Bank Soal',
             route: '/teacher/question-bank',
