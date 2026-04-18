@@ -29,6 +29,8 @@ class ExamState {
   final bool isWarningTime;
   final bool guardModeEnabled;
   final bool terminatedByProctor;
+  // Sesi diakhiri oleh pengawas/guru (bukan terminate paksa) — hasil tetap dihitung
+  final bool endedByProctor;
   final bool showGuardOverlay;
 
   const ExamState({
@@ -44,6 +46,7 @@ class ExamState {
     this.isWarningTime = false,
     this.guardModeEnabled = false,
     this.terminatedByProctor = false,
+    this.endedByProctor = false,
     this.showGuardOverlay = false,
   });
 
@@ -75,6 +78,7 @@ class ExamState {
     bool? isWarningTime,
     bool? guardModeEnabled,
     bool? terminatedByProctor,
+    bool? endedByProctor,
     bool? showGuardOverlay,
   }) {
     return ExamState(
@@ -90,6 +94,7 @@ class ExamState {
       isWarningTime: isWarningTime ?? this.isWarningTime,
       guardModeEnabled: guardModeEnabled ?? this.guardModeEnabled,
       terminatedByProctor: terminatedByProctor ?? this.terminatedByProctor,
+      endedByProctor: endedByProctor ?? this.endedByProctor,
       showGuardOverlay: showGuardOverlay ?? this.showGuardOverlay,
     );
   }
@@ -343,23 +348,42 @@ class ExamNotifier extends StateNotifier<ExamState> {
     state = state.copyWith(showGuardOverlay: false);
   }
 
-  // Cek status sesi di DB — jika Terminated, kick siswa keluar
+  // Cek status sesi di DB setiap 10 detik:
+  //   'Terminated' → kick paksa (nilai 0, sudah diset oleh guru)
+  //   'Completed'  → sesi diakhiri pengawas → hitung hasil, navigasi ke result
   Future<void> _checkForTermination() async {
     if (!mounted) return;
     if (state.examCompleted) return;
     try {
       final status = await StudentSessionService.checkSessionStatus(_examId);
+
       if (status == 'Terminated' && mounted) {
-        debugPrint('🚨 [GuardMode] Session terminated by proctor');
+        debugPrint('🚨 [Exam] Session terminated by proctor (nilai 0)');
         _timer?.cancel();
         await GuardModeService.deactivate();
         state = state.copyWith(
           examCompleted: true,
           terminatedByProctor: true,
         );
+        return;
+      }
+
+      if (status == 'Completed' && mounted) {
+        // Sesi diselesaikan oleh pengawas — hitung hasil berdasarkan jawaban yang ada
+        debugPrint('🔔 [Exam] Session ended by supervisor — auto-grading');
+        _timer?.cancel();
+        await GuardModeService.deactivate();
+        // Panggil auto_store_exam_results agar student_results terpopulasi
+        await StudentSessionService.finishExam(_examId);
+        if (mounted) {
+          state = state.copyWith(
+            examCompleted: true,
+            endedByProctor: true,
+          );
+        }
       }
     } catch (e) {
-      debugPrint('[GuardMode] _checkForTermination error: $e');
+      debugPrint('[Exam] _checkForTermination error: $e');
     }
   }
 

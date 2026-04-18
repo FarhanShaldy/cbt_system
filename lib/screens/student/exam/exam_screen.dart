@@ -145,7 +145,30 @@ class _ExamScreenState extends ConsumerState<ExamScreen>
       }
       // Navigasi ke halaman hasil setelah ujian selesai
       if (!(prev?.examCompleted ?? false) && next.examCompleted) {
-        if (mounted) context.go('/student/exam/${widget.examId}/result');
+        if (mounted) {
+          // Tampilkan pesan jika sesi diakhiri pengawas
+          if (next.endedByProctor) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Row(
+                  children: [
+                    Icon(Icons.info_outline, color: Colors.white, size: 20),
+                    SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Sesi ujianmu telah diakhiri oleh pengawas. '
+                        'Hasil dihitung dari jawaban yang sudah kamu isi.',
+                      ),
+                    ),
+                  ],
+                ),
+                backgroundColor: Color(0xFF1565C0),
+                duration: Duration(seconds: 5),
+              ),
+            );
+          }
+          context.go('/student/exam/${widget.examId}/result');
+        }
       }
       // Aktivasi Guard Mode saat data selesai dimuat (satu kali saja)
       if ((prev?.isLoading ?? true) && !next.isLoading && !_guardModeActivated) {
