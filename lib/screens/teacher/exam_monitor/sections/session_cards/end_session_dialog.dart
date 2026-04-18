@@ -12,18 +12,34 @@ import '../../exam_monitor_notifier.dart';
 class EndSessionDialog extends ConsumerWidget {
   final String examId;
   final String sessionId;
+  final String studentName;
+
+  /// Callback end — diperlukan saat dipakai oleh admin.
+  /// Jika null (default untuk teacher), EndSessionDialog membaca examMonitorProvider.
+  final Future<void> Function(String sessionId)? onConfirm;
 
   const EndSessionDialog({
     super.key,
     required this.examId,
     required this.sessionId,
+    required this.studentName,
+    this.onConfirm,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return AlertDialog(
       title: const Text('Akhiri Sesi'),
-      content: const Text('Apakah Anda yakin ingin mengakhiri sesi ujian siswa ini?'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Siswa: $studentName',
+              style: const TextStyle(fontWeight: FontWeight.w600)),
+          const SizedBox(height: 12),
+          const Text('Sesi ujian siswa ini akan diakhiri dan nilai akan dihitung otomatis berdasarkan jawaban yang sudah diberikan.'),
+        ],
+      ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
@@ -32,13 +48,13 @@ class EndSessionDialog extends ConsumerWidget {
         ElevatedButton(
           onPressed: () {
             Navigator.pop(context);
-            ref.read(examMonitorProvider(examId).notifier).endStudentSession(sessionId);
+            if (onConfirm != null) {
+              onConfirm!(sessionId);
+            } else {
+              ref.read(examMonitorProvider(examId).notifier).endStudentSession(sessionId);
+            }
           },
-          style: ElevatedButton.styleFrom(
-            backgroundColor: Theme.of(context).colorScheme.error,
-            foregroundColor: Theme.of(context).colorScheme.onError,
-          ),
-          child: const Text('Akhiri'),
+          child: const Text('Akhiri Sesi'),
         ),
       ],
     );

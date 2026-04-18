@@ -293,6 +293,7 @@ class _AdminExamMonitorScreenState
         examId: widget.examId,
         session: state.activeSessions[index],
         onTerminate: notifier.terminateStudentSession,
+        onEnd: notifier.endStudentSession,
       ),
     );
   }
@@ -335,6 +336,7 @@ class _AdminExamMonitorScreenState
             examId: widget.examId,
             session: session,
             onTerminate: notifier.terminateStudentSession,
+            onEnd: notifier.endStudentSession,
           );
         }
         return CompletedSessionCard(

@@ -146,18 +146,19 @@ class StudentSessionService {
   }
 
   // Dipanggil saat student keluar halaman ujian — set is_flagged = true
+  // PENTING: hanya update jika status masih 'In Progress' — jangan overwrite
+  // status Terminated/Completed yang sudah diset oleh guru
   static Future<void> updateSessionOnPageExit(String examId) async {
     final userId = AuthService.currentUser?.id;
     if (userId == null) return;
 
     debugPrint('StudentSessionService: updateSessionOnPageExit exam=$examId');
     await _supabase.from('student_exam_sessions').update({
-      'status': 'In Progress',
       'updated_at': DateTime.now().toIso8601String(),
       'is_flagged': true,
       'flag_reason': 'Student navigated away from exam page',
       'device_info': 'Flutter Mobile App',
-    }).eq('student_id', userId).eq('exam_id', examId);
+    }).eq('student_id', userId).eq('exam_id', examId).eq('status', 'In Progress');
   }
 
   // Dipanggil saat ujian selesai — update remaining_time + audit

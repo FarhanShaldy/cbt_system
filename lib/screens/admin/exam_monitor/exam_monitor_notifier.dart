@@ -92,8 +92,10 @@ class AdminExamMonitorNotifier extends StateNotifier<AdminExamMonitorState> {
         activeSessions: sortActiveSessions(
           sessions.where((s) => s['status'] == 'In Progress').toList(),
         ),
-        completedSessions:
-            sessions.where((s) => s['status'] == 'Completed').toList(),
+        completedSessions: sessions
+            .where((s) =>
+                s['status'] == 'Completed' || s['status'] == 'Terminated')
+            .toList(),
         isLoading: false,
       );
       debugPrint('[AdminExamMonitor] Data dimuat: ${sessions.length} sesi');
@@ -123,6 +125,25 @@ class AdminExamMonitorNotifier extends StateNotifier<AdminExamMonitorState> {
       _ref
           .read(notificationProvider.notifier)
           .showError('Gagal menghentikan sesi: $e');
+    }
+  }
+
+  // Akhiri sesi siswa secara normal — status='Completed', hitung nilai
+  // Dipanggil oleh: ActiveSessionCard via onEnd callback
+  Future<void> endStudentSession(String sessionId) async {
+    debugPrint('=== [AdminExamMonitor] endStudentSession() $sessionId ===');
+    try {
+      await TeacherSessionService.endStudentSession(sessionId);
+      _ref
+          .read(notificationProvider.notifier)
+          .showSuccess('Sesi berhasil diakhiri');
+      await loadExamData();
+    } catch (e, stackTrace) {
+      debugPrint('[AdminExamMonitor] ERROR endStudentSession: $e');
+      debugPrint('[AdminExamMonitor] StackTrace: $stackTrace');
+      _ref
+          .read(notificationProvider.notifier)
+          .showError('Gagal mengakhiri sesi: $e');
     }
   }
 

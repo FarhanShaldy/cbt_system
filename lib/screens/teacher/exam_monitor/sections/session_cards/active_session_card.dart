@@ -8,6 +8,7 @@
 
 import 'package:flutter/material.dart';
 import '../../../../../theme/app_theme.dart';
+import 'end_session_dialog.dart';
 import 'terminate_session_dialog.dart';
 
 class ActiveSessionCard extends StatelessWidget {
@@ -18,11 +19,16 @@ class ActiveSessionCard extends StatelessWidget {
   /// Jika null (default untuk teacher), TerminateSessionDialog membaca examMonitorProvider.
   final Future<void> Function(String sessionId)? onTerminate;
 
+  /// Callback end (Akhiri Sesi normal) — diperlukan saat dipakai oleh admin.
+  /// Jika null (default untuk teacher), EndSessionDialog membaca examMonitorProvider.
+  final Future<void> Function(String sessionId)? onEnd;
+
   const ActiveSessionCard({
     super.key,
     required this.examId,
     required this.session,
     this.onTerminate,
+    this.onEnd,
   });
 
   @override
@@ -111,7 +117,7 @@ class ActiveSessionCard extends StatelessWidget {
                 ),
               ],
             ),
-            if (isFlagged && violationCount > 0) ...[
+            if (violationCount > 0) ...[
               const SizedBox(height: 8),
               Row(
                 children: [
@@ -161,13 +167,20 @@ class ActiveSessionCard extends StatelessWidget {
                 TextButton.icon(
                   onPressed: () => showDialog(
                     context: context,
-                    builder: (_) => TerminateSessionDialog(
-                      examId: examId,
-                      sessionId: session['id'],
-                      studentName: studentName,
-                      violationCount: violationCount,
-                      onConfirm: onTerminate,
-                    ),
+                    builder: (_) => isFlagged
+                        ? TerminateSessionDialog(
+                            examId: examId,
+                            sessionId: session['id'],
+                            studentName: studentName,
+                            violationCount: violationCount,
+                            onConfirm: onTerminate,
+                          )
+                        : EndSessionDialog(
+                            examId: examId,
+                            sessionId: session['id'],
+                            studentName: studentName,
+                            onConfirm: onEnd,
+                          ),
                   ),
                   icon: Icon(
                     Icons.stop_circle_outlined,
