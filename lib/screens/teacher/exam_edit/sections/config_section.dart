@@ -43,30 +43,76 @@ class ConfigSection extends ConsumerWidget {
                       ))
                   .toList(),
               onChanged: (v) {
-                if (v != null) notifier.updateSubject(v);
+                notifier.updateSubject(v);
               },
               validator: (v) => v == null ? 'Pilih mata pelajaran' : null,
             ),
+            if (state.subjectOutOfAssignment)
+              Padding(
+                padding: const EdgeInsets.only(top: 4, bottom: 8),
+                child: Row(
+                  children: [
+                    const Icon(Icons.warning_amber_rounded,
+                        size: 14, color: Colors.orange),
+                    const SizedBox(width: 4),
+                    Text(
+                      '⚠ Di luar penugasan',
+                      style:
+                          Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: Colors.orange,
+                              ),
+                    ),
+                  ],
+                ),
+              ),
             const SizedBox(height: 12),
 
-            // Kelas
+            // Kelas — cascading: hanya aktif setelah subject dipilih
             DropdownButtonFormField<String>(
               initialValue: state.selectedClassId,
-              decoration: const InputDecoration(
-                  labelText: 'Kelas', border: OutlineInputBorder()),
-              items: state.classes
+              decoration: InputDecoration(
+                labelText: 'Kelas',
+                border: const OutlineInputBorder(),
+                hintText: state.selectedSubjectId == null
+                    ? 'Pilih mata pelajaran dulu'
+                    : state.filteredClasses.isEmpty
+                        ? 'Tidak ada kelas tersedia'
+                        : null,
+              ),
+              items: state.filteredClasses
                   .map((c) => DropdownMenuItem<String>(
-                        value: c['id'] as String,
+                        value: (c['id'] as String?) ?? '',
                         child: Text(
-                            '${c['name']} (Kelas ${c['grade_level']})',
+                            '${(c['grade_level'] as Object?) ?? ''} ${(c['name'] as String?) ?? ''}',
                             overflow: TextOverflow.ellipsis),
                       ))
                   .toList(),
-              onChanged: (v) {
-                if (v != null) notifier.updateClass(v);
-              },
-              validator: (v) => v == null ? 'Pilih kelas' : null,
+              onChanged: state.selectedSubjectId == null
+                  ? null
+                  : (v) {
+                      if (v != null) notifier.updateClass(v);
+                    },
+              validator: (v) =>
+                  v == null || v.isEmpty ? 'Pilih kelas' : null,
             ),
+            if (state.classOutOfAssignment)
+              Padding(
+                padding: const EdgeInsets.only(top: 4, bottom: 8),
+                child: Row(
+                  children: [
+                    const Icon(Icons.warning_amber_rounded,
+                        size: 14, color: Colors.orange),
+                    const SizedBox(width: 4),
+                    Text(
+                      '⚠ Di luar penugasan',
+                      style:
+                          Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: Colors.orange,
+                              ),
+                    ),
+                  ],
+                ),
+              ),
             const SizedBox(height: 12),
 
             // Jenis Ujian (format soal)
