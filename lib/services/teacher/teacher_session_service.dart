@@ -26,10 +26,12 @@ class TeacherSessionService {
             status,
             remaining_time,
             student_results(
+              id,
               percentage,
               score,
               grade,
-              passed
+              passed,
+              is_manually_reviewed
             )
           ''')
           .eq('exam_id', examId)

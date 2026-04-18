@@ -108,11 +108,49 @@ class TeacherSupervisionService {
       {required String examId, required String teacherId}) async {
     try {
       final userId = _supabase.auth.currentUser?.id;
+
+      // Ambil start_time & end_time ujian target
+      final targetExam = await _supabase
+          .from('exams')
+          .select('start_time, end_time, title')
+          .eq('id', examId)
+          .single();
+
+      final targetStart = targetExam['start_time'] as String?;
+      final targetEnd = targetExam['end_time'] as String?;
+
+      // Cek konflik hanya jika ujian memiliki waktu yang valid
+      if (targetStart != null && targetEnd != null) {
+        final conflicts = await _supabase
+            .from('exam_supervisors')
+            .select('exams(title, start_time, end_time)')
+            .eq('teacher_id', teacherId)
+            .neq('exam_id', examId);
+
+        for (final s in List<Map<String, dynamic>>.from(conflicts)) {
+          final exam = s['exams'] as Map<String, dynamic>?;
+          if (exam == null) continue;
+          final otherStart = exam['start_time'] as String?;
+          final otherEnd = exam['end_time'] as String?;
+          if (otherStart == null || otherEnd == null) continue;
+
+          // Overlap: A.start < B.end AND A.end > B.start
+          if (DateTime.parse(targetStart).isBefore(DateTime.parse(otherEnd)) &&
+              DateTime.parse(targetEnd).isAfter(DateTime.parse(otherStart))) {
+            final otherTitle = exam['title'] as String? ?? 'ujian lain';
+            throw Exception(
+                'Guru ini sudah menjadi pengawas untuk "$otherTitle" di waktu yang sama');
+          }
+        }
+      }
+
       await _supabase.from('exam_supervisors').insert({
         'exam_id': examId,
         'teacher_id': teacherId,
         'assigned_by': userId,
       });
+    } on Exception {
+      rethrow;
     } catch (e) {
       debugPrint('Error addSupervisor: $e');
       throw Exception('Gagal menambahkan pengawas');

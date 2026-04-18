@@ -27,6 +27,7 @@ import 'screens/teacher/supervision/supervision_screen.dart';
 import 'screens/teacher/class_assessment/class_assessment_screen.dart';
 import 'screens/teacher/question_bank_screen.dart';
 import 'screens/teacher/results_screen.dart';
+import 'screens/teacher/manual_review/manual_review_screen.dart';
 import 'screens/admin/dashboard/dashboard_screen.dart';
 import 'screens/admin/exams/exams_screen.dart';
 import 'screens/admin/exam_edit/exam_edit_screen.dart';
@@ -274,6 +275,15 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, state) {
               final examId = state.pathParameters['examId']!;
               return ExamMonitorScreen(examId: examId);
+            },
+          ),
+          GoRoute(
+            path: 'exams/:examId/manual-review/:resultId',
+            name: 'teacher_manual_review',
+            builder: (context, state) {
+              final examId = state.pathParameters['examId']!;
+              final resultId = state.pathParameters['resultId']!;
+              return ManualReviewScreen(examId: examId, resultId: resultId);
             },
           ),
           GoRoute(

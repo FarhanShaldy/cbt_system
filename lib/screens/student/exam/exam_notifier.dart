@@ -131,6 +131,31 @@ class ExamNotifier extends StateNotifier<ExamState> {
     try {
       final examDetails = await ExamLookupService.getExamDetails(_examId);
       final session = await StudentSessionService.startExam(_examId);
+
+      // Cek status sesi — jangan lanjutkan jika sudah Terminated atau Completed
+      final sessionStatus = session['status'] as String?;
+      if (sessionStatus == 'Terminated') {
+        debugPrint('[Exam] Sesi sudah diterminasi oleh guru — redirect ke result');
+        if (mounted) {
+          state = state.copyWith(
+            isLoading: false,
+            examCompleted: true,
+            terminatedByProctor: true,
+          );
+        }
+        return;
+      }
+      if (sessionStatus == 'Completed') {
+        debugPrint('[Exam] Sesi sudah selesai — redirect ke result');
+        if (mounted) {
+          state = state.copyWith(
+            isLoading: false,
+            examCompleted: true,
+          );
+        }
+        return;
+      }
+
       final answers = await StudentSessionService.getStudentAnswers(_examId);
 
       final questions = List<Map<String, dynamic>>.from(
