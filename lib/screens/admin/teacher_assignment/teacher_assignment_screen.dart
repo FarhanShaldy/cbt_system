@@ -13,13 +13,45 @@ import 'teacher_assignment_notifier.dart';
 import 'sections/teacher_assignment_card.dart';
 import 'sections/add_assignment_sheet.dart';
 
-class TeacherAssignmentScreen extends ConsumerWidget {
+class TeacherAssignmentScreen extends ConsumerStatefulWidget {
   const TeacherAssignmentScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(teacherAssignmentProvider);
-    final body = _TeacherAssignmentBody(state: state);
+  ConsumerState<TeacherAssignmentScreen> createState() =>
+      _TeacherAssignmentScreenState();
+}
+
+class _TeacherAssignmentScreenState
+    extends ConsumerState<TeacherAssignmentScreen> {
+  final _searchController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _searchController.addListener(() {
+      ref
+          .read(teacherAssignmentProvider.notifier)
+          .updateSearch(_searchController.text);
+    });
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _showAddSheet() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => const AddAssignmentSheet(),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final body = _TeacherAssignmentBody(searchController: _searchController);
 
     return ResponsiveLayoutWrapper(
       mobileChild: Scaffold(
@@ -38,11 +70,7 @@ class TeacherAssignmentScreen extends ConsumerWidget {
         ),
         body: body,
         floatingActionButton: FloatingActionButton(
-          onPressed: () => showModalBottomSheet(
-            context: context,
-            isScrollControlled: true,
-            builder: (_) => const AddAssignmentSheet(),
-          ),
+          onPressed: _showAddSheet,
           backgroundColor: AppTheme.materialGreen,
           child: const Icon(Icons.add, color: AppTheme.pureWhite),
         ),
@@ -63,11 +91,7 @@ class TeacherAssignmentScreen extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.only(right: 16, left: 8),
               child: ElevatedButton.icon(
-                onPressed: () => showModalBottomSheet(
-                  context: context,
-                  isScrollControlled: true,
-                  builder: (_) => const AddAssignmentSheet(),
-                ),
+                onPressed: _showAddSheet,
                 icon: const Icon(Icons.add),
                 label: const Text('Tambah Penugasan'),
               ),
@@ -80,120 +104,204 @@ class TeacherAssignmentScreen extends ConsumerWidget {
   }
 }
 
-class _TeacherAssignmentBody extends ConsumerStatefulWidget {
-  final TeacherAssignmentState state;
+class _TeacherAssignmentBody extends ConsumerWidget {
+  final TextEditingController searchController;
 
-  const _TeacherAssignmentBody({required this.state});
-
-  @override
-  ConsumerState<_TeacherAssignmentBody> createState() =>
-      _TeacherAssignmentBodyState();
-}
-
-class _TeacherAssignmentBodyState
-    extends ConsumerState<_TeacherAssignmentBody> {
-  bool _filtersExpanded = false;
+  const _TeacherAssignmentBody({required this.searchController});
 
   @override
-  Widget build(BuildContext context) {
-    final state = widget.state;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(teacherAssignmentProvider);
     final notifier = ref.read(teacherAssignmentProvider.notifier);
     final filteredGroups = state.filteredGroups;
-    final isDesktop = MediaQuery.of(context).size.width >= 768;
+    final hasActiveFilter = state.searchQuery.isNotEmpty ||
+        state.filterClassId != null ||
+        state.filterSubjectId != null;
 
     return Column(
       children: [
-        // Filter bar
-        if (isDesktop)
-          _buildFilterRow(context, state, notifier)
-        else
-          ExpansionTile(
-            title: const Text('Filter'),
-            initiallyExpanded: _filtersExpanded,
-            onExpansionChanged: (v) =>
-                setState(() => _filtersExpanded = v),
-            children: [_buildFilterRow(context, state, notifier)],
+        // Filter section — always visible (seperti user management)
+        Container(
+          padding: const EdgeInsets.all(AppTheme.spacingMd),
+          decoration: BoxDecoration(
+            color: Theme.of(context).cardTheme.color,
+            boxShadow: [
+              BoxShadow(
+                color: AppTheme.grey500.withValues(alpha: 0.1),
+                spreadRadius: 1,
+                blurRadius: 5,
+                offset: const Offset(0, 2),
+              ),
+            ],
           ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Search bar nama guru
+              TextField(
+                controller: searchController,
+                decoration: InputDecoration(
+                  hintText: 'Cari nama guru...',
+                  hintStyle: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant),
+                  prefixIcon: Icon(Icons.search,
+                      color: Theme.of(context).colorScheme.primary),
+                  suffixIcon: state.searchQuery.isNotEmpty
+                      ? IconButton(
+                          icon: const Icon(Icons.clear),
+                          onPressed: () {
+                            searchController.clear();
+                            notifier.updateSearch('');
+                          },
+                        )
+                      : null,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                    borderSide: BorderSide(color: AppTheme.grey300),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                    borderSide: const BorderSide(color: AppTheme.primaryBlue),
+                  ),
+                  filled: true,
+                  fillColor:
+                      Theme.of(context).colorScheme.surfaceContainer,
+                ),
+                onChanged: notifier.updateSearch,
+              ),
+              const SizedBox(height: 12),
+              // Dropdown kelas + mapel
+              Wrap(
+                spacing: 12,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  _FilterDropdown<String?>(
+                    value: state.filterClassId,
+                    hint: 'Semua Kelas',
+                    items: [
+                      const DropdownMenuItem<String?>(
+                          value: null, child: Text('Semua Kelas')),
+                      ...state.allClasses.map((c) => DropdownMenuItem<String?>(
+                            value: (c['id'] as String?) ?? '',
+                            child: Text(
+                                '${c['grade_level'] ?? ''} ${(c['name'] as String?) ?? ''}'),
+                          )),
+                    ],
+                    onChanged: notifier.setFilterClass,
+                  ),
+                  _FilterDropdown<String?>(
+                    value: state.filterSubjectId,
+                    hint: 'Semua Mapel',
+                    items: [
+                      const DropdownMenuItem<String?>(
+                          value: null, child: Text('Semua Mapel')),
+                      ...state.allSubjectsInAssignments
+                          .map((s) => DropdownMenuItem<String?>(
+                                value: (s['id'] as String?) ?? '',
+                                child: Text((s['name'] as String?) ?? ''),
+                              )),
+                    ],
+                    onChanged: notifier.setFilterSubject,
+                  ),
+                  if (hasActiveFilter)
+                    TextButton.icon(
+                      icon: const Icon(Icons.filter_alt_off, size: 16),
+                      label: const Text('Reset'),
+                      onPressed: () {
+                        searchController.clear();
+                        notifier.clearFilters();
+                      },
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
 
         // List
         Expanded(
           child: state.isLoading
               ? const Center(child: CircularProgressIndicator())
               : filteredGroups.isEmpty
-                  ? const Center(
-                      child: Text('Belum ada penugasan guru.'))
+                  ? Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.assignment_ind_outlined,
+                            size: 64,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withValues(alpha: 0.4),
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            hasActiveFilter
+                                ? 'Tidak ada penugasan yang cocok dengan filter.'
+                                : 'Belum ada penugasan guru.',
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleMedium
+                                ?.copyWith(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
+                          ),
+                        ],
+                      ),
+                    )
                   : ListView.builder(
-                      padding: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.all(AppTheme.spacingMd),
                       itemCount: filteredGroups.length,
-                      itemBuilder: (_, i) => TeacherAssignmentCard(
-                          teacherGroup: filteredGroups[i]),
+                      itemBuilder: (_, i) => Padding(
+                        padding:
+                            const EdgeInsets.only(bottom: AppTheme.spacingMd),
+                        child: TeacherAssignmentCard(
+                            teacherGroup: filteredGroups[i]),
+                      ),
                     ),
         ),
       ],
     );
   }
+}
 
-  Widget _buildFilterRow(BuildContext context, TeacherAssignmentState state,
-      TeacherAssignmentNotifier notifier) {
-    return Padding(
-      padding:
-          const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Wrap(
-        spacing: 12,
-        runSpacing: 8,
-        children: [
-          // Filter Guru
-          DropdownButton<String?>(
-            value: state.filterTeacherId,
-            hint: const Text('Semua Guru'),
-            items: [
-              const DropdownMenuItem<String?>(
-                  value: null, child: Text('Semua Guru')),
-              ...state.allTeachers.map((t) => DropdownMenuItem<String?>(
-                    value: (t['id'] as String?) ?? '',
-                    child: Text((t['full_name'] as String?) ?? '(tanpa nama)'),
-                  )),
-            ],
-            onChanged: notifier.setFilterTeacher,
-          ),
-          // Filter Kelas
-          DropdownButton<String?>(
-            value: state.filterClassId,
-            hint: const Text('Semua Kelas'),
-            items: [
-              const DropdownMenuItem<String?>(
-                  value: null, child: Text('Semua Kelas')),
-              ...state.allClasses.map((c) => DropdownMenuItem<String?>(
-                    value: (c['id'] as String?) ?? '',
-                    child: Text(
-                        '${c['grade_level'] ?? ''} ${(c['name'] as String?) ?? ''}'),
-                  )),
-            ],
-            onChanged: notifier.setFilterClass,
-          ),
-          // Filter Mapel
-          DropdownButton<String?>(
-            value: state.filterSubjectId,
-            hint: const Text('Semua Mapel'),
-            items: [
-              const DropdownMenuItem<String?>(
-                  value: null, child: Text('Semua Mapel')),
-              ...state.allSubjectsInAssignments
-                  .map((s) => DropdownMenuItem<String?>(
-                        value: (s['id'] as String?) ?? '',
-                        child: Text((s['name'] as String?) ?? ''),
-                      )),
-            ],
-            onChanged: notifier.setFilterSubject,
-          ),
-          if (state.filterTeacherId != null ||
-              state.filterClassId != null ||
-              state.filterSubjectId != null)
-            TextButton(
-              onPressed: notifier.clearFilters,
-              child: const Text('Reset Filter'),
-            ),
-        ],
+/// Dropdown filter berukuran compact dengan border — konsisten di seluruh filter bar
+class _FilterDropdown<T> extends StatelessWidget {
+  final T value;
+  final String hint;
+  final List<DropdownMenuItem<T>> items;
+  final ValueChanged<T?> onChanged;
+
+  const _FilterDropdown({
+    required this.value,
+    required this.hint,
+    required this.items,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+        border: Border.all(color: AppTheme.grey300),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<T>(
+          value: value,
+          hint: Text(hint,
+              style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant)),
+          items: items,
+          onChanged: onChanged,
+          isDense: true,
+        ),
       ),
     );
   }

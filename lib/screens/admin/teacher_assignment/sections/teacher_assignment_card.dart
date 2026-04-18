@@ -36,18 +36,25 @@ class TeacherAssignmentCard extends ConsumerWidget {
           .add((a['classes'] as Map?)?['name'] as String? ?? '');
     }
 
+    final totalAssignments = assignments.length;
+
     return Card(
-      margin: const EdgeInsets.only(bottom: AppTheme.spacingMd),
       elevation: AppTheme.elevationSm,
+      color: Theme.of(context).colorScheme.surfaceContainer,
       child: Padding(
         padding: const EdgeInsets.all(AppTheme.spacingMd),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Header row
             Row(
               children: [
-                const CircleAvatar(
-                    child: Icon(Icons.person_outline)),
+                CircleAvatar(
+                  backgroundColor:
+                      AppTheme.primaryBlue.withValues(alpha: 0.15),
+                  child: const Icon(Icons.person_outline,
+                      color: AppTheme.primaryBlue),
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
@@ -55,48 +62,64 @@ class TeacherAssignmentCard extends ConsumerWidget {
                     style: Theme.of(context)
                         .textTheme
                         .titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w600),
+                        ?.copyWith(fontWeight: FontWeight.bold),
                   ),
                 ),
-                TextButton.icon(
-                  icon: const Icon(Icons.edit_outlined, size: 16),
-                  label: const Text('Edit'),
-                  onPressed: () => showModalBottomSheet(
-                    context: context,
-                    isScrollControlled: true,
-                    builder: (_) => EditAssignmentSheet(
-                        teacherGroup: teacherGroup),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppTheme.primaryBlue.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    '$totalAssignments penugasan',
+                    style: const TextStyle(
+                      color: AppTheme.primaryBlue,
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ],
             ),
-            if (assignments.isEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  'Belum ada penugasan',
-                  style: Theme.of(context)
-                      .textTheme
-                      .bodySmall
-                      ?.copyWith(fontStyle: FontStyle.italic),
-                ),
-              )
-            else ...[
+
+            // Subject → classes breakdown
+            if (assignments.isEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Belum ada penugasan',
+                style: Theme.of(context)
+                    .textTheme
+                    .bodySmall
+                    ?.copyWith(fontStyle: FontStyle.italic),
+              ),
+            ] else ...[
               const SizedBox(height: 12),
               ...bySubject.entries.map((entry) {
                 final subjectName =
                     entry.value['name'] as String? ?? '';
-                final classNames =
-                    classesBySubject[entry.key] ?? [];
+                final classNames = classesBySubject[entry.key] ?? [];
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(subjectName,
-                          style: Theme.of(context)
-                              .textTheme
-                              .labelMedium),
+                      Row(
+                        children: [
+                          Icon(Icons.menu_book_outlined,
+                              size: 14,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant),
+                          const SizedBox(width: 4),
+                          Text(subjectName,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelMedium
+                                  ?.copyWith(fontWeight: FontWeight.w600)),
+                        ],
+                      ),
                       const SizedBox(height: 4),
                       Wrap(
                         spacing: 4,
@@ -104,14 +127,12 @@ class TeacherAssignmentCard extends ConsumerWidget {
                         children: classNames
                             .map((name) => Chip(
                                   label: Text(name,
-                                      style: const TextStyle(
-                                          fontSize: 11)),
-                                  visualDensity:
-                                      VisualDensity.compact,
+                                      style:
+                                          const TextStyle(fontSize: 11)),
+                                  visualDensity: VisualDensity.compact,
                                   padding: EdgeInsets.zero,
                                   materialTapTargetSize:
-                                      MaterialTapTargetSize
-                                          .shrinkWrap,
+                                      MaterialTapTargetSize.shrinkWrap,
                                 ))
                             .toList(),
                       ),
@@ -120,6 +141,26 @@ class TeacherAssignmentCard extends ConsumerWidget {
                 );
               }),
             ],
+
+            // Action row
+            const SizedBox(height: 4),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton.icon(
+                  icon: const Icon(Icons.edit_outlined, size: 16),
+                  label: const Text('Edit'),
+                  style: TextButton.styleFrom(
+                      foregroundColor: AppTheme.primaryBlue),
+                  onPressed: () => showModalBottomSheet(
+                    context: context,
+                    isScrollControlled: true,
+                    builder: (_) =>
+                        EditAssignmentSheet(teacherGroup: teacherGroup),
+                  ),
+                ),
+              ],
+            ),
           ],
         ),
       ),

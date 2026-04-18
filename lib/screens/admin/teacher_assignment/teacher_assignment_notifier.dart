@@ -12,10 +12,10 @@ import '../../../services/admin/admin_teacher_assignment_service.dart';
 class TeacherAssignmentState {
   // Grouped: teacher_id → { teacher data, assignments: [...] }
   final List<Map<String, dynamic>> groupedAssignments;
-  final List<Map<String, dynamic>> allTeachers;
+  final List<Map<String, dynamic>> allTeachers; // dipakai oleh add sheet
   final List<Map<String, dynamic>> allClasses;
   // Filter state
-  final String? filterTeacherId;
+  final String searchQuery;
   final String? filterClassId;
   final String? filterSubjectId;
   final bool isLoading;
@@ -24,7 +24,7 @@ class TeacherAssignmentState {
     this.groupedAssignments = const [],
     this.allTeachers = const [],
     this.allClasses = const [],
-    this.filterTeacherId,
+    this.searchQuery = '',
     this.filterClassId,
     this.filterSubjectId,
     this.isLoading = false,
@@ -32,13 +32,20 @@ class TeacherAssignmentState {
 
   // Filtered view berdasarkan aktif filter
   List<Map<String, dynamic>> get filteredGroups {
-    if (filterTeacherId == null && filterClassId == null && filterSubjectId == null) {
-      return groupedAssignments;
-    }
+    final q = searchQuery.toLowerCase();
+    final hasFilter =
+        q.isNotEmpty || filterClassId != null || filterSubjectId != null;
+    if (!hasFilter) return groupedAssignments;
+
     return groupedAssignments.where((group) {
-      if (filterTeacherId != null && group['teacher_id'] != filterTeacherId) {
-        return false;
+      // Filter by teacher name search
+      if (q.isNotEmpty) {
+        final name = ((group['teacher'] as Map?)?['full_name'] as String? ?? '')
+            .toLowerCase();
+        if (!name.contains(q)) return false;
       }
+      // Filter by class / subject
+      if (filterClassId == null && filterSubjectId == null) return true;
       final assignments = group['assignments'] as List<Map<String, dynamic>>;
       return assignments.any((a) {
         if (filterClassId != null && a['class_id'] != filterClassId) return false;
@@ -70,7 +77,7 @@ class TeacherAssignmentState {
     List<Map<String, dynamic>>? groupedAssignments,
     List<Map<String, dynamic>>? allTeachers,
     List<Map<String, dynamic>>? allClasses,
-    Object? filterTeacherId = _keep,
+    String? searchQuery,
     Object? filterClassId = _keep,
     Object? filterSubjectId = _keep,
     bool? isLoading,
@@ -79,9 +86,7 @@ class TeacherAssignmentState {
       groupedAssignments: groupedAssignments ?? this.groupedAssignments,
       allTeachers: allTeachers ?? this.allTeachers,
       allClasses: allClasses ?? this.allClasses,
-      filterTeacherId: filterTeacherId == _keep
-          ? this.filterTeacherId
-          : filterTeacherId as String?,
+      searchQuery: searchQuery ?? this.searchQuery,
       filterClassId: filterClassId == _keep
           ? this.filterClassId
           : filterClassId as String?,
@@ -214,14 +219,14 @@ class TeacherAssignmentNotifier
     }
   }
 
-  void setFilterTeacher(String? teacherId) =>
-      state = state.copyWith(filterTeacherId: teacherId);
+  void updateSearch(String query) =>
+      state = state.copyWith(searchQuery: query);
   void setFilterClass(String? classId) =>
       state = state.copyWith(filterClassId: classId);
   void setFilterSubject(String? subjectId) =>
       state = state.copyWith(filterSubjectId: subjectId);
   void clearFilters() => state = state.copyWith(
-        filterTeacherId: null,
+        searchQuery: '',
         filterClassId: null,
         filterSubjectId: null,
       );
