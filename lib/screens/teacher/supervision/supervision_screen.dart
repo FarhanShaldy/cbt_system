@@ -10,8 +10,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/responsive_layout_wrapper.dart';
-import '../../../widgets/app_sidebar.dart';
-import '../../../providers/auth_provider.dart';
 import 'supervision_notifier.dart';
 import 'sections/supervised_exam_card.dart';
 import 'sections/bottom_nav_section.dart';
@@ -45,15 +43,7 @@ class SupervisionScreen extends ConsumerWidget {
       bottomNavigationBar: const SupervisionBottomNav(),
     );
 
-    final web = Scaffold(
-      appBar: appBar,
-      body: Row(
-        children: [
-          const AppSidebar(role: UserRole.teacher),
-          Expanded(child: body),
-        ],
-      ),
-    );
+    final web = Scaffold(appBar: appBar, body: body);
 
     return ResponsiveLayoutWrapper(mobileChild: mobile, webChild: web);
   }
