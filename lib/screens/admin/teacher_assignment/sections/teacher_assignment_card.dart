@@ -15,10 +15,12 @@ class TeacherAssignmentCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final teacher = teacherGroup['teacher'] as Map<String, dynamic>;
+    final teacher = (teacherGroup['teacher'] as Map?)?.cast<String, dynamic>() ?? const <String, dynamic>{};
     final teacherName = teacher['full_name'] as String? ?? 'Guru';
-    final assignments =
-        teacherGroup['assignments'] as List<Map<String, dynamic>>;
+    final rawAssignments = teacherGroup['assignments'] as List? ?? const [];
+    final assignments = rawAssignments
+        .whereType<Map<String, dynamic>>()
+        .toList();
 
     // Group assignments by subject_id for display
     final bySubject = <String, Map<String, dynamic>>{};

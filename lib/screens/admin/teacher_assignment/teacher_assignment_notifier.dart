@@ -57,7 +57,9 @@ class TeacherAssignmentState {
         final id = a['subject_id'] as String?;
         if (id == null) continue;
         if (seen.add(id)) {
-          result.add(a['subjects'] as Map<String, dynamic>);
+          final subject = a['subjects'];
+          if (subject == null) continue;
+          result.add(subject as Map<String, dynamic>);
         }
       }
     }
