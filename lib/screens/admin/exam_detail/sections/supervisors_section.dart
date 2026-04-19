@@ -393,7 +393,7 @@ class SupervisorsSection extends ConsumerWidget {
                       labelText: 'Pilih Guru',
                       border: OutlineInputBorder(),
                     ),
-                    value: selectedTeacherId,
+                    initialValue: selectedTeacherId,
                     items: teachers
                         .map((t) => DropdownMenuItem<String>(
                               value: t['id'] as String,
