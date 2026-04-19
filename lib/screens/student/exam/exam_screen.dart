@@ -21,7 +21,6 @@ import 'sections/navigation_buttons_section.dart';
 import 'sections/question_card/question_card_section.dart';
 import 'sections/question_card/dialogs/submit_confirmation_dialog.dart';
 import 'sections/question_card/dialogs/question_navigator_dialog.dart';
-import 'sections/question_card/dialogs/keyboard_shortcuts_dialog.dart';
 import 'widgets/guard_mode_overlay.dart';
 
 class ExamScreen extends ConsumerStatefulWidget {
@@ -216,11 +215,6 @@ class _ExamScreenState extends ConsumerState<ExamScreen>
                       icon: const Icon(Icons.grid_view),
                       onPressed: _showQuestionNavigator,
                       tooltip: 'Navigasi Soal',
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.keyboard),
-                      onPressed: () => showKeyboardShortcutsDialog(context),
-                      tooltip: 'Shortcut Keyboard',
                     ),
                   ],
                   bottom: PreferredSize(

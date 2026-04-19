@@ -108,13 +108,9 @@ class SubjectCard extends StatelessWidget {
                 spacing: 6,
                 runSpacing: 4,
                 children: classes.map((c) {
-                  final gradeLevel = c['grade_level']?.toString() ?? '';
                   final className = (c['name'] as String?) ?? '';
-                  final label = gradeLevel.isNotEmpty
-                      ? '$gradeLevel $className'
-                      : className;
                   return Chip(
-                    label: Text(label,
+                    label: Text(className,
                         style: const TextStyle(fontSize: 11)),
                     visualDensity: VisualDensity.compact,
                     padding: EdgeInsets.zero,

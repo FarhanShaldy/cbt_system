@@ -507,9 +507,11 @@ class ExamCreationNotifier extends StateNotifier<ExamCreationState> {
       debugPrint('[ExamCreation] Parsed ${parsed['mc']?.length ?? 0} soal MC');
       debugPrint('[ExamCreation] Parsed ${parsed['essay']?.length ?? 0} soal Essay');
 
+      final includeMc = state.examType != 'essay';
+      final includeEssay = state.examType != 'multiple_choice';
       state = state.copyWith(
-        mcQuestions: [...state.mcQuestions, ...parsed['mc'] ?? []],
-        essayQuestions: [...state.essayQuestions, ...parsed['essay'] ?? []],
+        mcQuestions: [...state.mcQuestions, if (includeMc) ...parsed['mc'] ?? []],
+        essayQuestions: [...state.essayQuestions, if (includeEssay) ...parsed['essay'] ?? []],
       );
       debugPrint('=== [ExamCreation] parseFiles() SELESAI ===');
     } catch (e, stackTrace) {

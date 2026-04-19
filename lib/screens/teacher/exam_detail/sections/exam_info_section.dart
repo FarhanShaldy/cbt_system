@@ -93,7 +93,7 @@ class ExamInfoSection extends ConsumerWidget {
           context,
           Icons.people_outline,
           'Kelas',
-          '${exam['classes']?['name'] ?? 'N/A'} (Kelas ${exam['classes']?['grade_level'] ?? 'N/A'})',
+          exam['classes']?['name'] ?? 'N/A',
         ),
         _buildInfoRow(context, Icons.category_outlined, 'Tipe Ujian',
             exam['exam_types']?['name'] ?? 'N/A'),

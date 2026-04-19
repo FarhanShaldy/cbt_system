@@ -57,10 +57,8 @@ class SupervisedExamCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final title = exam['title'] as String? ?? '-';
     final subjectName = exam['subjects']?['name'] as String? ?? '-';
-    final gradeLevel = exam['classes']?['grade_level']?.toString() ?? '';
     final className = exam['classes']?['name'] as String? ?? '-';
-    final classLabel =
-        gradeLevel.isNotEmpty ? '$gradeLevel $className' : className;
+    final classLabel = className;
     final typeName = exam['exam_types']?['name'] as String? ?? '-';
     final status = exam['status'] as String?;
     final startTime = _formatDate(exam['start_time'] as String?);

@@ -64,16 +64,6 @@ class AppSidebar extends ConsumerWidget {
             label: 'Pengawas',
             route: '/teacher/supervision',
           ),
-          _SidebarMenuItem(
-            icon: Icons.edit_note,
-            label: 'Bank Soal',
-            route: '/teacher/question-bank',
-          ),
-          _SidebarMenuItem(
-            icon: Icons.assessment,
-            label: 'Hasil',
-            route: '/teacher/results',
-          ),
         ];
 
       case UserRole.admin:
@@ -107,16 +97,6 @@ class AppSidebar extends ConsumerWidget {
             icon: Icons.quiz,
             label: 'Ujian',
             route: '/admin/exams',
-          ),
-          _SidebarMenuItem(
-            icon: Icons.help_outline,
-            label: 'Bank Soal',
-            route: '/admin/question-bank',
-          ),
-          _SidebarMenuItem(
-            icon: Icons.settings,
-            label: 'Pengaturan',
-            route: '/admin/settings',
           ),
         ];
 

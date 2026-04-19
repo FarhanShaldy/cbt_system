@@ -87,7 +87,7 @@ class ConfigSection extends ConsumerWidget {
               ),
               items: state.filteredClasses.map((c) => DropdownMenuItem<String>(
                 value: (c['id'] as String?) ?? '',
-                child: Text('${(c['grade_level'] as Object?) ?? ''} ${(c['name'] as String?) ?? ''}',
+                child: Text((c['name'] as String?) ?? '',
                     overflow: TextOverflow.ellipsis),
               )).toList(),
               onChanged: state.selectedSubjectId == null
@@ -122,7 +122,7 @@ class ConfigSection extends ConsumerWidget {
               ),
               items: state.examTypes.map((t) => DropdownMenuItem<String>(
                 value: t['id'] as String,
-                child: Text('${t['name']} (${t['duration_minutes']} menit)',
+                child: Text(t['name'] as String,
                     overflow: TextOverflow.ellipsis),
               )).toList(),
               onChanged: (v) { if (v != null) notifier.selectExamType(v); },
@@ -132,6 +132,7 @@ class ConfigSection extends ConsumerWidget {
 
             // Durasi
             TextFormField(
+              key: ValueKey('duration_${state.durationMinutes}'),
               initialValue: state.durationMinutes.toString(),
               decoration: const InputDecoration(
                 labelText: 'Durasi (menit)',

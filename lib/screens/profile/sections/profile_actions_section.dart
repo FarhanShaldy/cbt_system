@@ -1,10 +1,11 @@
 // ══════════════════════════════════════════════════════════════
 // FILE   : profile_actions_section.dart
 // SECTION: Aksi Profil
-// Fungsi : Card aksi (edit profil, ubah password, notifikasi)
+// Fungsi : Card aksi (edit profil, ubah password)
 //          dan tombol logout (hanya mobile)
 // State  : authProviderProvider, notificationProvider
-// Methods: _showEditProfileDialog(), _showLogoutConfirmation()
+// Methods: _showEditProfileDialog(), _showChangePasswordDialog(),
+//          _showLogoutConfirmation()
 // ══════════════════════════════════════════════════════════════
 
 import 'package:flutter/material.dart';
@@ -56,23 +57,7 @@ class ProfileActionsSection extends ConsumerWidget {
                       color: Theme.of(context).colorScheme.primary),
                   title: const Text('Ubah Password'),
                   trailing: const Icon(Icons.arrow_forward_ios),
-                  onTap: () {
-                    ref.read(notificationProvider.notifier).showInfo(
-                          'Fitur ubah password akan segera tersedia',
-                        );
-                  },
-                ),
-                const Divider(),
-                ListTile(
-                  leading: Icon(Icons.notifications,
-                      color: Theme.of(context).colorScheme.primary),
-                  title: const Text('Notifikasi'),
-                  trailing: const Icon(Icons.arrow_forward_ios),
-                  onTap: () {
-                    ref.read(notificationProvider.notifier).showInfo(
-                          'Fitur notifikasi akan segera tersedia',
-                        );
-                  },
+                  onTap: () => _showChangePasswordDialog(context, ref, auth),
                 ),
               ],
             ),
@@ -231,6 +216,171 @@ class ProfileActionsSection extends ConsumerWidget {
         },
       ),
     );
+  }
+
+  Future<void> _showChangePasswordDialog(
+      BuildContext context, WidgetRef ref, dynamic auth) async {
+    final formKey = GlobalKey<FormState>();
+    final currentPasswordController = TextEditingController();
+    final newPasswordController = TextEditingController();
+    final confirmPasswordController = TextEditingController();
+    bool isSaving = false;
+    bool showCurrent = false;
+    bool showNew = false;
+    bool showConfirm = false;
+
+    await showDialog<void>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setState) {
+          return AlertDialog(
+            title: const Text('Ubah Password'),
+            content: Form(
+              key: formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextFormField(
+                    controller: currentPasswordController,
+                    obscureText: !showCurrent,
+                    decoration: InputDecoration(
+                      labelText: 'Password Saat Ini',
+                      border: const OutlineInputBorder(),
+                      prefixIcon: const Icon(Icons.lock_outline),
+                      suffixIcon: IconButton(
+                        icon: Icon(showCurrent
+                            ? Icons.visibility_off
+                            : Icons.visibility),
+                        onPressed: () =>
+                            setState(() => showCurrent = !showCurrent),
+                      ),
+                    ),
+                    validator: (v) =>
+                        (v == null || v.isEmpty) ? 'Wajib diisi' : null,
+                  ),
+                  const SizedBox(height: AppTheme.spacingMd),
+                  TextFormField(
+                    controller: newPasswordController,
+                    obscureText: !showNew,
+                    decoration: InputDecoration(
+                      labelText: 'Password Baru',
+                      border: const OutlineInputBorder(),
+                      prefixIcon: const Icon(Icons.lock),
+                      suffixIcon: IconButton(
+                        icon: Icon(
+                            showNew ? Icons.visibility_off : Icons.visibility),
+                        onPressed: () => setState(() => showNew = !showNew),
+                      ),
+                    ),
+                    validator: (v) {
+                      if (v == null || v.isEmpty) return 'Wajib diisi';
+                      if (v.length < 6) return 'Minimal 6 karakter';
+                      if (v == currentPasswordController.text) {
+                        return 'Password baru tidak boleh sama dengan yang lama';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: AppTheme.spacingMd),
+                  TextFormField(
+                    controller: confirmPasswordController,
+                    obscureText: !showConfirm,
+                    decoration: InputDecoration(
+                      labelText: 'Konfirmasi Password Baru',
+                      border: const OutlineInputBorder(),
+                      prefixIcon: const Icon(Icons.lock),
+                      suffixIcon: IconButton(
+                        icon: Icon(showConfirm
+                            ? Icons.visibility_off
+                            : Icons.visibility),
+                        onPressed: () =>
+                            setState(() => showConfirm = !showConfirm),
+                      ),
+                    ),
+                    validator: (v) {
+                      if (v == null || v.isEmpty) return 'Wajib diisi';
+                      if (v != newPasswordController.text) {
+                        return 'Password tidak cocok';
+                      }
+                      return null;
+                    },
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: isSaving ? null : () => Navigator.pop(context),
+                child: const Text('Batal'),
+              ),
+              ElevatedButton(
+                onPressed: isSaving
+                    ? null
+                    : () async {
+                        if (!formKey.currentState!.validate()) return;
+                        setState(() => isSaving = true);
+                        try {
+                          // Verifikasi password lama via re-autentikasi
+                          await Supabase.instance.client.auth
+                              .signInWithPassword(
+                            email: auth.email as String,
+                            password: currentPasswordController.text,
+                          );
+                          // Ganti password di Supabase Auth
+                          await Supabase.instance.client.auth.updateUser(
+                            UserAttributes(
+                                password: newPasswordController.text),
+                          );
+                          if (context.mounted) {
+                            ref
+                                .read(notificationProvider.notifier)
+                                .showSuccess('Password berhasil diubah');
+                            Navigator.pop(context);
+                          }
+                        } on AuthException catch (e) {
+                          if (context.mounted) {
+                            final msg = e.message
+                                    .contains('Invalid login credentials')
+                                ? 'Password saat ini salah'
+                                : e.message;
+                            ref
+                                .read(notificationProvider.notifier)
+                                .showError(msg);
+                            setState(() => isSaving = false);
+                          }
+                        } catch (e) {
+                          if (context.mounted) {
+                            ref
+                                .read(notificationProvider.notifier)
+                                .showError('Gagal mengubah password: $e');
+                            setState(() => isSaving = false);
+                          }
+                        }
+                      },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.primaryBlue,
+                  foregroundColor: AppTheme.pureWhite,
+                ),
+                child: isSaving
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AppTheme.pureWhite,
+                        ),
+                      )
+                    : const Text('Simpan'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+
+    currentPasswordController.dispose();
+    newPasswordController.dispose();
+    confirmPasswordController.dispose();
   }
 
   Future<bool> _showLogoutConfirmation(BuildContext context) async {

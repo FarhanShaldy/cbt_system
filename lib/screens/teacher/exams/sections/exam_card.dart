@@ -26,7 +26,6 @@ class ExamCard extends StatelessWidget {
     final examId = exam['id'];
     final subject = exam['subjects']?['name'] ?? 'N/A';
     final className = exam['classes']?['name'] ?? 'N/A';
-    final gradeLevel = exam['classes']?['grade_level'] ?? '';
     final examType = exam['exam_types']?['name'] ?? 'N/A';
     final questionCount = exam['question_count'] ?? 0;
     final statusDb = exam['status'] ?? 'Draft';
@@ -135,7 +134,7 @@ class ExamCard extends StatelessWidget {
                   SizedBox(width: isSmallScreen ? 3 : 4),
                   Flexible(
                     child: Text(
-                      '$className (Kelas $gradeLevel)',
+                      className,
                       style:
                           Theme.of(context).textTheme.bodySmall?.copyWith(
                                 color: Theme.of(context)

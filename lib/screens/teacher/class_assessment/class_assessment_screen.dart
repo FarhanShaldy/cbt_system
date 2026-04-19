@@ -27,8 +27,7 @@ class ClassAssessmentScreen extends ConsumerWidget {
     this.gradeLevel,
   });
 
-  String get _classLabel =>
-      gradeLevel != null ? '$gradeLevel $className' : className;
+  String get _classLabel => className;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

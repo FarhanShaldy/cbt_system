@@ -58,7 +58,7 @@ class ConfigSection extends ConsumerWidget {
                   .map((c) => DropdownMenuItem<String>(
                         value: c['id'] as String,
                         child: Text(
-                            '${c['name']} (Kelas ${c['grade_level']})',
+                            (c['name'] as String?) ?? '',
                             overflow: TextOverflow.ellipsis),
                       ))
                   .toList(),
@@ -97,7 +97,7 @@ class ConfigSection extends ConsumerWidget {
                   .map((t) => DropdownMenuItem<String>(
                         value: t['id'] as String,
                         child: Text(
-                            '${t['name']} (${t['duration_minutes']} menit)',
+                            t['name'] as String,
                             overflow: TextOverflow.ellipsis),
                       ))
                   .toList(),

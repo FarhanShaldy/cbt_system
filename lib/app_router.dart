@@ -25,14 +25,11 @@ import 'screens/teacher/subjects/subjects_screen.dart';
 import 'screens/teacher/subjects/subject_detail_screen.dart';
 import 'screens/teacher/supervision/supervision_screen.dart';
 import 'screens/teacher/class_assessment/class_assessment_screen.dart';
-import 'screens/teacher/question_bank_screen.dart';
-import 'screens/teacher/results_screen.dart';
 import 'screens/teacher/manual_review/manual_review_screen.dart';
 import 'screens/admin/dashboard/dashboard_screen.dart';
 import 'screens/admin/exams/exams_screen.dart';
 import 'screens/admin/exam_edit/exam_edit_screen.dart';
 import 'screens/admin/exam_monitor/exam_monitor_screen.dart';
-import 'screens/admin/admin_question_bank.dart';
 import 'screens/admin/exam_detail/exam_detail_screen.dart';
 import 'screens/admin/user_management/user_management_screen.dart';
 import 'screens/admin/user_detail/user_detail_screen.dart';
@@ -324,16 +321,6 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => const SupervisionScreen(),
           ),
           GoRoute(
-            path: 'questions',
-            name: 'teacher_questions',
-            builder: (context, state) => const QuestionBankScreen(),
-          ),
-          GoRoute(
-            path: 'results',
-            name: 'teacher_results',
-            builder: (context, state) => const ResultsScreen(),
-          ),
-          GoRoute(
             path: 'profile',
             name: 'teacher_profile',
             builder: (context, state) => const ProfileScreen(),
@@ -355,11 +342,6 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: 'dashboard',
             name: 'admin_dashboard',
             builder: (context, state) => const AdminDashboardScreen(),
-          ),
-          GoRoute(
-            path: 'questions',
-            name: 'admin_questions',
-            builder: (context, state) => const AdminQuestionBankScreen(),
           ),
           GoRoute(
             path: 'users',

@@ -77,8 +77,8 @@ class _ExamImportScreenState extends ConsumerState<ExamImportScreen> {
       // Load classes directly from Supabase
       final classes = await _supabase
           .from('classes')
-          .select('id, name, grade_level')
-          .order('grade_level, name');
+          .select('id, name')
+          .order('name');
       
       // Load exam types
       final examTypes = await ExamLookupService.getExamTypes();

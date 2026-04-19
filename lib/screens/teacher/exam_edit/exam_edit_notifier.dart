@@ -591,10 +591,12 @@ class ExamEditNotifier extends StateNotifier<ExamEditState> {
       debugPrint('[ExamEdit] Parsed ${parsed['mc']?.length ?? 0} soal MC');
       debugPrint('[ExamEdit] Parsed ${parsed['essay']?.length ?? 0} soal Essay');
 
+      final includeMc = state.examType != 'essay';
+      final includeEssay = state.examType != 'multiple_choice';
       // REPLACE — soal lama diganti dengan hasil import
       state = state.copyWith(
-        mcQuestions: parsed['mc'] ?? [],
-        essayQuestions: parsed['essay'] ?? [],
+        mcQuestions: includeMc ? parsed['mc'] ?? [] : [],
+        essayQuestions: includeEssay ? parsed['essay'] ?? [] : [],
         hasUnsavedData: true,
       );
       debugPrint('=== [ExamEdit] parseFiles() SELESAI ===');

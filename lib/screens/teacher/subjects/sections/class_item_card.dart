@@ -22,11 +22,7 @@ class ClassItemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final className = cls['name'] as String? ?? '';
-    final gradeLevel = cls['grade_level'];
     final classId = cls['id'] as String? ?? '';
-    final gradeLevelStr = gradeLevel?.toString() ?? '';
-    final label =
-        gradeLevelStr.isNotEmpty ? '$gradeLevelStr $className' : className;
 
     return Card(
       elevation: AppTheme.elevationSm,
@@ -37,7 +33,7 @@ class ClassItemCard extends StatelessWidget {
           extra: {
             'subjectName': subjectName,
             'className': className,
-            'gradeLevel': gradeLevel,
+            'gradeLevel': null,
           },
         ),
         borderRadius: BorderRadius.circular(AppTheme.radiusMd),
@@ -48,7 +44,7 @@ class ClassItemCard extends StatelessWidget {
               CircleAvatar(
                 backgroundColor: AppTheme.materialGreen,
                 child: Text(
-                  gradeLevelStr.isNotEmpty ? gradeLevelStr : className[0],
+                  className.isNotEmpty ? className[0] : '?',
                   style: const TextStyle(
                     color: AppTheme.pureWhite,
                     fontWeight: FontWeight.bold,
@@ -62,7 +58,7 @@ class ClassItemCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      label,
+                      className,
                       style: Theme.of(context)
                           .textTheme
                           .titleMedium
