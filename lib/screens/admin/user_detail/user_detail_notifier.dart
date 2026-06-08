@@ -16,12 +16,14 @@ import '../../../services/admin/admin_user_detail_service.dart';
 
 class UserDetailState {
   final Map<String, dynamic>? userData;
+  final Map<String, dynamic>? teacherData;
   final Map<String, dynamic>? studentData;
   final List<Map<String, dynamic>> classes;
   final bool isLoading;
 
   const UserDetailState({
     this.userData,
+    this.teacherData,
     this.studentData,
     this.classes = const [],
     this.isLoading = true,
@@ -29,6 +31,7 @@ class UserDetailState {
 
   UserDetailState copyWith({
     Map<String, dynamic>? userData,
+    Map<String, dynamic>? teacherData,
     Map<String, dynamic>? studentData,
     List<Map<String, dynamic>>? classes,
     bool? isLoading,
@@ -36,6 +39,7 @@ class UserDetailState {
   }) {
     return UserDetailState(
       userData: userData ?? this.userData,
+      teacherData: teacherData ?? this.teacherData,
       studentData: clearStudentData ? null : (studentData ?? this.studentData),
       classes: classes ?? this.classes,
       isLoading: isLoading ?? this.isLoading,
@@ -75,11 +79,11 @@ class UserDetailNotifier extends StateNotifier<UserDetailState> {
           roleSpecificData = null;
         }
       } else if (users['role'] == 'Teacher') {
+        final teachingClassesCount =
+            await AdminUserDetailService.countTeachingClasses(_userId);
         roleSpecificData = {
           'role': 'Teacher',
-          'classes': [],
-          'teaching_classes_count': 0,
-          'info': 'Data kelas yang diampu belum tersedia',
+          'teaching_classes_count': teachingClassesCount,
         };
       }
 

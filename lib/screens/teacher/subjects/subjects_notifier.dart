@@ -7,6 +7,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../services/teacher/teacher_subject_service.dart';
+import '../../../services/teacher/teacher_assessment_service.dart';
 
 class SubjectsState {
   final List<Map<String, dynamic>> subjects;
@@ -20,6 +21,8 @@ class SubjectsState {
     this.errorMessage,
     this.searchQuery = '',
   });
+
+  
 
   List<Map<String, dynamic>> get filteredSubjects {
     if (searchQuery.isEmpty) return subjects;

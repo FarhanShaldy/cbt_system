@@ -4,7 +4,7 @@
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY"/>
 
     <application
-        android:label="CBT Farhan"
+        android:label="CBT System"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

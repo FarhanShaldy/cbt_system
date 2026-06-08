@@ -11,6 +11,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../dashboard_notifier.dart';
 import '../../../../theme/app_theme.dart';
+import 'package:go_router/go_router.dart';
+
 
 class StatisticsSection extends ConsumerWidget {
   const StatisticsSection({super.key});
@@ -46,6 +48,7 @@ class StatisticsSection extends ConsumerWidget {
                 Icons.quiz_outlined,
                 AppTheme.primaryBlue,
                 isSmallScreen,
+                () => context.push('/teacher/exams'),
               ),
             ),
             SizedBox(width: isSmallScreen ? 8.0 : AppTheme.spacingMd),
@@ -57,6 +60,7 @@ class StatisticsSection extends ConsumerWidget {
                 Icons.people_outline,
                 AppTheme.materialGreen,
                 isSmallScreen,
+                null, // No onTap for this card
               ),
             ),
           ],
@@ -70,8 +74,12 @@ class StatisticsSection extends ConsumerWidget {
                 'Rata-rata Nilai',
                 '${stats['overall_average_score']}',
                 Icons.assessment_outlined,
-                AppTheme.accentYellowOrange,
+                (double.tryParse(stats['overall_average_score']?.toString() ?? '') ?? 0) >= 70
+                    ? AppTheme.materialGreen
+                    : AppTheme.materialRed,
                 isSmallScreen,
+                () => context.push('/teacher/subjects/'),
+
               ),
             ),
             SizedBox(width: isSmallScreen ? 8.0 : AppTheme.spacingMd),
@@ -85,6 +93,9 @@ class StatisticsSection extends ConsumerWidget {
                     ? AppTheme.materialGreen
                     : AppTheme.materialRed,
                 isSmallScreen,
+                () => context.push('/teacher/subjects/'),
+
+
               ),
             ),
           ],
@@ -100,10 +111,14 @@ class StatisticsSection extends ConsumerWidget {
     IconData icon,
     Color color,
     bool isSmallScreen,
+    VoidCallback? onTap,
   ) {
     return Card(
       elevation: AppTheme.elevationSm,
       color: Theme.of(context).colorScheme.surfaceContainer,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
       child: Padding(
         padding: EdgeInsets.all(isSmallScreen ? AppTheme.spacingSm : AppTheme.spacingMd),
         child: Column(
@@ -130,6 +145,7 @@ class StatisticsSection extends ConsumerWidget {
           ],
         ),
       ),
+      )
     );
   }
 }

@@ -161,14 +161,19 @@ class TeacherSessionService {
 
       final avgScoreResult = await _supabase
           .from('student_results')
-          .select('score')
+          .select('percentage')
           .eq('exam_id', examId);
 
       double avgScore = 0;
       if (avgScoreResult.isNotEmpty) {
-        final totalScore = avgScoreResult.fold<int>(
-            0, (sum, result) => sum + (result['score'] as int));
-        avgScore = totalScore / avgScoreResult.length;
+        final totalPercentage = avgScoreResult.fold<num>(
+            0, (sum, result) => sum + (result['percentage'] as num));
+        avgScore = totalPercentage / avgScoreResult.length;
+        
+        debugPrint('🧮 [ExamStats] Exam ${examId.substring(0, 8)} → ${avgScoreResult.length} results, total=${totalPercentage.toStringAsFixed(1)}, avg=${avgScore.toStringAsFixed(1)}');
+        debugPrint('🧮 [ExamStats] Percentages: ${avgScoreResult.map((r) => r['percentage']).join(', ')}');
+      } else {
+        debugPrint('🧮 [ExamStats] Exam ${examId.substring(0, 8)} → 0 results, avg=0.0');
       }
 
       return {

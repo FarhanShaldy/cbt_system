@@ -94,6 +94,8 @@ class ClassAssessmentNotifier
         isLoading: false,
       );
       debugPrint('[ClassAssessment] Loaded: ${state.totalExams} exams');
+      debugPrint('[ClassAssessment] Overall Avg: ${state.overallAverage}');
+      debugPrint('[ClassAssessment] Total Students: ${state.totalStudents}');
     } catch (e, st) {
       debugPrint('[ClassAssessment] ERROR: $e\n$st');
       if (!mounted) return;

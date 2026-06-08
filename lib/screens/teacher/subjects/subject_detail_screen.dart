@@ -5,6 +5,7 @@
 // ══════════════════════════════════════════════════════════════
 
 import 'package:flutter/material.dart';
+import '../../../services/teacher/teacher_assessment_service.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/responsive_layout_wrapper.dart';
 import 'sections/class_item_card.dart';
@@ -184,14 +185,50 @@ class _SubjectDetailBody extends StatelessWidget {
             ),
           )
         else
-          ...classes.map((cls) => Padding(
-                padding: const EdgeInsets.only(bottom: AppTheme.spacingMd),
-                child: ClassItemCard(
-                  cls: cls,
-                  subjectId: subjectId,
-                  subjectName: subjectName,
-                ),
-              )),
+          FutureBuilder<List<Map<String, dynamic>>>(
+            future: Future.wait(classes.map((cls) async {
+              final result = await TeacherAssessmentService.getClassAssessment(
+                subjectId: subjectId,
+                classId: cls['id'],
+              );
+              return {
+                'class': cls,
+                'overallAverage': result['overall_average'] as double?,
+              };
+            })),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              
+              if (snapshot.hasError) {
+                return Center(
+                  child: Text('Error: ${snapshot.error}'),
+                );
+              }
+              
+              if (!snapshot.hasData) {
+                return const SizedBox.shrink();
+              }
+              
+              final classDataList = snapshot.data!;
+              return Column(
+                children: classDataList.map((data) {
+                  final cls = data['class'] as Map<String, dynamic>;
+                  final overallAverage = data['overallAverage'] as double?;
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: AppTheme.spacingMd),
+                    child: ClassItemCard(
+                      cls: cls,
+                      subjectId: subjectId,
+                      subjectName: subjectName,
+                      overallAverage: overallAverage,
+                    ),
+                  );
+                }).toList(),
+              );
+            },
+          ),
       ],
     );
   }

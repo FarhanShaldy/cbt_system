@@ -7,18 +7,26 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../../theme/app_theme.dart';
 
+
 class SubjectCard extends StatelessWidget {
   final Map<String, dynamic> subject;
-
+  
   const SubjectCard({super.key, required this.subject});
 
+  Color _avgColor(double? v) {
+    if (v == null) return AppTheme.navyDarkGray;
+    if (v >= 80) return AppTheme.materialGreen;
+    if (v >= 60) return AppTheme.materialOrange;
+    return AppTheme.materialRed;
+  }
   @override
   Widget build(BuildContext context) {
     final name = subject['name'] as String? ?? '';
     final classes =
         (subject['classes'] as List<Map<String, dynamic>>?) ?? [];
     final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
-
+    final averageScore = subject['average_score'] as double?;
+    final avgColor = _avgColor(averageScore);
     return Card(
       elevation: AppTheme.elevationSm,
       color: Theme.of(context).colorScheme.surfaceContainer,
@@ -89,6 +97,24 @@ class SubjectCard extends StatelessWidget {
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
+                ),
+                Expanded(child: Container()), // spacer
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: avgColor.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    averageScore != null
+                        ? 'Rata-rata: ${averageScore.toStringAsFixed(1)}'
+                        : 'Belum ada nilai',
+                    style: TextStyle(
+                      color: avgColor,
+                      fontSize: 12,
+                    ),
+                  ),
                 ),
               ],
             ),

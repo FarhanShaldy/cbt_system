@@ -7,7 +7,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../auth_service.dart';
-import 'teacher_session_service.dart';
+import 'teacher_assessment_service.dart';
 
 class TeacherDashboardService {
   static final SupabaseClient _supabase = Supabase.instance.client;
@@ -22,7 +22,7 @@ class TeacherDashboardService {
 
       final totalExams = await _supabase
           .from('exams')
-          .select('id, start_time, end_time')
+          .select('id, class_id, start_time, end_time')
           .eq('created_by', teacherId);
 
       final activeExams = await _supabase
@@ -53,13 +53,27 @@ class TeacherDashboardService {
           .select('exam_id, student_id, start_time')
           .eq('status', 'In Progress');
 
+      // Ambil semua subject_id dari teacher_courses untuk guru ini
+      final teacherCourses = await _supabase
+          .from('teacher_courses')
+          .select('subject_id')
+          .eq('teacher_id', teacherId);
+
+      final subjectIds = teacherCourses.map((c) => c['subject_id'] as String).toList();
+
+      // Jika tidak ada subject_id, gunakan dummy ID
+      final firstSubjectId = subjectIds.isNotEmpty ? subjectIds[0] : 'dummy-subject-id-123';
+
       final teacherClasses = await _supabase
           .from('teacher_courses')
           .select('class_id')
           .eq('teacher_id', teacherId);
 
-      final classIds =
+      final classIds = 
           teacherClasses.map((c) => c['class_id'] as String).toList();
+          
+      final examIds = 
+          totalExams.map((e) => e['id'] as String).toList();
 
       int totalStudents = 0;
       if (classIds.isNotEmpty) {
@@ -70,28 +84,62 @@ class TeacherDashboardService {
             .length;
       }
 
+      int passedstudentcounts = 0;
       int totalParticipants = 0;
-      int totalCompleted = 0;
+      int totalCompleted = 0; // Tetap dipertahankan jika komponen UI lain membutuhkannya
       double overallAverage = 0.0;
+      double sumOfClassAverages = 0.0;
+      double sumofOveralAvarages = 0.0;
+      int qualifiedClassCount = 0;
+      
+      // 🌟 VARIABEL BARU: Menampung total slot evaluasi (Jumlah Siswa Unik x Jumlah Mapel)
+      int totalEvaluationSlots = 0; 
       List<Map<String, dynamic>> examStatsList = [];
 
-      for (final exam in totalExams) {
-        final stats = await TeacherSessionService.getExamStatistics(exam['id']);
-        totalParticipants += stats['total_participants'] as int;
-        totalCompleted += stats['completed_participants'] as int;
-        overallAverage +=
-            double.tryParse(stats['average_score'].toString()) ?? 0.0;
+      // Ambal relasi kombinasi pasangan subject_id dan class_id murni dari teacher_courses
+      final coursesRaw = await _supabase
+          .from('teacher_courses')
+          .select('subject_id, class_id')
+          .eq('teacher_id', teacherId);
 
-        examStatsList.add({
-          'exam_id': exam['id'],
-          'total_participants': stats['total_participants'],
-          'completed_participants': stats['completed_participants'],
-          'average_score': stats['average_score'],
-        });
+      // Loop berdasarkan relasi mengajar yang valid agar subject_id tidak ter-hardcode lagi
+      for (final course in (coursesRaw as List)) {
+        final sId = course['subject_id'] as String? ?? '';
+        final cId = course['class_id'] as String? ?? '';
+        if (sId.isEmpty || cId.isEmpty) continue;
+
+        final classAssessment = await TeacherAssessmentService.getClassAssessment(
+          subjectId: sId,
+          classId: cId,
+        );
+        
+        final classOverallAvg = classAssessment['overall_average'] as double?;
+        final numExamsInClass = classAssessment['total_exams'] as int? ?? 0;
+        
+        // 🌟 AMBIL JUMLAH FISIK SISWA UNIK DI KELAS INI
+        final studentsInClass = classAssessment['total_students'] as int? ?? 0; 
+
+        // Akumulasi total siswa lulus dari semua kelas/ujian yang diajar
+        passedstudentcounts += classAssessment['passed_student_count'] as int? ?? 0;
+        
+        // Tetap hitung totalCompleted jika variabel ini dipakai untuk statistik counter teks biasa
+        totalCompleted += numExamsInClass; 
+
+        // 🌟 AKUMULASIKAN TOTAL SLOT EVALUASI (3 siswa di kelas MTK + 3 siswa di kelas Fisika = 6 slot)
+        totalEvaluationSlots += studentsInClass;
+
+        if (classOverallAvg != null && numExamsInClass > 0) {
+          sumOfClassAverages += classOverallAvg;
+          qualifiedClassCount++;
+        }
       }
 
-      overallAverage =
-          totalExams.isNotEmpty ? overallAverage / totalExams.length : 0.0;
+      // Hitung rata-rata keseluruhan dari seluruh kelas & mata pelajaran yang aktif
+      overallAverage = qualifiedClassCount > 0
+          ? sumOfClassAverages / qualifiedClassCount
+          : 0.0;
+
+      debugPrint('🏁 [Dashboard] Final: sum=${sumOfClassAverages.toStringAsFixed(1)}, count=$qualifiedClassCount, avg=${overallAverage.toStringAsFixed(1)}');
 
       return {
         'total_exams': totalExams.length,
@@ -103,11 +151,14 @@ class TeacherDashboardService {
         'total_participants': totalParticipants,
         'total_completed': totalCompleted,
         'overall_average_score': overallAverage.toStringAsFixed(1),
-        'completion_rate': totalParticipants > 0
-            ? ((totalCompleted / totalParticipants) * 100).toStringAsFixed(1)
+        
+        // 🌟 UBAH BAGIAN INI AGAR MEMBAGI DENGAN TOTAL SLOT EVALUASI SISWA UNIK
+        'completion_rate': totalEvaluationSlots > 0
+            ? ((passedstudentcounts / totalEvaluationSlots) * 100).toStringAsFixed(1)
             : '0.0',
         'exam_stats_list': examStatsList,
       };
+
     } catch (e) {
       debugPrint('Error getting teacher dashboard stats: $e');
       return {

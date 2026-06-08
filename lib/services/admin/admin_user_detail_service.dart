@@ -102,4 +102,13 @@ class AdminUserDetailService {
     }
     await _supabase.from('users').delete().eq('id', userId);
   }
+
+  // Menghitung jumlah kelas yang diampu guru (jika role Teacher)
+  static Future<int> countTeachingClasses(String userId) async {
+    final result = await _supabase
+        .from('teacher_courses')
+        .select('id')
+        .eq('teacher_id', userId);
+    return result.length; // Jumlah row = jumlah kelas yang diampu
+  }
 }

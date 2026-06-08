@@ -7,22 +7,35 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../../theme/app_theme.dart';
 
+
 class ClassItemCard extends StatelessWidget {
   final Map<String, dynamic> cls;
   final String subjectId;
   final String subjectName;
+  final double? overallAverage;
 
   const ClassItemCard({
     super.key,
     required this.cls,
     required this.subjectId,
     required this.subjectName,
+    this.overallAverage,
   });
+
+  Color _avgColor(double? v) {
+    if (v == null) return AppTheme.navyDarkGray;
+    if (v >= 80) return AppTheme.materialGreen;
+    if (v >= 60) return AppTheme.materialOrange;
+    return AppTheme.materialRed;
+  }
+
 
   @override
   Widget build(BuildContext context) {
     final className = cls['name'] as String? ?? '';
     final classId = cls['id'] as String? ?? '';
+     final avgColor = _avgColor(overallAverage);
+
 
     return Card(
       elevation: AppTheme.elevationSm,
@@ -75,6 +88,25 @@ class ClassItemCard extends StatelessWidget {
                   ],
                 ),
               ),
+              if (overallAverage != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                  color: avgColor.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    overallAverage != null
+                        ? 'Rata-rata: ${overallAverage?.toStringAsFixed(2)}'
+                        : 'Belum ada nilai',
+                    style: TextStyle(
+                      color: avgColor,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+              const SizedBox(width: 4),
               const Icon(Icons.arrow_forward_ios,
                   size: 16, color: AppTheme.navyDarkGray),
             ],

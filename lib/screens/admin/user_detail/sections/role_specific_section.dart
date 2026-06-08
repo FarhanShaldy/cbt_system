@@ -216,7 +216,7 @@ class RoleSpecificSection extends ConsumerWidget {
               ),
               child: Row(
                 children: [
-                  Icon(Icons.info_outline,
+                  Icon(Icons.info_outlined,
                       color: Theme.of(context).colorScheme.primary,
                       size: 20),
                   const SizedBox(width: 8),
@@ -234,14 +234,6 @@ class RoleSpecificSection extends ConsumerWidget {
               ),
             ),
           const SizedBox(height: 8),
-          Text(
-            '📚 Fitur penugasan kelas akan tersedia di versi mendatang',
-            style: TextStyle(
-              fontSize: 12,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-              fontStyle: FontStyle.italic,
-            ),
-          ),
         ],
       );
     }
