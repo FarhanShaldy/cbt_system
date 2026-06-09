@@ -60,12 +60,8 @@ class TeacherAssessmentService {
         if (sid.isNotEmpty) uniqueStudents.add(sid);
       }
 
-      final sumpassedstudent = await _supabase
-          .from('student_results')
-          .select('passed')
-          .inFilter('exam_id', exams.map((e) => e['id'] as String).toList())
-          .eq('passed', true);
-          debugPrint('[Service] jumlah passed student: ${sumpassedstudent.length}');
+      // Menggunakan ide Anda: sumpassedstudent diubah menjadi acuan angka biasa
+      int sumpassedstudentCount = 0;
       
       final sumsubjects = await _supabase
           .from('teacher_courses')
@@ -84,7 +80,7 @@ class TeacherAssessmentService {
           'overall_average': null,
           'total_exams': 0,
           'total_students': uniqueStudents.length,
-          'passed_student_count': sumpassedstudent.length,
+          'passed_student_count': sumpassedstudentCount,
           'sumsubjects' : sumsubjects.length,
           'sumclass' : sumclasses.length,
         };
@@ -100,7 +96,7 @@ class TeacherAssessmentService {
       debugPrint('[Service] STEP 2 - mulai enrichedExams');
       final scoresRaw = await _supabase
           .from('student_results')
-          .select('exam_id, percentage')
+          .select('exam_id, student_id, percentage')
           .inFilter('exam_id', examIds);
 
       // Kelompokkan percentage per exam_id
@@ -135,6 +131,37 @@ class TeacherAssessmentService {
           ? null 
           : sumExamAverages / exams.length;
         debugPrint('[Service] overallAvg: ${overallAvg?.toStringAsFixed(2)}');
+      
+      debugPrint('[Service] overallAvg: ${overallAvg?.toStringAsFixed(2)}');
+
+      // ================= RUMUS SEDERHANA DI BAWAH overallAvg =================
+      const double KKM = 75.0; 
+      final studentGradesMap = <String, List<num>>{};
+
+      // 1. Kelompokkan nilai berdasarkan student_id murni dari scoresRaw
+      for (final row in (scoresRaw as List)) {
+        final studentId = row['student_id'] as String? ?? '';
+        final percentage = (row['percentage'] as num?) ?? 0;
+
+        if (studentId.isNotEmpty) {
+          studentGradesMap.putIfAbsent(studentId, () => []).add(percentage);
+        }
+      }
+
+      // 2. Hitung rata-rata nilai rapor mapel siswa, jika >= KKM maka dia lulus
+      studentGradesMap.forEach((studentId, scoresList) {
+        if (scoresList.isNotEmpty) {
+          final totalScore = scoresList.fold<num>(0, (sum, item) => sum + item);
+          final studentAverage = totalScore / scoresList.length;
+
+          if (studentAverage >= KKM) {
+            sumpassedstudentCount++; // Menambah angka lulus ke acuan utama Anda
+          }
+        }
+      });
+      
+      debugPrint('📊 [Sukses Makro] Total Siswa Lulus Mapel Ini: $sumpassedstudentCount');
+      // =======================================================================
 
       //menghitung jumlah subject guru
       // ── 7. Hitung Persentase Kelulusan
@@ -151,7 +178,7 @@ class TeacherAssessmentService {
         'overall_average': overallAvg,
         'total_exams': exams.length,
         'total_students': uniqueStudents.length,
-        'passed_student_count': sumpassedstudent.length,
+        'passed_student_count': sumpassedstudentCount,
         'sumsubjects' : sumsubjects.length,
         'sumclass' : sumclasses.length,
 

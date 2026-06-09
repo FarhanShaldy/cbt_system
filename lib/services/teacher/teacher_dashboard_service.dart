@@ -83,26 +83,25 @@ class TeacherDashboardService {
             .where((s) => classIds.contains(s['class_id']))
             .length;
       }
+// === VARIABEL PENAMPUNG MAKRO ===
+      int totalSiswaLulusMakro = 0;
+      int totalKuotaSiswaMakro = 0;
 
       int passedstudentcounts = 0;
       int totalParticipants = 0;
-      int totalCompleted = 0; // Tetap dipertahankan jika komponen UI lain membutuhkannya
+      int totalCompleted = 0;
       double overallAverage = 0.0;
       double sumOfClassAverages = 0.0;
-      double sumofOveralAvarages = 0.0;
       int qualifiedClassCount = 0;
-      
-      // 🌟 VARIABEL BARU: Menampung total slot evaluasi (Jumlah Siswa Unik x Jumlah Mapel)
-      int totalEvaluationSlots = 0; 
       List<Map<String, dynamic>> examStatsList = [];
 
-      // Ambal relasi kombinasi pasangan subject_id dan class_id murni dari teacher_courses
+      // Ambil relasi kombinasi pasangan subject_id dan class_id murni dari teacher_courses
       final coursesRaw = await _supabase
           .from('teacher_courses')
           .select('subject_id, class_id')
           .eq('teacher_id', teacherId);
 
-      // Loop berdasarkan relasi mengajar yang valid agar subject_id tidak ter-hardcode lagi
+      // Loop berdasarkan relasi mengajar yang valid
       for (final course in (coursesRaw as List)) {
         final sId = course['subject_id'] as String? ?? '';
         final cId = course['class_id'] as String? ?? '';
@@ -113,24 +112,27 @@ class TeacherDashboardService {
           classId: cId,
         );
         
+        
         final classOverallAvg = classAssessment['overall_average'] as double?;
         final numExamsInClass = classAssessment['total_exams'] as int? ?? 0;
         
-        // 🌟 AMBIL JUMLAH FISIK SISWA UNIK DI KELAS INI
-        final studentsInClass = classAssessment['total_students'] as int? ?? 0; 
+        // Ambil data real dari tulang punggung (TeacherAssessmentService)
+        final totalSiswaDiKelas = classAssessment['total_students'] as int? ?? 0;
+        final totalSiswaLulusDiKelas = classAssessment['passed_student_count'] as int? ?? 0;
 
-        // Akumulasi total siswa lulus dari semua kelas/ujian yang diajar
-        passedstudentcounts += classAssessment['passed_student_count'] as int? ?? 0;
-        
-        // Tetap hitung totalCompleted jika variabel ini dipakai untuk statistik counter teks biasa
+
+        passedstudentcounts += totalSiswaLulusDiKelas;
         totalCompleted += numExamsInClass; 
-
-        // 🌟 AKUMULASIKAN TOTAL SLOT EVALUASI (3 siswa di kelas MTK + 3 siswa di kelas Fisika = 6 slot)
-        totalEvaluationSlots += studentsInClass;
 
         if (classOverallAvg != null && numExamsInClass > 0) {
           sumOfClassAverages += classOverallAvg;
           qualifiedClassCount++;
+        }
+
+        // === PERHITUNGAN MAKRO YANG BENAR ===
+        if (totalSiswaDiKelas > 0) {
+          totalKuotaSiswaMakro += totalSiswaDiKelas;       // Menghitung total kuota (3 + 3 = 6)
+          totalSiswaLulusMakro += totalSiswaLulusDiKelas; // Mengambil langsung jumlah siswa yang lulus (0 + 1 = 1)
         }
       }
 
@@ -139,7 +141,7 @@ class TeacherDashboardService {
           ? sumOfClassAverages / qualifiedClassCount
           : 0.0;
 
-      debugPrint('🏁 [Dashboard] Final: sum=${sumOfClassAverages.toStringAsFixed(1)}, count=$qualifiedClassCount, avg=${overallAverage.toStringAsFixed(1)}');
+      debugPrint('🏁 [Dashboard Makro Debug] Lulus: $totalSiswaLulusMakro | Total Kuota: $totalKuotaSiswaMakro');
 
       return {
         'total_exams': totalExams.length,
@@ -152,10 +154,11 @@ class TeacherDashboardService {
         'total_completed': totalCompleted,
         'overall_average_score': overallAverage.toStringAsFixed(1),
         
-        // 🌟 UBAH BAGIAN INI AGAR MEMBAGI DENGAN TOTAL SLOT EVALUASI SISWA UNIK
-        'completion_rate': totalEvaluationSlots > 0
-            ? ((passedstudentcounts / totalEvaluationSlots) * 100).toStringAsFixed(1)
+        // === UBAH BARIS INI ===
+        'completion_rate': totalKuotaSiswaMakro > 0
+            ? ((totalSiswaLulusMakro / totalKuotaSiswaMakro) * 100).toStringAsFixed(1)
             : '0.0',
+            
         'exam_stats_list': examStatsList,
       };
 
