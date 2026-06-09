@@ -309,16 +309,25 @@ class ExamCreationNotifier extends StateNotifier<ExamCreationState> {
   void selectClass(String id) =>
       state = state.copyWith(selectedClassId: id);
 
-  // Set tipe ujian dan auto-update durasi sesuai tipe yang dipilih
+  // Set tipe ujian dan auto-update durasi + waktu selesai sesuai tipe yang dipilih
   // Dipanggil oleh: config_section.dart → Dropdown Tipe Ujian
   void selectExamType(String id) {
     final selected = state.examTypes.firstWhere(
       (t) => t['id'] == id,
       orElse: () => {},
     );
+    
+    // 1. Ambil durasi baru dari tipe ujian (atau pakai durasi lama jika null)
+    final newDuration = selected['duration_minutes'] as int? ?? state.durationMinutes;
+    
+    // 2. Hitung endTime baru berdasarkan startTime yang ada + durasi baru
+    final newEndTime = state.startTime.add(Duration(minutes: newDuration));
+
+    // 3. Masukkan semua nilai baru ke dalam state secara bersamaan
     state = state.copyWith(
       selectedExamTypeId: id,
-      durationMinutes: selected['duration_minutes'] as int? ?? state.durationMinutes,
+      durationMinutes: newDuration,
+      endTime: newEndTime, // <--- Tambahkan ini agar waktu selesai langsung update
     );
   }
 
@@ -330,9 +339,17 @@ class ExamCreationNotifier extends StateNotifier<ExamCreationState> {
   void selectExamFormat(String format) =>
       state = state.copyWith(examType: format);
 
-  // Dipanggil oleh: config_section.dart → TextFormField Durasi
-  void updateDuration(int minutes) =>
-      state = state.copyWith(durationMinutes: minutes);
+ // Dipanggil oleh: config_section.dart → TextFormField Durasi
+  void updateDuration(int minutes) {
+    // 1. Hitung endTime baru berdasarkan startTime lama + durasi baru
+    final newEnd = state.startTime.add(Duration(minutes: minutes));
+    
+    // 2. Masukkan ke dalam state secara bersamaan
+    state = state.copyWith(
+      durationMinutes: minutes,
+      endTime: newEnd,
+    );
+  }
 
   // Update bobot PG (0-100), input di luar range diabaikan
   // Dipanggil oleh: question_section.dart → input bobot PG
@@ -346,22 +363,39 @@ class ExamCreationNotifier extends StateNotifier<ExamCreationState> {
   // Menerima waktu WIB dari picker → konversi ke UTC → simpan ke state
   // Dipanggil oleh: schedule_section.dart → picker Waktu Mulai
   void updateStartTime(DateTime wibTime) {
-    state = state.copyWith(
-      startTime: wibTime.subtract(const Duration(hours: 7)),
-    );
-  }
+    // Konversi input WIB ke UTC
+    final newStartUtc = wibTime.subtract(const Duration(hours: 7));
+    
+    // Constraint: Ketika Start berubah, EndTime otomatis bergeser mengikuti durasi saat ini
+    final newEndUtc = newStartUtc.add(Duration(minutes: state.durationMinutes));
 
-  // Menerima waktu WIB dari picker → konversi ke UTC → simpan ke state
-  // Dipanggil oleh: schedule_section.dart → picker Waktu Selesai
-  void updateEndTime(DateTime wibTime) {
     state = state.copyWith(
-      endTime: wibTime.subtract(const Duration(hours: 7)),
+      startTime: newStartUtc,
+      endTime: newEndUtc,
     );
   }
 
   // Konversi UTC → WIB untuk tampilan ke user
   // Dipanggil oleh: schedule_section.dart untuk display
-  DateTime toWib(DateTime utc) => utc.add(const Duration(hours: 7));
+  void updateEndTime(DateTime wibTime) {
+    // Konversi input WIB ke UTC
+    final newEndUtc = wibTime.subtract(const Duration(hours: 7));
+    
+    // Constraint: Ketika EndTime diubah manual, maka DURASI yang dihitung ulang
+    final newDuration = newEndUtc.difference(state.startTime).inMinutes;
+
+    // Pastikan durasi bernilai positif (Waktu selesai tidak boleh mendahului waktu mulai)
+    if (newDuration > 0) {
+      state = state.copyWith(
+        endTime: newEndUtc,
+        durationMinutes: newDuration,
+      );
+    } else {
+      // Jika user memilih waktu selesai yang tidak valid, update endTime saja 
+      // (Nanti akan dicek oleh validator submit createExam() bawaan codemu)
+      state = state.copyWith(endTime: newEndUtc);
+    }
+  }
 
   // ========= GROUP: Pengaturan =========
 
