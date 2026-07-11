@@ -8,7 +8,6 @@ A minimalist Flutter application for computer-based testing with Supabase backen
 
 ### Project Context
 This project was developed for **academic purposes (skripsi)** with the following characteristics:
-- **Private repository** - Accessible only to supervisors and campus staff
 - **Dummy data** - All data in the database is sample/test data, not production data
 - **Academic use** - Developed for educational assessment and demonstration
 
